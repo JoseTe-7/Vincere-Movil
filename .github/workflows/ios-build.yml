@@ -1,0 +1,135 @@
+name: iOS build (unsigned IPA)
+
+# Compiles the iOS app on a GitHub macOS runner (no Mac needed) and uploads an UNSIGNED .ipa as a
+# downloadable artifact. Run it from Actions → "iOS build (unsigned IPA)" → Run workflow, or push to main.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.44.1
+  # The Flutter app lives in app/ (the repository root is a Dart workspace: app + packages/*).
+  APP_DIR: app
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Get dependencies (workspace root)
+        run: flutter pub get
+
+      # Optional: Google Drive on iOS. Define these as repository *variables* (Settings → Secrets and
+      # variables → Actions → Variables). Without them the build still works, only Drive sign-in is off.
+      - name: Google Sign-In configuration
+        env:
+          GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+        run: |
+          if [ -n "$GOOGLE_IOS_CLIENT_ID" ]; then
+            ID="${GOOGLE_IOS_CLIENT_ID%.apps.googleusercontent.com}"
+            {
+              echo "GOOGLE_IOS_CLIENT_ID = ${ID}.apps.googleusercontent.com"
+              echo "GOOGLE_IOS_REVERSED_CLIENT_ID = com.googleusercontent.apps.${ID}"
+              echo "GOOGLE_SERVER_CLIENT_ID = ${GOOGLE_SERVER_CLIENT_ID}"
+            } > "$APP_DIR/ios/Flutter/Google.xcconfig"
+          fi
+
+      # Fails the build on analysis *errors* (what blocks compilation). Infos/warnings are reported
+      # in the log but do not stop the iOS build; drop the two --no-fatal flags to be strict.
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Install CocoaPods dependencies
+        working-directory: app/ios
+        run: |
+          # Generated.xcconfig must exist first (flutter pub get / precache create it).
+          flutter precache --ios
+          cd .. && flutter build ios --config-only --release --no-codesign \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID=${{ vars.GOOGLE_SERVER_CLIENT_ID }} \
+            --dart-define=RELAY_URL=${{ vars.RELAY_URL }}
+          cd ios && pod install --repo-update
+
+      - name: Build iOS (release, no code signing)
+        working-directory: app
+        run: |
+          flutter build ios --release --no-codesign \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID=${{ vars.GOOGLE_SERVER_CLIENT_ID }} \
+            --dart-define=RELAY_URL=${{ vars.RELAY_URL }}
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          rm -rf ipa && mkdir -p ipa/Payload
+          cp -R "$APP_DIR/build/ios/iphoneos/Runner.app" ipa/Payload/
+          (cd ipa && zip -qry ../VincereHandball-iOS-unsigned.ipa Payload)
+          ls -lh VincereHandball-iOS-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VincereHandball-iOS-unsigned
+          path: VincereHandball-iOS-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------------
+  # OPTIONAL, DISABLED: signed build + upload to TestFlight. To enable it later:
+  #  1. Apple Developer Program account; create the App ID com.vincerehandball.mobile and the app
+  #     in App Store Connect.
+  #  2. Create an "Apple Distribution" certificate (.p12) and an App Store provisioning profile.
+  #  3. Add these repository secrets: IOS_CERT_P12_BASE64 (base64 of the .p12), IOS_CERT_PASSWORD,
+  #     IOS_PROVISIONING_PROFILE_BASE64 (base64 of the .mobileprovision), IOS_PROFILE_NAME (its name),
+  #     APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64 (App Store Connect API key).
+  #  4. Remove the leading "# " of the job below and add an ios/ExportOptions.plist (method
+  #     app-store, teamID, provisioningProfiles {com.vincerehandball.mobile: <profile name>}).
+  #
+  # testflight:
+  #   needs: ios
+  #   runs-on: macos-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: subosito/flutter-action@v2
+  #       with: { flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true }
+  #     - run: flutter pub get
+  #     - name: Install certificate and profile
+  #       env:
+  #         CERT_P12: ${{ secrets.IOS_CERT_P12_BASE64 }}
+  #         CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+  #         PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+  #       run: |
+  #         KC="$RUNNER_TEMP/build.keychain-db"
+  #         security create-keychain -p tmp "$KC"
+  #         security set-keychain-settings -lut 21600 "$KC"
+  #         security unlock-keychain -p tmp "$KC"
+  #         echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+  #         security import "$RUNNER_TEMP/cert.p12" -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
+  #         security list-keychain -d user -s "$KC"
+  #         security set-key-partition-list -S apple-tool:,apple: -s -k tmp "$KC"
+  #         mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+  #         echo "$PROFILE" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/app.mobileprovision
+  #     - name: Build signed IPA
+  #       working-directory: app
+  #       run: flutter build ipa --release --export-options-plist=ios/ExportOptions.plist
+  #     - name: Upload to TestFlight
+  #       env:
+  #         ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+  #         ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+  #         ASC_KEY_P8: ${{ secrets.ASC_KEY_P8_BASE64 }}
+  #       run: |
+  #         mkdir -p ~/.appstoreconnect/private_keys
+  #         echo "$ASC_KEY_P8" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+  #         xcrun altool --upload-app --type ios -f app/build/ios/ipa/*.ipa \
+  #           --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"

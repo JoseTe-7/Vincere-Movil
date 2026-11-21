@@ -1,0 +1,4 @@
+{
+  "GOOGLE_SERVER_CLIENT_ID": "PEGA_AQUI_EL_ID_DE_CLIENTE_OAUTH_TIPO_APLICACION_WEB.apps.googleusercontent.com",
+  "RELAY_URL": "https://tu-relay.ejemplo.com"
+}

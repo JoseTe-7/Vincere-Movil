@@ -1,0 +1,12 @@
+# Splash screen: the Vincere mark on midnight navy, in light and dark mode.
+# Regenerate with: dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#07111F"
+  image: branding/png/splash_vincere.png
+  android_12:
+    image: branding/png/splash_android12_vincere.png
+    color: "#07111F"
+    icon_background_color: "#07111F"
+  # The web Viewer keeps Flutter's own loader; app/web/index.html only sets the background colour.
+  web: false
+  ios: false

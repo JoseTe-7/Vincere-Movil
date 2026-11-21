@@ -1,0 +1,743 @@
+{
+  "@@locale": "en",
+  "appTitle": "VincereHandball",
+  "brandTagline": "INSTANT REPLAY FOR HANDBALL",
+  "roleGateTitle": "How would you like to use it?",
+  "roleGateSubtitle": "Choose whether this device will record the match or review the plays.",
+  "roleCamera": "Add camera",
+  "roleCameraDescription": "Records the game and keeps the replay buffer.",
+  "roleViewer": "Connect to camera",
+  "roleViewerDescription": "Connects to a camera to watch live and save plays.",
+  "roleLibrary": "Clip library",
+  "labEntry": "Lab (Phase 0 harness)",
+  "labUnavailable": "The lab is only available on Android.",
+  "switchRole": "Switch role",
+  "cameraStarting": "Starting the camera…",
+  "cameraPermissionDenied": "VincereHandball needs camera and storage permissions to record. On Android 8.1 and 9, also allow storage access.",
+  "cameraNoProfiles": "This device has no supported recording quality.",
+  "cameraStartFailed": "The camera could not start: {error}",
+  "@cameraStartFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraRetry": "Try again",
+  "cameraProfile": "Quality",
+  "cameraStartOperating": "Start match mode",
+  "cameraOperatingHint": "Tap anywhere to return to setup",
+  "cameraOperatingStatus": "REC · buffer {seconds} s · outbox {clips} · {temperature}",
+  "@cameraOperatingStatus": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      },
+      "clips": {
+        "type": "int"
+      },
+      "temperature": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraWaitingForStats": "Waiting for statistics…",
+  "cameraStatCamera": "Camera",
+  "cameraStateStreaming": "Live",
+  "cameraStatFps": "Frame rate",
+  "cameraFpsValue": "{fps} fps",
+  "@cameraFpsValue": {
+    "placeholders": {
+      "fps": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraStatGaps": "Frame gaps",
+  "cameraGapsValue": "{total} (camera {camera}, GL {gl})",
+  "@cameraGapsValue": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "camera": {
+        "type": "int"
+      },
+      "gl": {
+        "type": "int"
+      }
+    }
+  },
+  "cameraStatBuffer": "Buffer",
+  "cameraBufferValue": "{seconds} s · {megabytes} MB",
+  "@cameraBufferValue": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      },
+      "megabytes": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraStatOutbox": "Outbox",
+  "cameraOutboxValue": "{clips, plural, =1{1 clip} other{{clips} clips}} · {megabytes} MB",
+  "@cameraOutboxValue": {
+    "placeholders": {
+      "clips": {
+        "type": "int"
+      },
+      "megabytes": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraStatThermal": "Thermal status",
+  "cameraStatBattery": "Battery",
+  "cameraBatteryValue": "{temperature} · {percent} · {power}",
+  "@cameraBatteryValue": {
+    "placeholders": {
+      "temperature": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      },
+      "power": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraCharging": "charging",
+  "cameraNotCharging": "not charging",
+  "cameraNotChargingWarning": "Not charging. Connect power for long sessions.",
+  "cameraNotificationsDenied": "Notifications are off, so Android will not show the recording notice. Recording still works.",
+  "cameraErrorsTitle": "Camera errors",
+  "cameraDismissErrors": "Dismiss",
+  "cameraSaveTestClip": "Save test clip (last 20 s)",
+  "cameraTestClipSaved": "Test clip saved: {seconds} s, {megabytes} MB",
+  "@cameraTestClipSaved": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      },
+      "megabytes": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraTestClipFailed": "Test clip failed: {error}",
+  "@cameraTestClipFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "thermalNone": "Normal",
+  "thermalLight": "Light",
+  "thermalModerate": "Moderate",
+  "thermalSevere": "Severe",
+  "thermalCritical": "Critical",
+  "thermalEmergency": "Emergency",
+  "thermalShutdown": "Shutdown",
+  "viewerConnectTitle": "Connect to the camera",
+  "viewerAddressLabel": "Camera address",
+  "viewerAddressInvalid": "Enter an address like http://192.168.1.20:8080",
+  "viewerAddressSubmit": "Continue",
+  "viewerScanQr": "Scan QR",
+  "viewerScanHint": "Point at the QR shown on the camera",
+  "viewerScanNotCamera": "This QR is not from a VincereHandball camera. Keep pointing at the camera's QR.",
+  "viewerScanPermissionDenied": "No camera permission. Type the address, or allow the camera in Settings.",
+  "viewerCodeTitle": "Enter the code shown on the camera",
+  "viewerCameraAt": "Camera at {address}",
+  "@viewerCameraAt": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerCodeLabel": "6-digit code",
+  "viewerCodeSubmit": "Connect",
+  "viewerCodeWrong": "Wrong code. Check the camera screen and try again.",
+  "viewerCodeTooManyAttempts": "Too many attempts. Wait a minute and try again.",
+  "viewerCameraUnreachable": "Cannot reach the camera. Check that both devices are on the same Wi-Fi, or use the internet code option.",
+  "viewerSessionExpired": "The camera started a new session. Enter its new code.",
+  "viewerChangeCamera": "Change camera",
+  "viewerLinkConnecting": "Connecting…",
+  "viewerLinkReconnecting": "Reconnecting…",
+  "viewerLinkIncompatible": "This camera runs another version of VincereHandball. Update both devices.",
+  "viewerLiveStarting": "Starting live view…",
+  "viewerLiveInterrupted": "Live view interrupted. Restarting…",
+  "viewerLiveRestart": "Restart live view",
+  "viewerStatusRec": "REC",
+  "viewerStatusIdle": "Not recording",
+  "viewerStatusFps": "{fps} fps",
+  "@viewerStatusFps": {
+    "placeholders": {
+      "fps": {
+        "type": "int"
+      }
+    }
+  },
+  "viewerStatusTemperature": "{celsius} °C",
+  "@viewerStatusTemperature": {
+    "placeholders": {
+      "celsius": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerSave": "SAVE {seconds} s",
+  "@viewerSave": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "viewerSaveQuick": "{seconds} s",
+  "@viewerSaveQuick": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "viewerSaveHint": "Saves the last seconds plus {seconds} s after the tap.",
+  "@viewerSaveHint": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "viewerSessionOnlyNotice": "Clips stay in this browser tab only. Download the ones you want to keep.",
+  "viewerClipsEmpty": "Saved clips appear here.",
+  "viewerClipRequesting": "Requesting…",
+  "viewerClipRecording": "Recording…",
+  "viewerClipDownloadingStarted": "Downloading…",
+  "viewerClipDownloading": "Downloading… {percent}%",
+  "@viewerClipDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "viewerClipReady": "Ready",
+  "viewerClipFailedRequest": "The camera did not answer",
+  "viewerClipFailedDownload": "Download failed",
+  "viewerClipFailedChecksum": "The download was corrupted",
+  "viewerClipExpired": "Expired on the camera",
+  "viewerClipRetry": "Retry",
+  "viewerClipDownload": "Download",
+  "viewerReviewPrevFrame": "Previous frame",
+  "viewerReviewNextFrame": "Next frame",
+  "viewerReviewBackFrames": "Go back {count} frames",
+  "@viewerReviewBackFrames": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewerReviewForwardFrames": "Advance {count} frames",
+  "@viewerReviewForwardFrames": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewerReviewFrameCounter": "Frame {current} of {total}",
+  "@viewerReviewFrameCounter": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "viewerDraw": "Draw",
+  "viewerDrawColor": "Colour",
+  "viewerDrawUndo": "Undo",
+  "viewerDrawClear": "Clear drawing",
+  "viewerDrawDone": "Done",
+  "viewerReviewPlay": "Play",
+  "viewerReviewPause": "Pause",
+  "viewerReviewSpeed": "{speed}×",
+  "@viewerReviewSpeed": {
+    "placeholders": {
+      "speed": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "viewerReviewError": "This clip cannot be played here.",
+  "cameraPairingTitle": "Connect a viewer",
+  "cameraPairingCode": "Pairing code",
+  "cameraPairingScanHint": "Scan the QR code, or open this address in a browser on the same Wi-Fi:",
+  "cameraPairingNoNetwork": "No Wi-Fi or hotspot found. Turn on the hotspot or join a Wi-Fi network.",
+  "cameraViewersConnected": "{count, plural, =0{No viewers connected} =1{1 viewer connected} other{{count} viewers connected}}",
+  "@cameraViewersConnected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cameraOperatingViewers": "{count, plural, =1{1 viewer} other{{count} viewers}}",
+  "@cameraOperatingViewers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "serverStarting": "Starting the viewer server…",
+  "serverStartFailed": "The viewer server could not start: {error}",
+  "@serverStartFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerStatusTitle": "Camera status",
+  "viewerStatusRecording": "Recording",
+  "viewerStatusFpsLabel": "Frame rate",
+  "viewerStatusBufferLabel": "Replay buffer",
+  "viewerStatusSeconds": "{seconds} s",
+  "@viewerStatusSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "viewerStatusPendingLabel": "Clips pending on the camera",
+  "viewerStatusTemperatureLabel": "Temperature",
+  "viewerStatusBatteryLabel": "Battery",
+  "viewerStatusBatteryPercent": "{percent}%",
+  "@viewerStatusBatteryPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "viewerStatusCharging": "charging",
+  "viewerStatusNotCharging": "not charging",
+  "viewerProblemDisconnected": "Disconnected",
+  "viewerProblemHot": "Overheating",
+  "viewerProblemBatteryLow": "Battery {percent}%",
+  "@viewerProblemBatteryLow": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "viewerClipName": "{tag} · {time}",
+  "@viewerClipName": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerClipUntagged": "Clip · {time}",
+  "@viewerClipUntagged": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerClipDuration": "{seconds} s",
+  "@viewerClipDuration": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "viewerClipChangeTag": "Tag",
+  "viewerClipNoTag": "No tag",
+  "viewerFilterAll": "All",
+  "viewerTagDefaultGood": "Good",
+  "viewerTagDefaultBad": "Bad",
+  "viewerTagDefaultOther": "Other",
+  "viewerTagsEdit": "Edit tags",
+  "viewerTagsTitle": "Tags",
+  "viewerTagsAdd": "Add tag",
+  "viewerTagsEmpty": "No tags. Add one to label your clips.",
+  "viewerTagEdit": "Edit tag",
+  "viewerTagName": "Name",
+  "viewerTagColor": "Colour",
+  "viewerTagDelete": "Delete tag",
+  "viewerTagCancel": "Cancel",
+  "viewerTagOk": "Save",
+  "cameraAdvanced": "Advanced",
+  "cameraHotWarning": "The phone is hot ({level}). Shade it or lower the quality.",
+  "@cameraHotWarning": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerTagDeleted": "\"{name}\" deleted",
+  "@viewerTagDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerTagUndo": "Undo",
+  "recTitle": "Full recording",
+  "recRecord": "Record",
+  "recResume": "Resume",
+  "recPause": "Pause",
+  "recFinish": "Finish",
+  "recOptions": "Recording options",
+  "recFromNow": "Record from now",
+  "recResumeFromNow": "Resume from now",
+  "recIncludeLast": "Record including the last {seconds} s",
+  "@recIncludeLast": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "recResumeIncludeLast": "Resume including the last {seconds} s",
+  "@recResumeIncludeLast": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "recIdle": "Not recording",
+  "recPaused": "Paused · {elapsed}",
+  "@recPaused": {
+    "placeholders": {
+      "elapsed": {
+        "type": "String"
+      }
+    }
+  },
+  "recPart": "part {part}",
+  "@recPart": {
+    "placeholders": {
+      "part": {
+        "type": "int"
+      }
+    }
+  },
+  "recRemaining": "{time} left",
+  "@recRemaining": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "recLowSpace": "Low space: {time} left",
+  "@recLowSpace": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "recLowSpaceUnknown": "Low space on the camera",
+  "recFree": "{gigabytes} GB free",
+  "@recFree": {
+    "placeholders": {
+      "gigabytes": {
+        "type": "String"
+      }
+    }
+  },
+  "recFinishTitle": "Finish the recording?",
+  "recFinishBody": "The {elapsed} recorded will be saved to the camera's gallery (Movies/VincereHandball).",
+  "@recFinishBody": {
+    "placeholders": {
+      "elapsed": {
+        "type": "String"
+      }
+    }
+  },
+  "recFinishKeep": "Keep recording",
+  "recSaved": "{parts, plural, =1{Recording saved to the camera's gallery ({duration})} other{Recording saved to the camera's gallery ({duration}, {parts} parts)}}",
+  "@recSaved": {
+    "placeholders": {
+      "parts": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "recSavedLowSpace": "The camera ran out of space: the recording stopped and was saved ({duration})",
+  "@recSavedLowSpace": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "recSavedError": "The recording stopped because of an error; what was recorded is saved ({duration})",
+  "@recSavedError": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "recRecovered": "Recovered a {duration} recording",
+  "@recRecovered": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "recRecoveredHint": "It was left open when the app closed. It is in the gallery (Movies/VincereHandball).",
+  "recNoSpace": "Not enough space on the camera to record (it needs 1 GB free)",
+  "recFailed": "Recording failed: {message}",
+  "@recFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerClipSaveToGallery": "Save to gallery",
+  "viewerClipShare": "Share",
+  "viewerClipSavedToGallery": "Saved to the gallery",
+  "viewerClipGalleryDenied": "No permission to save to the gallery",
+  "viewerClipExportNoSpace": "Not enough space on the phone",
+  "viewerClipExportFailed": "Couldn't export the clip",
+  "libraryTitle": "Library",
+  "libraryChangeSession": "Change session",
+  "librarySessionLatest": "Latest session",
+  "librarySessionContinue": "Continue",
+  "librarySessionNew": "New session",
+  "librarySessionName": "Name",
+  "librarySessionDefaultName": "{type} {date}",
+  "@librarySessionDefaultName": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "librarySessionTemplate": "Tag template",
+  "librarySessionStart": "Start session",
+  "librarySessionTypeMatch": "Match",
+  "librarySessionTypeTraining": "Training",
+  "librarySessionTypeOther": "Other",
+  "librarySessionClips": "{count, plural, =0{no clips} =1{1 clip} other{{count} clips}}",
+  "@librarySessionClips": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "librarySessionClipsEmpty": "No clips in this session.",
+  "libraryEmpty": "No sessions yet.",
+  "librarySelected": "{count} selected",
+  "@librarySelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "librarySelectAll": "Select all",
+  "libraryExport": "Export",
+  "libraryExportJoinedGallery": "One video → gallery",
+  "libraryExportJoinedShare": "One video → share",
+  "libraryExportZip": "ZIP with separate videos",
+  "libraryExporting": "Exporting…",
+  "libraryDelete": "Delete",
+  "libraryDeleteClipsConfirm": "{count, plural, =1{Delete 1 clip? This can't be undone.} other{Delete {count} clips? This can't be undone.}}",
+  "@libraryDeleteClipsConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDeleteSession": "Delete session",
+  "libraryDeleteSessionConfirm": "Delete \"{name}\" and all its clips? This can't be undone.",
+  "@libraryDeleteSessionConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryTemplatesTitle": "Tag templates",
+  "libraryTemplateBuiltIn": "Built-in",
+  "libraryTemplateExport": "Copy as JSON",
+  "libraryTemplateExported": "Template copied to the clipboard",
+  "libraryTemplateImport": "Import JSON",
+  "libraryTemplateImportHint": "Paste a template exported from VincereHandball",
+  "libraryTemplateImported": "\"{name}\" imported",
+  "@libraryTemplateImported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryTemplateImportError": "Not a valid template: {reason}",
+  "@libraryTemplateImportError": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryTemplateDelete": "Delete template",
+  "libraryTemplateFootball": "Football",
+  "libraryTemplateBasketball": "Basketball",
+  "libraryTemplateHandball": "Handball",
+  "libraryTemplateHockey": "Hockey",
+  "libraryTemplateGeneric": "Generic",
+  "libraryTemplateMigrated": "My tags",
+  "libraryTagAttack": "Attack",
+  "libraryTagDefense": "Defence",
+  "libraryTagTransition": "Transition",
+  "libraryTagSetPiece": "Set piece",
+  "libraryTagGoal": "Goal",
+  "libraryTagShot": "Shot",
+  "libraryTagFoul": "Foul",
+  "libraryTagCorner": "Corner",
+  "libraryTagFreeKick": "Free kick",
+  "libraryTagTurnover": "Turnover",
+  "libraryTagBasket": "Basket",
+  "libraryTagThreePointer": "3-pointer",
+  "libraryTagRebound": "Rebound",
+  "libraryTagSteal": "Steal",
+  "libraryTagSave": "Save",
+  "libraryTagSevenMeters": "7 m throw",
+  "libraryTagPenalty": "Penalty",
+  "viewerNearbyTitle": "Cameras on this network",
+  "viewerNearbySearching": "Looking for cameras…",
+  "viewerNearbyIncompatible": "Different VincereHandball version",
+  "viewerNearbyOther": "Or connect another way",
+  "settingsTitle": "Settings",
+  "settingsSaveSection": "Save button",
+  "settingsDefaultDuration": "Default duration",
+  "settingsQuickPresets": "Quick buttons",
+  "settingsQuickPresetsHint": "Choose up to {max}. Each one saves at once with its own duration.",
+  "@settingsQuickPresetsHint": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsPostRoll": "Post-roll: {seconds} s",
+  "@settingsPostRoll": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsPostRollHint": "Seconds still recorded after you tap Save.",
+  "settingsDisplaySection": "Display",
+  "settingsLanguage": "Language",
+  "settingsSystem": "System",
+  "settingsTheme": "Theme",
+  "settingsThemeDark": "Dark",
+  "settingsThemeLight": "Light",
+  "settingsStorageSection": "Storage",
+  "settingsStorageClips": "Saved clips",
+  "settingsStorageUsage": "{size} in {count, plural, =1{1 clip} other{{count} clips}}",
+  "@settingsStorageUsage": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsStorageUnavailable": "Could not read the storage used.",
+  "viewerClipDeleted": "{name} deleted",
+  "@viewerClipDeleted": {
+    "description": "SnackBar after swiping a clip away; name is the clip name, e.g. 'Good · 12:41'.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerClipUndo": "Undo",
+  "viewerTagPanelTitle": "Tag this play",
+  "viewerTagPanelClose": "Close",
+  "labCameraPermissionDenied": "Camera or storage permission denied.",
+  "labLogError": "ERROR: {message}",
+  "labLogCamera": "Camera: {state}",
+  "labLogThermal": "Thermal: status {status} · action {action}",
+  "labLogStarted": "Started with {profile} · encoder {encoder} · high profile {high} · orientation {orientation}°",
+  "labLogStartFailed": "Could not start: {error}",
+  "labLogSaved": "Saved clip {id}: {duration} s, {megabytes} MB · assembly {assembly} ms · total {total} ms",
+  "labLogSaveFailed": "Could not save clip: {error}",
+  "labServerLabel": "Server: {url}",
+  "labStart": "Start",
+  "labStop": "Stop",
+  "labSaveSeconds": "Save {seconds} s",
+  "labProfileLabel": "Quality",
+  "labFpsLabel": "Frames per second",
+  "labEncodedFrames": "Encoded frames",
+  "labFrameGaps": "Frame gaps",
+  "labPlugged": "plugged in",
+  "labUnplugged": "not plugged in",
+  "labThermalActionNone": "no change",
+  "labThermalActionPreviewOff": "turn off preview",
+  "labThermalActionReduceLiveBitrate": "reduce live-stream bitrate",
+  "labThermalActionReduceFps": "reduce frame rate",
+  "labThermalActionReduceResolution": "reduce resolution",
+  "labThermalActionStopLive": "stop live stream",
+  "labThermalLabel": "Thermal status",
+  "labHeadroomLabel": "headroom",
+  "libraryLoadError": "The library could not be loaded.",
+  "labYes": "yes",
+  "labNo": "no",
+  "librarySearch": "Search clips",
+  "librarySearchHint": "Title, notes or tag",
+  "libraryViewGrid": "Grid view",
+  "libraryViewList": "List view",
+  "librarySort": "Sort clips",
+  "librarySortNewest": "Newest first",
+  "librarySortOldest": "Oldest first",
+  "librarySortTitle": "Title",
+  "libraryDeleteFailed": "Could not delete the selected video files. The clips are still listed.",
+  "libraryNoMatches": "No clips match the search.",
+  "viewerRelayMissing": "No relay server is set. Scan the camera's QR (with remote access on) or enter the relay address in Settings.",
+  "viewerCameraNotFound": "No online camera uses that code. Check the code and that the camera has remote access on.",
+  "viewerRemoteCodeButton": "Connect over the internet with a code"
+}
