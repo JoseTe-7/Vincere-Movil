@@ -1,0 +1,10 @@
+﻿{
+  "permissions": {
+    "deny": [
+      "Read(./CAMBIOS_*.md)",
+      "Read(./app/build/**)",
+      "Read(./app/.dart_tool/**)",
+      "Read(./app/ios/Pods/**)"
+    ]
+  }
+}
