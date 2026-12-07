@@ -3,10 +3,18 @@ import 'dart:io';
 /// Stages video and thumbnail files by renaming them before their database rows are removed.
 /// A failed rename rolls earlier moves back, preserving the visible clips and their metadata.
 Future<void> deleteClipFiles(Iterable<String> paths) async {
+  final clipPaths = paths.toList(growable: false);
   final staged = <(File original, File pending)>[];
   try {
-    for (final path in paths) {
-      for (final sourcePath in [path, '$path.thumb.jpg', '$path.thumb.jpg.part']) {
+    for (final path in clipPaths) {
+      for (final sourcePath in [
+        path,
+        '$path.drawings.json',
+        '$path.drawings.json.tmp',
+        '$path.drawings.json.bak',
+        '$path.thumb.jpg',
+        '$path.thumb.jpg.part',
+      ]) {
         final source = File(sourcePath);
         final pending = File('$sourcePath.vh-delete-pending');
         if (await pending.exists()) {
@@ -45,7 +53,7 @@ Future<void> deleteClipFiles(Iterable<String> paths) async {
   }
 
   // Remove empty session directories, but never fail a clip deletion for directory cleanup.
-  for (final path in paths) {
+  for (final path in clipPaths) {
     try {
       final dir = File(path).parent;
       if (await dir.exists() && await dir.list().isEmpty) await dir.delete();

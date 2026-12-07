@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:replay_protocol/replay_protocol.dart';
 
+import '../../../app/theme.dart';
 import '../../../core/capabilities.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../discovery/discovered_camera.dart';
@@ -79,61 +80,163 @@ class _AddressFormState extends ConsumerState<AddressForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final palette = VincerePalette.of(context);
     final error = ref.watch(viewerSetupProvider.select((s) => s.error));
     final canScan = ref.watch(qrScannerAvailableProvider).value ?? false;
     final canBrowse = ref.watch(capabilitiesProvider).canBrowseNsd;
-    return _FormFrame(children: [
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: IconButton(
-          key: const ValueKey('connect-camera-back'),
-          tooltip: 'Volver al menú',
-          onPressed: () => context.go('/'),
-          icon: const Icon(Icons.arrow_back),
+
+    // Top: the monitoring area (what is reachable right now). Bottom: the one-hand console.
+    final monitor = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: palette.heroColors,
         ),
       ),
-      Text(l10n.viewerConnectTitle, style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 24),
-      if (canBrowse) ...[
-        const _NearbyCameras(),
-        const SizedBox(height: 16),
-        Text(l10n.viewerNearbyOther, style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 12),
-      ],
-      TextField(
-        controller: _controller,
-        // The keyboard would hide the nearby list.
-        autofocus: !canBrowse,
-        keyboardType: TextInputType.url,
-        autocorrect: false,
-        textInputAction: TextInputAction.go,
-        onSubmitted: (_) => _submit(),
-        decoration: InputDecoration(
-          labelText: l10n.viewerAddressLabel,
-          hintText: 'http://192.168.1.20:$defaultPort',
-          errorText: pairErrorText(l10n, error),
-          border: const OutlineInputBorder(),
+      child: Theme(
+        data: theme.copyWith(
+          textTheme: theme.textTheme.apply(bodyColor: palette.onHero, displayColor: palette.onHero),
+          listTileTheme: ListTileThemeData(textColor: palette.onHero, iconColor: palette.onHero),
+          cardTheme: theme.cardTheme.copyWith(color: Colors.white.withValues(alpha: .10), elevation: 0),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              IconButton(
+                key: const ValueKey('connect-camera-back'),
+                tooltip: 'Volver al menú',
+                color: palette.onHero,
+                onPressed: () => context.go('/'),
+                icon: const Icon(Icons.arrow_back),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  l10n.viewerConnectTitle,
+                  style: theme.textTheme.titleLarge?.copyWith(color: palette.onHero, fontWeight: FontWeight.w800),
+                ),
+              ),
+              Icon(Icons.sensors, color: palette.onHeroMuted),
+            ]),
+            const SizedBox(height: 12),
+            if (canBrowse)
+              const _NearbyCameras()
+            else
+              Text('Escanea el QR de la cámara o escribe su dirección.', style: TextStyle(color: palette.onHeroMuted)),
+          ]),
         ),
       ),
-      const SizedBox(height: 16),
-      FilledButton(onPressed: _submit, child: Text(l10n.viewerAddressSubmit)),
+    );
+
+    Widget actionCard({
+      required Key key,
+      required IconData icon,
+      required String title,
+      required String subtitle,
+      required VoidCallback onTap,
+    }) =>
+        Card(
+          key: key,
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: theme.colorScheme.primaryContainer, borderRadius: BorderRadius.circular(14)),
+                  child: Icon(icon, color: theme.colorScheme.primary, size: 28),
+                ),
+                const SizedBox(height: 12),
+                Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 2),
+                Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              ]),
+            ),
+          ),
+        );
+
+    final cards = Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (canScan) ...[
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          key: const ValueKey('viewer-scan-qr'),
-          onPressed: _scan,
-          icon: const Icon(Icons.qr_code_scanner),
-          label: Text(l10n.viewerScanQr),
+        Expanded(
+          child: actionCard(
+            key: const ValueKey('viewer-scan-qr'),
+            icon: Icons.qr_code_scanner,
+            title: l10n.viewerScanQr,
+            subtitle: 'Apunta al QR de la cámara',
+            onTap: _scan,
+          ),
         ),
+        const SizedBox(width: 12),
       ],
-      const SizedBox(height: 8),
-      TextButton.icon(
-        key: const ValueKey('viewer-remote-code'),
-        onPressed: () => showDialog<void>(context: context, builder: (_) => const _RemoteCodeDialog()),
-        icon: const Icon(Icons.public),
-        label: Text(l10n.viewerRemoteCodeButton),
+      Expanded(
+        child: actionCard(
+          key: const ValueKey('viewer-remote-code'),
+          icon: Icons.pin_outlined,
+          title: l10n.viewerRemoteCodeButton,
+          subtitle: 'Código de 6 dígitos',
+          onTap: () => showDialog<void>(context: context, builder: (_) => const _RemoteCodeDialog()),
+        ),
       ),
     ]);
+
+    final console = Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (canBrowse) Text(l10n.viewerNearbyOther, style: theme.textTheme.titleSmall),
+          if (canBrowse) const SizedBox(height: 10),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: TextField(
+                controller: _controller,
+                // The keyboard would hide the nearby list.
+                autofocus: !canBrowse,
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                textInputAction: TextInputAction.go,
+                onSubmitted: (_) => _submit(),
+                decoration: InputDecoration(
+                  labelText: l10n.viewerAddressLabel,
+                  hintText: 'http://192.168.1.20:$defaultPort',
+                  errorText: pairErrorText(l10n, error),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
+              onPressed: _submit,
+              child: Text(l10n.viewerAddressSubmit),
+            ),
+          ]),
+        ]),
+      ),
+    );
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            monitor,
+            const SizedBox(height: 14),
+            IntrinsicHeight(child: cards),
+            const SizedBox(height: 14),
+            console,
+          ]),
+        ),
+      ),
+    );
   }
 }
 

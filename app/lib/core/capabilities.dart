@@ -58,14 +58,15 @@ class Capabilities {
     hasPersistentLibrary: false,
     canBeDiscoveredOverNsd: false,
     canBrowseNsd: false,
-    canEditClips: false,
+    canEditClips: true,
     canChangeCameraSettings: false,
     canUseYoutube: false,
   );
 
   /// iOS runs the Viewer role: connect to a Camera (local network or internet), live view, clip
-  /// download, library, playback, sharing and saving to Photos. Capture (Camera2/MediaCodec),
-  /// clip editing and the YouTube tools are native Android pipelines.
+  /// download, library, playback, sharing and saving to Photos. Clip trimming/annotation and
+  /// custom exports are implemented with AVFoundation. Camera capture and YouTube extraction still
+  /// use Android-native plugins and must stay disabled until their iOS equivalents exist.
   static const nativeIos = Capabilities(
     canCapture: false,
     canExportToGallery: true,
@@ -73,7 +74,7 @@ class Capabilities {
     hasPersistentLibrary: true,
     canBeDiscoveredOverNsd: false,
     canBrowseNsd: true,
-    canEditClips: false,
+    canEditClips: true,
     canChangeCameraSettings: false,
     canUseYoutube: false,
   );

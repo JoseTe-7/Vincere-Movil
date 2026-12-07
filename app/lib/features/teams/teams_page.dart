@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vincere_handball/app/navigation_leading.dart';
 
+import '../viewer/clips/clip_intro_config.dart';
+
 /// Gestión local de equipos, categorías de jugadores, dorsales y ejercicios.
 /// Los datos se guardan en SharedPreferences para que la pantalla funcione offline.
 class TeamsPage extends StatefulWidget {
@@ -177,6 +179,30 @@ class _TeamsPageState extends State<TeamsPage> with SingleTickerProviderStateMix
     await _save();
   }
 
+  Future<void> _configureIntro(String key, String title) async {
+    final initial = await ClipIntroRepository.load(key);
+    if (!mounted) return;
+    final config = await showClipIntroConfigDialog(context, title: title, initial: initial);
+    if (config == null || !mounted) return;
+    await ClipIntroRepository.save(key, config);
+    _notice('Intro guardada. Se aplicará automáticamente al exportar.');
+  }
+
+  Future<void> _removeIntro(String key, String title) async {
+    if (await ClipIntroRepository.load(key) == null) {
+      _notice('No hay ninguna intro configurada para $title.');
+      return;
+    }
+    final ok = await _confirm(
+      title: 'Quitar intro',
+      message: '¿Eliminar la intro asignada a $title? Se aplicará el siguiente nivel disponible (equipo o general).',
+      action: 'Quitar intro',
+    );
+    if (!ok || !mounted) return;
+    await ClipIntroRepository.remove(key);
+    _notice('Intro eliminada. Se aplicará el siguiente nivel de la jerarquía.');
+  }
+
   Future<void> _deleteTeam(_Team team) async {
     final ok = await _confirm(
       title: 'Eliminar equipo',
@@ -187,6 +213,10 @@ class _TeamsPageState extends State<TeamsPage> with SingleTickerProviderStateMix
       _teams.removeWhere((e) => e.id == team.id);
       _selectedId = _teams.isEmpty ? null : _teams.first.id;
     });
+    await ClipIntroRepository.remove(ClipIntroRepository.teamKey(team.id));
+    for (final player in team.players) {
+      await ClipIntroRepository.remove(ClipIntroRepository.playerKey(team.id, player.id));
+    }
     await _save();
   }
 
@@ -209,7 +239,7 @@ class _TeamsPageState extends State<TeamsPage> with SingleTickerProviderStateMix
                       ? const Center(child: Text('Todavía no hay categorías.'))
                       : ListView.separated(
                           itemCount: categories().length,
-                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          separatorBuilder: (_, _) => const Divider(height: 1),
                           itemBuilder: (context, index) {
                             final category = categories()[index];
                             return ListTile(
@@ -404,6 +434,7 @@ class _TeamsPageState extends State<TeamsPage> with SingleTickerProviderStateMix
     final ok = await _confirm(title: 'Eliminar jugador', message: '¿Eliminar a ${player.name}?');
     if (!ok) return;
     setState(() => team.players.removeWhere((p) => p.id == player.id));
+    await ClipIntroRepository.remove(ClipIntroRepository.playerKey(team.id, player.id));
     await _save();
   }
 
@@ -553,8 +584,24 @@ class _TeamsPageState extends State<TeamsPage> with SingleTickerProviderStateMix
             ),
             const SizedBox(width: 8),
             IconButton.filledTonal(tooltip: 'Nuevo equipo', onPressed: () => _editTeam(), icon: const Icon(Icons.add)),
-            IconButton(tooltip: 'Editar equipo', onPressed: _selected == null ? null : () => _editTeam(_selected), icon: const Icon(Icons.edit_outlined)),
-            IconButton(tooltip: 'Eliminar equipo', onPressed: _selected == null ? null : () => _deleteTeam(_selected!), icon: const Icon(Icons.delete_outline)),
+            PopupMenuButton<String>(
+              tooltip: 'Opciones del equipo',
+              enabled: _selected != null,
+              onSelected: (value) {
+                final team = _selected;
+                if (team == null) return;
+                if (value == 'edit') _editTeam(team);
+                if (value == 'intro') _configureIntro(ClipIntroRepository.teamKey(team.id), 'Intro del equipo · ${team.name}');
+                if (value == 'remove_intro') _removeIntro(ClipIntroRepository.teamKey(team.id), 'el equipo ${team.name}');
+                if (value == 'delete') _deleteTeam(team);
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'edit', child: ListTile(leading: Icon(Icons.edit_outlined), title: Text('Editar equipo'), contentPadding: EdgeInsets.zero)),
+                PopupMenuItem(value: 'intro', child: ListTile(leading: Icon(Icons.movie_filter_outlined), title: Text('Configurar intro'), contentPadding: EdgeInsets.zero)),
+                PopupMenuItem(value: 'remove_intro', child: ListTile(leading: Icon(Icons.videocam_off_outlined), title: Text('Quitar intro asignada'), contentPadding: EdgeInsets.zero)),
+                PopupMenuItem(value: 'delete', child: ListTile(leading: Icon(Icons.delete_outline), title: Text('Eliminar equipo'), contentPadding: EdgeInsets.zero)),
+              ],
+            ),
           ],
         ),
       );
@@ -618,11 +665,15 @@ class _TeamsPageState extends State<TeamsPage> with SingleTickerProviderStateMix
               trailing: PopupMenuButton<String>(
                 onSelected: (value) {
                   if (value == 'edit') _editPlayer(player);
+                  if (value == 'intro') _configureIntro(ClipIntroRepository.playerKey(team.id, player.id), 'Intro del jugador · ${player.name}');
+                  if (value == 'remove_intro') _removeIntro(ClipIntroRepository.playerKey(team.id, player.id), 'el jugador ${player.name}');
                   if (value == 'delete') _deletePlayer(player);
                 },
                 itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'edit', child: Text('Editar')),
-                  PopupMenuItem(value: 'delete', child: Text('Eliminar')),
+                  PopupMenuItem(value: 'intro', child: ListTile(leading: Icon(Icons.movie_filter_outlined), title: Text('Configurar intro'), contentPadding: EdgeInsets.zero)),
+                  PopupMenuItem(value: 'remove_intro', child: ListTile(leading: Icon(Icons.videocam_off_outlined), title: Text('Quitar intro asignada'), contentPadding: EdgeInsets.zero)),
+                  PopupMenuItem(value: 'edit', child: ListTile(leading: Icon(Icons.edit_outlined), title: Text('Editar'), contentPadding: EdgeInsets.zero)),
+                  PopupMenuItem(value: 'delete', child: ListTile(leading: Icon(Icons.delete_outline), title: Text('Eliminar'), contentPadding: EdgeInsets.zero)),
                 ],
               ),
             ),

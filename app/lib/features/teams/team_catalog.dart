@@ -11,6 +11,14 @@ class TeamSummary {
   final String name;
 }
 
+
+class TeamPlayerSummary {
+  const TeamPlayerSummary({required this.id, required this.name, required this.number});
+  final String id;
+  final String name;
+  final int number;
+}
+
 class TeamCatalog {
   static const teamsKey = 'vincerehandball.teams.v1';
   static const sessionTeamsKey = 'vincerehandball.sessionTeams.v1';
@@ -46,6 +54,34 @@ class TeamCatalog {
     }
   }
 
+  /// Matches clip labels to a team player using the stable player ID stored by TeamsPage.
+  /// Matching is deliberately exact to avoid assigning an intro to the wrong athlete.
+  static Future<TeamPlayerSummary?> playerForLabels(String? teamId, Iterable<String> labels) async {
+    if (teamId == null) return null;
+    final wanted = labels.map((value) => value.trim().toLowerCase()).where((value) => value.isNotEmpty).toSet();
+    if (wanted.isEmpty) return null;
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      final decoded = jsonDecode(prefs.getString(teamsKey) ?? '[]');
+      if (decoded is! List) return null;
+      for (final value in decoded) {
+        if (value is! Map || value['id'] != teamId || value['players'] is! List) continue;
+        for (final rawPlayer in value['players'] as List) {
+          if (rawPlayer is! Map) continue;
+          final id = rawPlayer['id'];
+          final name = rawPlayer['name'];
+          final number = rawPlayer['number'];
+          if (id is String && name is String && number is num && wanted.contains(name.trim().toLowerCase())) {
+            return TeamPlayerSummary(id: id, name: name, number: number.toInt());
+          }
+        }
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
+  }
+
   static Future<void> setSessionTeam(String sessionId, String? teamId) async {
     final prefs = await SharedPreferences.getInstance();
     // `assignments()` returns a const empty map before the first association; copy it
@@ -60,5 +96,5 @@ class TeamCatalog {
   }
 }
 
-final teamCatalogProvider = FutureProvider<List<TeamSummary>>((ref) => TeamCatalog.load());
+final teamCatalogProvider = FutureProvider.autoDispose<List<TeamSummary>>((ref) => TeamCatalog.load());
 final sessionTeamAssignmentsProvider = FutureProvider<Map<String, String>>((ref) => TeamCatalog.assignments());

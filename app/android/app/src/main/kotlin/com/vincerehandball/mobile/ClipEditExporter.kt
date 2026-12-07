@@ -1,6 +1,8 @@
 package com.vincerehandball.mobile
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -24,7 +26,13 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
-/** Creates a new trimmed MP4 with persistent freehand annotations burned into every frame. */
+/**
+ * Creates a new trimmed MP4 with persistent freehand annotations burned into every frame.
+ *
+ * Saving into the library must produce a *clean* clip: callers pass no [title], no [tags] and
+ * `includeWatermark = false`, so only the trim and the drawings are baked in. Labels, the clip name,
+ * notes slides, intros and the Vincere mark are applied later, when the clip is exported.
+ */
 @OptIn(UnstableApi::class)
 object ClipEditExporter {
     data class Label(val name: String, val color: Int)
@@ -39,6 +47,7 @@ object ClipEditExporter {
         title: String,
         tags: List<Label>,
         strokes: List<Stroke>,
+        includeWatermark: Boolean = true,
         onSuccess: (String) -> Unit,
         onFailure: (Throwable) -> Unit,
     ) {
@@ -54,14 +63,25 @@ object ClipEditExporter {
         File(output).parentFile?.mkdirs()
         File(output).delete()
 
-        val overlay = EditOverlay(title, tags, strokes)
+        val watermark = if (!includeWatermark) null else try {
+            context.assets.open("flutter_assets/assets/branding/vincere_mark.png").use {
+                BitmapFactory.decodeStream(it) ?: throw IOException("El logo oficial está vacío o no se puede decodificar")
+            }
+        } catch (error: Throwable) {
+            onFailure(IOException("No se pudo cargar el logo oficial de VincereHandball", error))
+            return
+        }
+        // Only draw an overlay when there is something to draw: a plain trim needs no GL effect.
+        val hasOverlay = strokes.isNotEmpty() || watermark != null || title.isNotBlank() || tags.isNotEmpty()
+        val overlay = if (hasOverlay) EditOverlay(title, tags, strokes, watermark) else null
         val completed = AtomicBoolean(false)
         val transformerRef = AtomicReference<Transformer?>(null)
         fun finish(error: Throwable?) {
             if (!completed.compareAndSet(false, true)) return
             transformerRef.set(null)
             try {
-                overlay.release()
+                overlay?.release()
+                watermark?.recycle()
             } catch (releaseError: Throwable) {
                 if (error == null) {
                     File(output).delete()
@@ -89,7 +109,7 @@ object ClipEditExporter {
                         .build(),
                 )
                 .build()
-            val effects = Effects(emptyList(), listOf(OverlayEffect(listOf(overlay))))
+            val effects = Effects(emptyList(), if (overlay != null) listOf(OverlayEffect(listOf(overlay))) else emptyList())
             val edited = EditedMediaItem.Builder(mediaItem).setEffects(effects).build()
             val transformer = Transformer.Builder(context.applicationContext)
                 .addListener(object : Transformer.Listener {
@@ -112,6 +132,7 @@ object ClipEditExporter {
         private val title: String,
         private val tags: List<Label>,
         private val strokes: List<Stroke>,
+        private val watermark: Bitmap?,
     ) : CanvasOverlay(true) {
         private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
@@ -150,16 +171,24 @@ object ClipEditExporter {
                 left += width + 10f * scale
             }
             if (title.isNotBlank()) {
-                val maxWidth = canvas.width * 0.38f - margin - horizontalPad * 2
+                val logoSize = if (watermark != null) minOf(height * 1.08f, canvas.width * 0.075f) else 0f
+                val logoLeft = canvas.width - margin - logoSize
+                val right = if (logoSize > 0f) logoLeft - 10f * scale else canvas.width - margin
+                val maxWidth = (canvas.width * 0.38f - margin - horizontalPad * 2).coerceAtMost(right - margin)
                 val text = fitText(title, maxWidth)
                 if (text.isNotBlank()) {
                     val width = textPaint.measureText(text) + horizontalPad * 2
-                    val right = canvas.width - margin
                     backgroundPaint.color = 0xE6071426.toInt()
                     canvas.drawRoundRect(RectF(right - width, top, right, top + height), radius, radius, backgroundPaint)
                     val baseline = top + (height - (textPaint.ascent() + textPaint.descent())) / 2f
                     canvas.drawText(text, right - width + horizontalPad, baseline, textPaint)
                 }
+            }
+            if (watermark != null) {
+                val logoSize = minOf(height * 1.08f, canvas.width * 0.075f)
+                val left = canvas.width - margin - logoSize
+                val topLogo = top - (logoSize - height) / 2f
+                canvas.drawBitmap(watermark, null, RectF(left, topLogo, left + logoSize, topLogo + logoSize), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
             }
 
             // Points are normalized to the visible video area, so the annotations scale with it.

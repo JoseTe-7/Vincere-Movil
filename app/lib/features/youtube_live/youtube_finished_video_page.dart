@@ -13,9 +13,12 @@ import 'package:vincere_handball/app/navigation_leading.dart';
 import '../library/data/library_database.dart';
 import '../library/data/templates.dart';
 import '../library/library_providers.dart';
+import '../library/presentation/session_picker_view.dart';
 import '../library/labels.dart';
 import '../viewer/tags/tags.dart';
+import '../viewer/tags/tag_editor_page.dart';
 import '../../l10n/app_localizations.dart';
+import '../teams/team_catalog.dart';
 
 class YoutubeFinishedVideoPage extends ConsumerStatefulWidget {
   const YoutubeFinishedVideoPage({super.key});
@@ -39,6 +42,7 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
   String? _sessionId;
   String? _sessionName;
   String? _templateId;
+  String? _teamId;
   bool _loading = false;
   bool _saving = false;
   double? _downloadProgress;
@@ -244,7 +248,6 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
   }
 
   Future<void> _saveCut() async {
-    final l10n = AppLocalizations.of(context);
     final source = _sourceFile;
     if (source == null || _saving || !_ready) return;
     final start = _startMs.round();
@@ -259,13 +262,25 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
       final db = ref.read(libraryDatabaseProvider);
       var sessionId = _sessionId;
       if (sessionId == null) {
-        final session = await db.createSession(
-          name: _title.trim().isEmpty ? 'Vídeo de YouTube' : _title.trim(),
-          type: SessionType.other,
-          templateId: _templateId ?? BuiltInTemplates.generic,
-        );
-        sessionId = session.id;
-        if (mounted) setState(() { _sessionId = session.id; _sessionName = session.name; });
+        // Prefer the session explicitly selected in the same picker used by camera capture and
+        // YouTube Live. Only create an automatic session as a fallback when the library is not
+        // available on this platform/build.
+        final activeSession = ref.read(activeSessionProvider);
+        if (activeSession != null) {
+          sessionId = activeSession.id;
+          if (mounted) setState(() { _sessionId = activeSession.id; _sessionName = activeSession.name; });
+        } else {
+          final session = await db.createSession(
+            name: _title.trim().isEmpty ? 'Vídeo de YouTube' : _title.trim(),
+            type: SessionType.other,
+            templateId: _templateId ?? BuiltInTemplates.generic,
+          );
+          sessionId = session.id;
+          await TeamCatalog.setSessionTeam(session.id, _teamId);
+          if (!mounted) return;
+          ref.invalidate(sessionTeamAssignmentsProvider);
+          setState(() { _sessionId = session.id; _sessionName = session.name; });
+        }
       }
       final targetSessionId = sessionId;
       final id = _uuid.v4();
@@ -277,9 +292,11 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
         'output': output,
         'startMs': start,
         'endMs': end,
-        'title': _title,
-        'tags': [for (final tag in tags) {'name': tag.label(l10n), 'color': tag.color}],
-        'strokes': const <Object>[]
+        // Clean library clip: labels, name and brand mark are only added on export.
+        'title': '',
+        'tags': const <Object>[],
+        'includeWatermark': false,
+        'strokes': const <Object>[],
       });
       if (rendered == null) throw StateError('El exportador no ha devuelto el archivo generado.');
       final file = File(rendered);
@@ -317,6 +334,9 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
     final tags = _availableTags;
     final player = _player;
     final templates = ref.watch(libraryTemplatesProvider).value ?? const [];
+    final teams = ref.watch(teamCatalogProvider).value ?? const <TeamSummary>[];
+    final hasLibrary = ref.watch(libraryEnabledProvider);
+    final activeSession = ref.watch(activeSessionProvider);
     final l10n = AppLocalizations.of(context);
     return PopScope(
       canPop: !_saving,
@@ -330,10 +350,38 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
-        leading: const VincereNavigationLeading(),
-        leadingWidth: 104,title: const Text('Vídeo terminado de YouTube')),
+          leading: const VincereNavigationLeading(),
+          leadingWidth: 104,
+          title: const Text('Vídeo terminado de YouTube'),
+          actions: [
+            if (hasLibrary && activeSession != null && player == null)
+              IconButton(
+                tooltip: 'Editar etiquetas de la plantilla',
+                onPressed: () => Navigator.of(context).push(TagEditorPage.route()),
+                icon: const Icon(Icons.sell_outlined),
+              ),
+            if (hasLibrary && activeSession != null && player == null)
+              IconButton(
+                tooltip: 'Cambiar sesión',
+                onPressed: () {
+                  ref.read(activeSessionProvider.notifier).close();
+                  // Do not keep the previous local session id when the trainer chooses another
+                  // session from SessionPickerView.
+                  setState(() {
+                    _sessionId = null;
+                    _sessionName = null;
+                    _templateId = null;
+                    _teamId = null;
+                  });
+                },
+                icon: const Icon(Icons.event_note_outlined),
+              ),
+          ],
+        ),
         body: SafeArea(
-        child: player == null
+        child: hasLibrary && activeSession == null
+            ? const SessionPickerView()
+            : player == null
             ? ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
@@ -404,7 +452,7 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
                 padding: const EdgeInsets.all(16),
                 children: [
                   Text(_title, style: Theme.of(context).textTheme.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  if (_sessionName != null) Text('Sesión: $_sessionName', style: Theme.of(context).textTheme.bodySmall),
+                  if (_sessionName != null || activeSession != null) Text('Sesión: ${_sessionName ?? activeSession!.name}', style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 12),
                   AspectRatio(
                     aspectRatio: 16 / 9,
@@ -462,6 +510,21 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
                     const SizedBox(width: 8),
                     Expanded(child: OutlinedButton(onPressed: _saving ? null : _markEnd, child: const Text('Marcar fin aquí'))),
                   ]),
+                  const SizedBox(height: 16),
+                  if (activeSession == null)
+                    DropdownButtonFormField<String>(
+                      key: ValueKey('youtube-finished-team-${_teamId ?? ''}'),
+                      initialValue: _teamId ?? '',
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Equipo (opcional)'),
+                      items: [
+                        const DropdownMenuItem(value: '', child: Text('Sin equipo')),
+                        for (final team in teams) DropdownMenuItem(value: team.id, child: Text(team.name)),
+                      ],
+                      onChanged: (_saving || _sessionId != null)
+                          ? null
+                          : (value) => setState(() => _teamId = value?.isEmpty == true ? null : value),
+                    ),
                   const SizedBox(height: 16),
                   Text('Plantilla de etiquetas', style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),

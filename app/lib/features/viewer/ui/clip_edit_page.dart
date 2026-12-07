@@ -11,7 +11,6 @@ import 'package:vincere_handball/app/navigation_leading.dart';
 
 import '../../library/data/library_database.dart';
 import '../../library/library_providers.dart';
-import '../../../l10n/app_localizations.dart';
 import '../clips/clip_transfers.dart';
 import '../tags/tags.dart';
 import 'telestrator.dart';
@@ -139,7 +138,6 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> {
 
   Future<void> _saveEditedClip() async {
     if (_saving || _failed || _durationMs <= 0) return;
-    final l10n = AppLocalizations.of(context);
     final startMs = _startMs.round();
     final endMs = _endMs.round();
     if (endMs - startMs < _minimumClipMs) {
@@ -165,23 +163,27 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> {
       final outputPath = p.join(p.dirname(sourcePath), '$newId.mp4');
       final titleBase = (widget.clip.title ?? 'Clip').trim();
       final title = titleBase.isEmpty ? 'Clip recortado' : '$titleBase (editado)';
-      final strokes = [
-        for (final stroke in _drawing.strokes)
-          {
-            'color': stroke.color.toARGB32(),
-            'points': [for (final point in stroke.points) [point.dx, point.dy]],
-          },
-      ];
+      // Deep, growable snapshot: the editor controller exposes immutable stroke/point lists.
+      // Native-channel serialization must never receive a state-owned unmodifiable collection.
+      final strokes = _drawing.toJson()
+          .map((stroke) => <String, Object>{
+                'color': stroke['color'] as int,
+                'points': [
+                  for (final point in stroke['points'] as List)
+                    List<double>.from(point as List),
+                ],
+              })
+          .toList(growable: true);
       final renderedPath = await _exportChannel.invokeMethod<String>('trimAnnotate', {
         'input': sourcePath,
         'output': outputPath,
         'startMs': startMs,
         'endMs': endMs,
-        'title': title,
-        'tags': [
-          for (final tag in widget.tags)
-            {'name': tag.label(l10n), 'color': tag.color},
-        ],
+        // Library clips are saved clean: only the trim and the drawings are baked in. Tag labels,
+        // the clip name and the brand mark are applied when the clip is exported (see export flow).
+        'title': '',
+        'tags': const <Object>[],
+        'includeWatermark': false,
         'strokes': strokes,
       });
       if (renderedPath == null) throw StateError('El exportador no ha devuelto el vídeo generado.');
@@ -199,6 +201,7 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> {
         filePath: renderedPath,
         sizeBytes: await file.length(),
         title: Value(title),
+        notes: const Value('vincere:edited:v1'),
         trimStartMs: Value(startMs),
         trimEndMs: Value(endMs),
         createdAt: now,
@@ -230,7 +233,7 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> {
       appBar: AppBar(
         leading: const VincereNavigationLeading(),
         leadingWidth: 104,
-        title: const Text('Recortar y anotar'),
+        title: const Text('Editor de clip'),
         actions: [
           IconButton(
             tooltip: 'Dibujar anotaciones',
@@ -262,11 +265,35 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> {
                         : const CircularProgressIndicator(),
               ),
             ),
-            IconButton.filled(
-              key: const ValueKey('clip-edit-play-pause'),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton(
+                  tooltip: 'Fotograma anterior',
+                  onPressed: initialized && !_saving ? () async {
+                    await player!.pause();
+                    final fps = 30.0;
+                    final next = (player.value.position.inMilliseconds - (1000 / fps).round()).clamp(0, _durationMs).toInt();
+                    await player.seekTo(Duration(milliseconds: next));
+                  } : null,
+                  icon: const Icon(Icons.skip_previous),
+                ),
+                IconButton.filled(
+                  key: const ValueKey('clip-edit-play-pause'),
               iconSize: 38,
               onPressed: initialized && !_saving ? _togglePreview : null,
-              icon: Icon(player?.value.isPlaying == true ? Icons.pause : Icons.play_arrow),
+                  icon: Icon(player?.value.isPlaying == true ? Icons.pause : Icons.play_arrow),
+                ),
+                IconButton(
+                  tooltip: 'Fotograma siguiente',
+                  onPressed: initialized && !_saving ? () async {
+                    await player!.pause();
+                    final next = (player.value.position.inMilliseconds + (1000 / 30).round()).clamp(0, _durationMs).toInt();
+                    await player.seekTo(Duration(milliseconds: next));
+                  } : null,
+                  icon: const Icon(Icons.skip_next),
+                ),
+              ],
             ),
             if (player != null && initialized)
               ValueListenableBuilder<VideoPlayerValue>(

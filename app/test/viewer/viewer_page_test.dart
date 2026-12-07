@@ -267,7 +267,8 @@ void main() {
       final save = tester.getRect(find.byKey(const ValueKey('viewer-save')));
       expect(save.height, greaterThanOrEqualTo(56));
       expect(save.bottom, lessThanOrEqualTo(size.height));
-      expect(find.text('Clip · 12:00'), findsOneWidget);
+      // The clip list is one tap away (no scrolling), the save controls are always in view.
+      expect(find.byKey(const ValueKey('live-console-clips')), findsOneWidget);
       for (final b in ['record', 'record-menu', 'finish']) {
         final r = tester.getRect(_vrec(b));
         expect(r.height, greaterThanOrEqualTo(48), reason: b);
@@ -279,6 +280,33 @@ void main() {
       await _settle(tester);
     });
   }
+
+  testWidgets('view modes: standard, compact thumbnail and tag-only hide the picture', (tester) async {
+    tester.view.physicalSize = const Size(360, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(const Column(children: [SizedBox(height: 48), Expanded(child: LiveControlView())]), [
+      sharedPreferencesProvider.overrideWithValue(await _prefs()),
+      linkStateProvider.overrideWith(_ConnectedLink.new),
+      liveViewProvider.overrideWith(_PlayingLive.new),
+    ]));
+    final picture = find.byKey(const ValueKey('live-picture'));
+    final save = find.byKey(const ValueKey('viewer-save'));
+    expect(picture, findsOneWidget);
+    final standardHeight = tester.getSize(picture).height;
+    expect(tester.getRect(save).bottom, lessThanOrEqualTo(720));
+
+    await tester.tap(find.byKey(const ValueKey('live-mode-compact')));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(picture).height, lessThan(standardHeight));
+
+    await tester.tap(find.byKey(const ValueKey('live-mode-tagOnly')));
+    await tester.pumpAndSettle();
+    expect(picture, findsNothing);
+    expect(save, findsOneWidget);
+    expect(find.byKey(const ValueKey('viewer-save-30')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('phone landscape keeps clip rows visible with filter chips and the tag bar', (tester) async {
     tester.view.physicalSize = const Size(640, 360);
@@ -306,16 +334,20 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('viewer-save')));
     await _settle(tester);
     expect(tester.takeException(), isNull);
-    expect(find.byKey(const ValueKey('filter-all')), findsOneWidget);
     expect(find.byKey(const ValueKey('viewer-tag-bar')), findsOneWidget);
-    // At least one full clip row and part of the next stay on screen.
-    final rows = find.byType(ClipTile);
-    expect(rows, findsAtLeast(2));
-    expect(tester.getRect(rows.first).bottom, lessThanOrEqualTo(360));
     await tester.pump(PostSaveTagBarNotifier.visibleFor);
     await _settle(tester);
-    // With the tag bar gone, the quick chips are back in its place.
+    // Save and the quick chips are both on screen at once, no scrolling needed.
+    expect(find.byKey(const ValueKey('viewer-save')), findsOneWidget);
     expect(find.byKey(const ValueKey('viewer-save-30')), findsOneWidget);
+    expect(tester.getRect(find.byKey(const ValueKey('viewer-save-30'))).bottom, lessThanOrEqualTo(360));
+    expect(find.byKey(const Key('quicktag-pad')), findsOneWidget);
+
+    // The clip list opens from the header with its filter chips.
+    await tester.tap(find.byKey(const ValueKey('live-console-clips')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('filter-all')), findsOneWidget);
+    expect(find.byType(ClipTile), findsAtLeast(2));
   });
 
   group('full-session recording', () {

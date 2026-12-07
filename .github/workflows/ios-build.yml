@@ -30,6 +30,7 @@ jobs:
           cache: true
 
       - name: Get dependencies (workspace root)
+        working-directory: app
         run: flutter pub get
 
       # Optional: Google Drive on iOS. Define these as repository *variables* (Settings → Secrets and
@@ -39,36 +40,50 @@ jobs:
           GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
           GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
         run: |
+          set -euo pipefail
+          # Always replace the repository placeholders, even when Drive is not configured.
+          # Empty values disable Google Sign-In without shipping fake OAuth identifiers.
           if [ -n "$GOOGLE_IOS_CLIENT_ID" ]; then
             ID="${GOOGLE_IOS_CLIENT_ID%.apps.googleusercontent.com}"
-            {
-              echo "GOOGLE_IOS_CLIENT_ID = ${ID}.apps.googleusercontent.com"
-              echo "GOOGLE_IOS_REVERSED_CLIENT_ID = com.googleusercontent.apps.${ID}"
-              echo "GOOGLE_SERVER_CLIENT_ID = ${GOOGLE_SERVER_CLIENT_ID}"
-            } > "$APP_DIR/ios/Flutter/Google.xcconfig"
+            REVERSED_ID="com.googleusercontent.apps.${ID}"
+          else
+            GOOGLE_IOS_CLIENT_ID=""
+            REVERSED_ID=""
           fi
+          {
+            echo "GOOGLE_IOS_CLIENT_ID = ${GOOGLE_IOS_CLIENT_ID}"
+            echo "GOOGLE_IOS_REVERSED_CLIENT_ID = ${REVERSED_ID}"
+            echo "GOOGLE_SERVER_CLIENT_ID = ${GOOGLE_SERVER_CLIENT_ID}"
+          } > "$APP_DIR/ios/Flutter/Google.xcconfig"
 
       # Fails the build on analysis *errors* (what blocks compilation). Infos/warnings are reported
       # in the log but do not stop the iOS build; drop the two --no-fatal flags to be strict.
       - name: Analyze
+        working-directory: app
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Install CocoaPods dependencies
         working-directory: app/ios
+        env:
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+          RELAY_URL: ${{ vars.RELAY_URL }}
         run: |
           # Generated.xcconfig must exist first (flutter pub get / precache create it).
           flutter precache --ios
           cd .. && flutter build ios --config-only --release --no-codesign \
-            --dart-define=GOOGLE_SERVER_CLIENT_ID=${{ vars.GOOGLE_SERVER_CLIENT_ID }} \
-            --dart-define=RELAY_URL=${{ vars.RELAY_URL }}
+            --dart-define="GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID" \
+            --dart-define="RELAY_URL=$RELAY_URL"
           cd ios && pod install --repo-update
 
       - name: Build iOS (release, no code signing)
         working-directory: app
+        env:
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+          RELAY_URL: ${{ vars.RELAY_URL }}
         run: |
           flutter build ios --release --no-codesign \
-            --dart-define=GOOGLE_SERVER_CLIENT_ID=${{ vars.GOOGLE_SERVER_CLIENT_ID }} \
-            --dart-define=RELAY_URL=${{ vars.RELAY_URL }}
+            --dart-define="GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID" \
+            --dart-define="RELAY_URL=$RELAY_URL"
 
       - name: Package unsigned IPA
         run: |
@@ -86,30 +101,55 @@ jobs:
           retention-days: 14
 
   # ---------------------------------------------------------------------------------------------
-  # OPTIONAL, DISABLED: signed build + upload to TestFlight. To enable it later:
+  # OPTIONAL, DISABLED: signed IPA artifact (for device installation / later TestFlight upload).
+  # To enable it later:
   #  1. Apple Developer Program account; create the App ID com.vincerehandball.mobile and the app
   #     in App Store Connect.
   #  2. Create an "Apple Distribution" certificate (.p12) and an App Store provisioning profile.
   #  3. Add these repository secrets: IOS_CERT_P12_BASE64 (base64 of the .p12), IOS_CERT_PASSWORD,
-  #     IOS_PROVISIONING_PROFILE_BASE64 (base64 of the .mobileprovision), IOS_PROFILE_NAME (its name),
-  #     APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64 (App Store Connect API key).
-  #  4. Remove the leading "# " of the job below and add an ios/ExportOptions.plist (method
-  #     app-store, teamID, provisioningProfiles {com.vincerehandball.mobile: <profile name>}).
+  #     IOS_PROVISIONING_PROFILE_BASE64 (base64 of the .mobileprovision).
+  #  4. Complete app/ios/ExportOptions.plist with method=app-store, your Team ID and the profile
+  #     name under provisioningProfiles {com.vincerehandball.mobile: <profile name>}.
+  #     Team ID and profile name are identifiers, not secrets.
+  #  5. Remove the leading "# " from the job below. The normal unsigned build above is independent
+  #     of signing. Upload the signed IPA to App Store Connect with Apple's Transporter app.
   #
-  # testflight:
+  # signed:
   #   needs: ios
   #   runs-on: macos-latest
+  #   timeout-minutes: 60
   #   steps:
   #     - uses: actions/checkout@v4
   #     - uses: subosito/flutter-action@v2
   #       with: { flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true }
-  #     - run: flutter pub get
+  #     - name: Get dependencies
+  #       working-directory: app
+  #       run: flutter pub get
+  #     - name: Google Sign-In configuration
+  #       env:
+  #         GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
+  #         GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+  #       run: |
+  #         set -euo pipefail
+  #         if [ -n "$GOOGLE_IOS_CLIENT_ID" ]; then
+  #           ID="${GOOGLE_IOS_CLIENT_ID%.apps.googleusercontent.com}"
+  #           REVERSED_ID="com.googleusercontent.apps.${ID}"
+  #         else
+  #           GOOGLE_IOS_CLIENT_ID=""
+  #           REVERSED_ID=""
+  #         fi
+  #         {
+  #           echo "GOOGLE_IOS_CLIENT_ID = ${GOOGLE_IOS_CLIENT_ID}"
+  #           echo "GOOGLE_IOS_REVERSED_CLIENT_ID = ${REVERSED_ID}"
+  #           echo "GOOGLE_SERVER_CLIENT_ID = ${GOOGLE_SERVER_CLIENT_ID}"
+  #         } > "$APP_DIR/ios/Flutter/Google.xcconfig"
   #     - name: Install certificate and profile
   #       env:
   #         CERT_P12: ${{ secrets.IOS_CERT_P12_BASE64 }}
   #         CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
   #         PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
   #       run: |
+  #         set -euo pipefail
   #         KC="$RUNNER_TEMP/build.keychain-db"
   #         security create-keychain -p tmp "$KC"
   #         security set-keychain-settings -lut 21600 "$KC"
@@ -118,18 +158,20 @@ jobs:
   #         security import "$RUNNER_TEMP/cert.p12" -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
   #         security list-keychain -d user -s "$KC"
   #         security set-key-partition-list -S apple-tool:,apple: -s -k tmp "$KC"
-  #         mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-  #         echo "$PROFILE" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/app.mobileprovision
+  #         mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+  #         echo "$PROFILE" | base64 --decode > "$HOME/Library/MobileDevice/Provisioning Profiles/app.mobileprovision"
   #     - name: Build signed IPA
   #       working-directory: app
-  #       run: flutter build ipa --release --export-options-plist=ios/ExportOptions.plist
-  #     - name: Upload to TestFlight
   #       env:
-  #         ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-  #         ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-  #         ASC_KEY_P8: ${{ secrets.ASC_KEY_P8_BASE64 }}
+  #         GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+  #         RELAY_URL: ${{ vars.RELAY_URL }}
   #       run: |
-  #         mkdir -p ~/.appstoreconnect/private_keys
-  #         echo "$ASC_KEY_P8" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
-  #         xcrun altool --upload-app --type ios -f app/build/ios/ipa/*.ipa \
-  #           --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+  #         flutter build ipa --release --export-options-plist=ios/ExportOptions.plist \
+  #           --dart-define="GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID" \
+  #           --dart-define="RELAY_URL=$RELAY_URL"
+  #     - uses: actions/upload-artifact@v4
+  #       with:
+  #         name: VincereHandball-iOS-signed
+  #         path: app/build/ios/ipa/*.ipa
+  #         if-no-files-found: error
+  #         retention-days: 14

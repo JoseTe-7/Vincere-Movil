@@ -13,6 +13,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : FlutterActivity() {
     private val thumbnailExecutor = Executors.newSingleThreadExecutor()
@@ -60,88 +61,188 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ClipConcat.CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "concat" -> {
-                    val inputs = call.argument<List<String>>("inputs").orEmpty()
-                    val output = call.argument<String>("output")!!
-                    ClipConcat.executor.execute {
-                        try {
-                            ClipConcat.concat(inputs, output)
-                            mainHandler.post { result.success(null) }
-                        } catch (e: Exception) {
-                            Log.e(ClipConcat.TAG, "Concat failed", e)
-                            mainHandler.post { result.error("concat_failed", e.message, null) }
+                    val replied = AtomicBoolean(false)
+                    fun completeSuccess(path: String) {
+                        mainHandler.post {
+                            if (replied.compareAndSet(false, true)) result.success(path)
                         }
+                    }
+                    fun completeFailure(error: Throwable) {
+                        Log.e(ClipConcat.TAG, "Concat failed", error)
+                        mainHandler.post {
+                            if (replied.compareAndSet(false, true)) {
+                                result.error("concat_failed", error.message ?: "No se pudieron unir los clips", null)
+                            }
+                        }
+                    }
+                    try {
+                        val inputs = call.argument<List<String>>("inputs").orEmpty()
+                        val output = call.argument<String>("output")
+                        if (inputs.isEmpty() || output.isNullOrBlank()) {
+                            completeFailure(IllegalArgumentException("Faltan los clips o la ruta de salida"))
+                        } else {
+                            ClipConcat.concat(
+                                appContext,
+                                inputs,
+                                output,
+                                onSuccess = ::completeSuccess,
+                                onFailure = ::completeFailure,
+                            )
+                        }
+                    } catch (error: Throwable) {
+                        completeFailure(error)
                     }
                 }
                 "trimAnnotate" -> {
-                    val input = call.argument<String>("input")
-                    val output = call.argument<String>("output")
-                    val startMs = call.argument<Number>("startMs")?.toLong() ?: 0L
-                    val endMs = call.argument<Number>("endMs")?.toLong() ?: 0L
-                    val title = call.argument<String>("title").orEmpty()
-                    val tags = call.argument<List<Map<String, Any?>>>("tags").orEmpty().mapNotNull { item ->
-                        val name = item["name"] as? String ?: return@mapNotNull null
-                        val color = (item["color"] as? Number)?.toInt() ?: android.graphics.Color.DKGRAY
-                        ClipEditExporter.Label(name, color)
+                    val replied = AtomicBoolean(false)
+                    fun completeSuccess(path: String) {
+                        mainHandler.post {
+                            if (replied.compareAndSet(false, true)) result.success(path)
+                        }
                     }
-                    val strokes = call.argument<List<Map<String, Any?>>>("strokes").orEmpty().mapNotNull strokeLoop@{ item ->
-                        val color = (item["color"] as? Number)?.toInt() ?: android.graphics.Color.RED
-                        val points = (item["points"] as? List<*>)?.mapNotNull pointLoop@{ point ->
-                            val coordinates = point as? List<*> ?: return@pointLoop null
-                            val x = (coordinates.getOrNull(0) as? Number)?.toFloat() ?: return@pointLoop null
-                            val y = (coordinates.getOrNull(1) as? Number)?.toFloat() ?: return@pointLoop null
-                            android.graphics.PointF(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f))
-                        }.orEmpty()
-                        if (points.isEmpty()) null else ClipEditExporter.Stroke(color, points)
+                    fun completeFailure(error: Throwable) {
+                        Log.e("ClipEditExporter", "Trim/annotation export failed", error)
+                        mainHandler.post {
+                            if (replied.compareAndSet(false, true)) {
+                                result.error("trim_annotate_failed", error.message ?: "No se pudo guardar el recorte", null)
+                            }
+                        }
                     }
-                    if (input.isNullOrBlank() || output.isNullOrBlank()) {
-                        result.error("invalid_arguments", "Falta la ruta del vídeo de entrada o salida", null)
-                    } else {
-                        ClipEditExporter.export(
-                            appContext, input, output, startMs, endMs, title, tags, strokes,
-                            onSuccess = { path -> result.success(path) },
-                            onFailure = { error ->
-                                Log.e("ClipEditExporter", "Trim/annotation export failed", error)
-                                result.error("trim_annotate_failed", error.message, null)
-                            },
-                        )
+                    try {
+                        val input = call.argument<String>("input")
+                        val output = call.argument<String>("output")
+                        val startMs = call.argument<Number>("startMs")?.toLong() ?: 0L
+                        val endMs = call.argument<Number>("endMs")?.toLong() ?: 0L
+                        val title = call.argument<String>("title").orEmpty()
+                        val tags = call.argument<List<Map<String, Any?>>>("tags").orEmpty().mapNotNull { item ->
+                            val name = item["name"] as? String ?: return@mapNotNull null
+                            val color = (item["color"] as? Number)?.toInt() ?: android.graphics.Color.DKGRAY
+                            ClipEditExporter.Label(name, color)
+                        }
+                        val strokes = call.argument<List<Map<String, Any?>>>("strokes").orEmpty().mapNotNull strokeLoop@{ item ->
+                            val color = (item["color"] as? Number)?.toInt() ?: android.graphics.Color.RED
+                            val points = (item["points"] as? List<*>)?.mapNotNull pointLoop@{ point ->
+                                val coordinates = point as? List<*> ?: return@pointLoop null
+                                val x = (coordinates.getOrNull(0) as? Number)?.toFloat() ?: return@pointLoop null
+                                val y = (coordinates.getOrNull(1) as? Number)?.toFloat() ?: return@pointLoop null
+                                android.graphics.PointF(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f))
+                            }.orEmpty()
+                            if (points.isEmpty()) null else ClipEditExporter.Stroke(color, points)
+                        }
+                        // Library saves are clean (no labels, title or brand mark); see ClipEditExporter.
+                        val includeWatermark = call.argument<Boolean>("includeWatermark") ?: true
+                        if (input.isNullOrBlank() || output.isNullOrBlank()) {
+                            completeFailure(IllegalArgumentException("Falta la ruta del vídeo de entrada o salida"))
+                        } else {
+                            ClipEditExporter.export(
+                                appContext, input, output, startMs, endMs, title, tags, strokes,
+                                includeWatermark = includeWatermark,
+                                onSuccess = ::completeSuccess,
+                                onFailure = ::completeFailure,
+                            )
+                        }
+                    } catch (error: Throwable) {
+                        completeFailure(error)
                     }
                 }
                 "overlay" -> {
-                    val input = call.argument<String>("input")
-                    val output = call.argument<String>("output")
-                    val title = call.argument<String>("title").orEmpty()
-                    val tags = call.argument<List<Map<String, Any?>>>("tags").orEmpty().mapNotNull { item ->
-                        val name = item["name"] as? String ?: return@mapNotNull null
-                        val color = (item["color"] as? Number)?.toInt() ?: android.graphics.Color.DKGRAY
-                        ClipOverlayExporter.Label(name, color)
+                    val replied = AtomicBoolean(false)
+                    fun completeSuccess(path: String) {
+                        mainHandler.post {
+                            if (replied.compareAndSet(false, true)) result.success(path)
+                        }
                     }
-                    val introVideos = call.argument<List<String>>("introVideos").orEmpty()
-                    val notes = call.argument<String>("notes").orEmpty()
-                    val notesAfterClip = call.argument<Boolean>("notesAfterClip") ?: false
-                    val showTitle = call.argument<Boolean>("showTitle") ?: true
-                    val showTags = call.argument<Boolean>("showTags") ?: true
-                    if (input.isNullOrBlank() || output.isNullOrBlank()) {
-                        result.error("invalid_arguments", "Falta la ruta del vídeo de entrada o salida", null)
-                    } else {
-                        // Transformer must be created and started on its application looper.
-                        // Its work is asynchronous; the listener completes this MethodChannel call.
-                        ClipOverlayExporter.export(
-                            appContext,
-                            input,
-                            output,
-                            title,
-                            tags,
-                            introVideos,
-                            notes,
-                            notesAfterClip,
-                            showTitle,
-                            showTags,
-                            onSuccess = { path -> result.success(path) },
-                            onFailure = { error ->
-                                Log.e("ClipOverlayExporter", "Overlay export failed", error)
-                                result.error("overlay_failed", error.message, null)
-                            },
-                        )
+                    fun completeFailure(error: Throwable, code: String = "overlay_failed") {
+                        Log.e("ClipOverlayExporter", "Overlay export failed", error)
+                        mainHandler.post {
+                            if (replied.compareAndSet(false, true)) {
+                                result.error(code, error.message ?: "No se pudo exportar el vídeo", null)
+                            }
+                        }
+                    }
+                    try {
+                        val input = call.argument<String>("input")
+                        val output = call.argument<String>("output")
+                        val title = call.argument<String>("title").orEmpty()
+                        val tags = call.argument<List<Map<String, Any?>>>("tags").orEmpty().mapNotNull { item ->
+                            val name = item["name"] as? String ?: return@mapNotNull null
+                            val color = (item["color"] as? Number)?.toInt() ?: android.graphics.Color.DKGRAY
+                            ClipOverlayExporter.Label(name, color)
+                        }
+                        val introVideos = call.argument<List<String>>("introVideos").orEmpty()
+                        val introSlides = call.argument<List<Map<String, Any?>>>("introSlides").orEmpty().mapNotNull { item ->
+                            val path = item["path"] as? String ?: return@mapNotNull null
+                            ClipOverlayExporter.IntroSlide(
+                                path = path,
+                                isVideo = item["isVideo"] as? Boolean ?: false,
+                                template = item["template"] as? String ?: "tactical_board",
+                                backgroundColor = (item["backgroundColor"] as? Number)?.toInt() ?: 0xFF071426.toInt(),
+                                accentColor = (item["accentColor"] as? Number)?.toInt() ?: 0xFF25C3E8.toInt(),
+                                textColor = (item["textColor"] as? Number)?.toInt() ?: 0xFFEAF2FA.toInt(),
+                                logoPath = item["logoPath"] as? String,
+                                title = item["title"] as? String ?: "Presentación",
+                            )
+                        }
+                        val notes = call.argument<String>("notes").orEmpty()
+                        val notesAfterClip = call.argument<Boolean>("notesAfterClip") ?: false
+                        val showTitle = call.argument<Boolean>("showTitle") ?: true
+                        val showTags = call.argument<Boolean>("showTags") ?: true
+                        val drawingPauseSeconds = (call.argument<Number>("drawingPauseSeconds")?.toInt() ?: 3).coerceIn(1, 5)
+                        val includeWatermark = call.argument<Boolean>("includeWatermark") ?: true
+                        val notesTemplate = call.argument<String>("notesTemplate") ?: "tactical_board"
+                        val notesBackgroundColor = call.argument<Number>("notesBackgroundColor")?.toInt() ?: 0xFF071426.toInt()
+                        val notesAccentColor = call.argument<Number>("notesAccentColor")?.toInt() ?: 0xFF25C3E8.toInt()
+                        val notesTextColor = call.argument<Number>("notesTextColor")?.toInt() ?: 0xFFEAF2FA.toInt()
+                        val notesBackgroundImagePath = call.argument<String>("notesBackgroundImagePath")
+                        val notesLogoPath = call.argument<String>("notesLogoPath")
+                        val drawings = call.argument<List<Map<String, Any?>>>("drawings").orEmpty().mapNotNull drawingLoop@{ item ->
+                            val atMs = (item["atMs"] as? Number)?.toLong() ?: return@drawingLoop null
+                            val endMs = (item["endMs"] as? Number)?.toLong()
+                            val strokes = (item["strokes"] as? List<Map<String, Any?>>).orEmpty().mapNotNull strokeLoop@{ stroke ->
+                                val color = (stroke["color"] as? Number)?.toInt() ?: android.graphics.Color.RED
+                                val points = (stroke["points"] as? List<*>)?.mapNotNull pointLoop@{ point ->
+                                    val coordinates = point as? List<*> ?: return@pointLoop null
+                                    val x = (coordinates.getOrNull(0) as? Number)?.toFloat() ?: return@pointLoop null
+                                    val y = (coordinates.getOrNull(1) as? Number)?.toFloat() ?: return@pointLoop null
+                                    android.graphics.PointF(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f))
+                                }.orEmpty()
+                                if (points.isEmpty()) null else ClipEditExporter.Stroke(color, points)
+                            }
+                            if (strokes.isEmpty()) null else ClipOverlayExporter.Drawing(atMs.coerceAtLeast(0L), endMs, strokes)
+                        }
+                        if (input.isNullOrBlank() || output.isNullOrBlank()) {
+                            completeFailure(IllegalArgumentException("Falta la ruta del vídeo de entrada o salida"), "invalid_arguments")
+                        } else {
+                            // Transformer runs asynchronously. Marshal the single completion back
+                            // to Flutter's platform thread, and report setup exceptions instead of
+                            // letting a release build leave the MethodChannel call unresolved.
+                            ClipOverlayExporter.export(
+                                appContext,
+                                input,
+                                output,
+                                title,
+                                tags,
+                                introVideos,
+                                introSlides,
+                                notes,
+                                notesAfterClip,
+                                showTitle,
+                                showTags,
+                                drawings,
+                                drawingPauseSeconds,
+                                includeWatermark,
+                                notesTemplate,
+                                notesBackgroundColor,
+                                notesAccentColor,
+                                notesTextColor,
+                                notesBackgroundImagePath,
+                                notesLogoPath,
+                                onSuccess = ::completeSuccess,
+                                onFailure = { error -> completeFailure(error) },
+                            )
+                        }
+                    } catch (error: Throwable) {
+                        completeFailure(error)
                     }
                 }
                 else -> result.notImplemented()

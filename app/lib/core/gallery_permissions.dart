@@ -91,6 +91,17 @@ Future<bool> isGallerySaveAccessPermanentlyDenied() async {
   }
 }
 
+/// The permission whose status describes gallery access on this device (for the permissions screen),
+/// or `null` when the running platform needs none: Android 11–12L and desktop save and pick media
+/// without one.
+Future<Permission?> galleryPermissionToInspect() async {
+  final sdk = await _androidSdk();
+  if (sdk == null) return !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS ? Permission.photos : null;
+  if (sdk <= 29) return Permission.storage;
+  if (sdk <= 32) return null;
+  return Permission.photos;
+}
+
 /// Snackbar for a denied gallery permission, with a shortcut to the app settings when the system
 /// will no longer show the permission dialog.
 Future<SnackBar> gallerySaveDeniedSnackBar(String message) async {

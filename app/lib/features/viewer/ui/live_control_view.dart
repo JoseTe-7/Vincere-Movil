@@ -4,12 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../recording/recording_widgets.dart';
 import '../../recording/clip_capture_controls.dart';
-import '../../recording/clip_capture_workspace.dart';
+import '../../quicktag/quick_tag_pad.dart';
 import '../data/session_link.dart';
 import '../tags/tag_widgets.dart';
 import '../tags/tags.dart';
 import '../viewer_providers.dart';
 import 'clip_list.dart';
+import 'live_console.dart';
 
 /// Main Viewer screen, "balanced" layout (UX §3.2): a large live view and a large Save button.
 ///
@@ -39,31 +40,41 @@ class LiveControlView extends ConsumerWidget {
     return _layout();
   }
 
-  Widget _layout() => ClipCaptureWorkspace(
-        livePanel: const _LiveWithTagPanel(),
-        recordingBar: const ViewerRecordingBar(),
-        controlsBuilder: (compact, tight) => SaveControls(compact: compact, tight: tight),
-        clipList: const ClipList(),
-      );
+  Widget _layout() => const _Console();
 }
 
-/// The live view, with the post-save tag panel sliding in over its left side: as wide as the
-/// tags need (the whole view on a phone), so Save and the chips stay free for the next play.
-class _LiveWithTagPanel extends StatelessWidget {
-  const _LiveWithTagPanel();
+/// Tagging console in one screen (no vertical scroll): the picture in the size the coach chose, the
+/// Save buttons and the quick-tag pad always visible, and the clip list one tap away.
+class _Console extends ConsumerWidget {
+  const _Console();
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, c) => Stack(fit: StackFit.expand, children: [
-          const LivePanel(),
-          PositionedDirectional(
-            start: 0,
-            top: 0,
-            bottom: 0,
-            width: c.maxWidth < 600 ? c.maxWidth : (c.maxWidth * 0.6).clamp(420.0, 640.0),
-            child: const Align(alignment: AlignmentDirectional.topStart, child: PostSaveTagPanel()),
-          ),
-        ]),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final clipCount = ref.watch(viewerClipsProvider.select((clips) => clips.length));
+    return Column(children: [
+      const ViewerRecordingBar(),
+      Expanded(
+        child: LiveConsole(
+          livePanel: const LivePanel(),
+          tagPanel: const PostSaveTagPanel(),
+          controls: const ConsoleControls(),
+          clipCount: clipCount,
+          onOpenClips: () => _openClips(context),
+        ),
+      ),
+    ]);
+  }
+
+  static void _openClips(BuildContext context) => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        showDragHandle: true,
+        constraints: const BoxConstraints(maxWidth: 720),
+        builder: (sheetContext) => SizedBox(
+          height: MediaQuery.sizeOf(sheetContext).height * 0.72,
+          child: const ClipList(),
+        ),
       );
 }
 
@@ -152,23 +163,82 @@ class SaveControls extends ConsumerWidget {
     final recording = ref.watch(linkStateProvider.select((s) => s?.status?.recording ?? true));
     final enabled = connected && recording;
 
-    void save(int seconds, {bool manual = false}) {
+    String? save(int seconds, {bool manual = false, bool tagBar = true}) {
       final requestId = ref.read(viewerClipsProvider.notifier).save(
         seconds: seconds,
         postSeconds: manual ? 0 : null,
       );
-      if (requestId != null) ref.read(postSaveTagBarProvider.notifier).show(requestId);
+      if (requestId != null && tagBar) ref.read(postSaveTagBarProvider.notifier).show(requestId);
+      return requestId;
     }
 
-    return ClipCaptureControls(
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ClipCaptureControls(
+        enabled: enabled,
+        busy: false,
+        defaultSeconds: presets.defaultSeconds,
+        quickSeconds: presets.quickSeconds,
+        compact: compact,
+        tight: tight,
+        onSave: (seconds) => save(seconds),
+        onManualSave: (seconds) => save(seconds, manual: true),
+      ),
+      QuickTagPad(
+        enabled: enabled,
+        // The pad tags the clip itself, so the post-save bar only appears for untagged buttons.
+        onSave: (seconds) => save(seconds),
+        onDefaultSave: () => save(presets.defaultSeconds),
+      ),
+    ]);
+  }
+}
+
+/// Save strip + quick-tag grid sized to the room available, so both are reachable at the same time
+/// without scrolling: the grid shrinks its buttons before it ever needs to scroll.
+class ConsoleControls extends ConsumerWidget {
+  const ConsoleControls({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final presets = ref.watch(savePresetsProvider);
+    final connected = ref.watch(linkStateProvider.select((s) => s?.phase == LinkPhase.connected));
+    final recording = ref.watch(linkStateProvider.select((s) => s?.status?.recording ?? true));
+    final enabled = connected && recording;
+
+    String? save(int seconds, {bool manual = false, bool tagBar = true}) {
+      final requestId = ref.read(viewerClipsProvider.notifier).save(
+        seconds: seconds,
+        postSeconds: manual ? 0 : null,
+      );
+      if (requestId != null && tagBar) ref.read(postSaveTagBarProvider.notifier).show(requestId);
+      return requestId;
+    }
+
+    final strip = ClipCaptureControls(
+      strip: true,
       enabled: enabled,
       busy: false,
       defaultSeconds: presets.defaultSeconds,
       quickSeconds: presets.quickSeconds,
-      compact: compact,
-      tight: tight,
       onSave: (seconds) => save(seconds),
       onManualSave: (seconds) => save(seconds, manual: true),
     );
+    QuickTagPad pad({required bool grid}) => QuickTagPad(
+          grid: grid,
+          enabled: enabled,
+          onSave: (seconds) => save(seconds),
+          onDefaultSave: () => save(presets.defaultSeconds),
+        );
+
+    return LayoutBuilder(builder: (context, c) {
+      // The strip needs about 150 px and the grid at least a header plus one row of buttons. Only a
+      // screen shorter than that (a phone in landscape with large text) falls back to scrolling.
+      if (c.maxHeight < 230) {
+        return SingleChildScrollView(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [strip, pad(grid: false)]),
+        );
+      }
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [strip, Expanded(child: pad(grid: true))]);
+    });
   }
 }

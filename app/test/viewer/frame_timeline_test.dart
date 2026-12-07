@@ -77,6 +77,12 @@ void main() {
       expect(FrameTimeline.uniform(Duration.zero).length, 1);
     });
 
+    test('end returns the exclusive boundary used to replace a selected frame', () {
+      expect(grid.end(0), const Duration(microseconds: 33333));
+      expect(grid.end(1), const Duration(microseconds: 66666));
+      expect(grid.end(299), const Duration(seconds: 10));
+    });
+
     test('indexAt finds the frame on screen', () {
       expect(grid.indexAt(Duration.zero), 0);
       expect(grid.indexAt(const Duration(microseconds: 33332)), 0);

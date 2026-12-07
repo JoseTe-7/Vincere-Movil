@@ -20,6 +20,7 @@ class VincereNavigationLeading extends StatelessWidget {
     ('/library', 'Biblioteca', Icons.video_library_outlined),
     ('/teams', 'Equipos y jugadores', Icons.groups_outlined),
     ('/profile', 'Perfil', Icons.account_circle_outlined),
+    ('/settings', 'Configuración', Icons.settings_outlined),
   ];
 
   /// Entries this platform cannot run (Camera and YouTube are Android-only) are not offered.

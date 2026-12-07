@@ -16,11 +16,17 @@ Future<ProviderContainer> _container([Map<String, Object> prefs = const {}]) asy
   return c;
 }
 
-SessionClip _clip(String id, {DateTime? at, SessionClipPhase phase = SessionClipPhase.ready}) => SessionClip(
+SessionClip _clip(
+  String id, {
+  DateTime? at,
+  SessionClipPhase phase = SessionClipPhase.ready,
+  String? notes,
+}) => SessionClip(
       requestId: id,
       seconds: 20,
       requestedAt: at ?? DateTime(2026, 10, 29, 12, 41),
       phase: phase,
+      notes: notes,
     );
 
 void main() {
@@ -128,6 +134,25 @@ void main() {
       );
       expect([for (final c in filterClips(clips, clipTags, TagsNotifier.other)) c.requestId], ['a', 'c']);
       expect(filterClips(clips, clipTags, null), clips);
+    });
+
+    test('origin filter separates original and edited clips while keeping pending clips visible', () {
+      final clips = [
+        _clip('original'),
+        _clip('edited', notes: 'vincere:edited:v1'),
+        _clip('pending', phase: SessionClipPhase.downloading),
+      ];
+      const noTags = <String, List<String>>{};
+
+      expect(
+        [for (final c in filterClips(clips, noTags, null, ClipOriginFilter.originals)) c.requestId],
+        ['original', 'pending'],
+      );
+      expect(
+        [for (final c in filterClips(clips, noTags, null, ClipOriginFilter.edited)) c.requestId],
+        ['edited', 'pending'],
+      );
+      expect(filterClips(clips, noTags, null, ClipOriginFilter.all), clips);
     });
 
     test('a save made while filtering stays visible until it is ready', () {

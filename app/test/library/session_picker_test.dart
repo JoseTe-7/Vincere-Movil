@@ -92,6 +92,7 @@ void main() {
     await tester.pumpWidget(await app());
     await settle(tester);
     expect(find.byType(SessionPickerView), findsOneWidget);
+    expect(find.text('Library'), findsNothing);
     expect(find.byType(LiveControlView), findsNothing);
     expect(find.byKey(const ValueKey('session-continue')), findsNothing);
 

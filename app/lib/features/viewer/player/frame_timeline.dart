@@ -69,6 +69,9 @@ class FrameTimeline {
 
   Duration start(int frame) => Duration(microseconds: _startsUs[frame]);
 
+  /// Exclusive end of [frame]. Exporters can replace this frame interval with a drawing still.
+  Duration end(int frame) => Duration(microseconds: _endOf(frame));
+
   /// The frame shown at [position]: the last one starting at or before it.
   int indexAt(Duration position) {
     final t = position.inMicroseconds;

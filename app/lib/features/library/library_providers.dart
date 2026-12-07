@@ -76,8 +76,23 @@ class ActiveSessionNotifier extends Notifier<ActiveSession?> {
 
   LibraryDatabase get _db => ref.read(libraryDatabaseProvider);
 
-  Future<void> start({required String name, required SessionType type, required String? templateId}) async {
+  Future<void> start({
+    required String name,
+    required SessionType type,
+    required String? templateId,
+    String? teamId,
+  }) async {
     final row = await _db.createSession(name: name, type: type, templateId: templateId);
+    if (teamId != null && teamId.isNotEmpty) {
+      // Persist the team before publishing the active session: the parent page may replace
+      // SessionPickerView as soon as the notifier changes state.
+      try {
+        await TeamCatalog.setSessionTeam(row.id, teamId);
+        ref.invalidate(sessionTeamAssignmentsProvider);
+      } catch (error) {
+        debugPrint('Could not assign team $teamId to session ${row.id}: $error');
+      }
+    }
     await resume(row);
   }
 
@@ -214,7 +229,7 @@ final liveLibrarySyncProvider = Provider.autoDispose<void>((ref) {
             requestedAt: Value(c.requestedAt),
             durationMs: Value(c.durationMs),
           ));
-          if (await writeClipTag(ref, c.requestId, clipId: clipId)) {
+          if (await writeClipTag(ref.read, c.requestId, clipId: clipId)) {
             inLibrary[c.requestId] = List<String>.unmodifiable(ref.read(clipTagsProvider)[c.requestId] ?? const <String>[]);
           }
         } catch (e) {
@@ -238,7 +253,7 @@ final clipLabelWriterProvider = Provider.autoDispose<void>((ref) {
       // Tags just read from the library (a resumed session) are not written back.
       if (inLibrary.containsKey(requestId) && listEquals(inLibrary[requestId], tagIds)) continue;
       unawaited(() async {
-        if (await writeClipTag(ref, requestId)) inLibrary[requestId] = List<String>.unmodifiable(tagIds);
+        if (await writeClipTag(ref.read, requestId)) inLibrary[requestId] = List<String>.unmodifiable(tagIds);
       }());
     }
   });
@@ -248,9 +263,9 @@ final clipLabelWriterProvider = Provider.autoDispose<void>((ref) {
 final _libraryClipTagsProvider = Provider.autoDispose<Map<String, List<String>>>((_) => {});
 
 /// Copies all in-memory tags of request [requestId] to its library clip, if stored. True when written.
-Future<bool> writeClipTag(Ref ref, String requestId, {String? clipId}) async {
-  final db = ref.read(libraryDatabaseProvider);
-  final tagIds = ref.read(clipTagsProvider)[requestId] ?? const <String>[];
+Future<bool> writeClipTag(Reader read, String requestId, {String? clipId}) async {
+  final db = read(libraryDatabaseProvider);
+  final tagIds = read(clipTagsProvider)[requestId] ?? const <String>[];
   try {
     final id = clipId ?? await db.clipIdForRequest(requestId);
     if (id == null) return false;

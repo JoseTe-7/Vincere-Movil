@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 /// Shared dashboard layout for the remote-camera Viewer and YouTube direct capture.
-/// Both modes keep the live picture, capture actions, and clip list in the same places.
+///
+/// The live preview keeps a stable aspect ratio. Controls are placed in a bounded scroll region,
+/// so short phones, landscape phones and large system text cannot force a RenderFlex overflow.
 class ClipCaptureWorkspace extends StatelessWidget {
   const ClipCaptureWorkspace({
     super.key,
@@ -16,13 +18,28 @@ class ClipCaptureWorkspace extends StatelessWidget {
   final Widget clipList;
   final Widget? recordingBar;
 
+  Widget _scrollableControls({required bool compact, required bool tight}) =>
+      SingleChildScrollView(
+        primary: false,
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (recordingBar != null) recordingBar!,
+            controlsBuilder(compact, tight),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
         final wide = constraints.maxWidth > constraints.maxHeight && constraints.maxWidth >= 560;
+        final short = constraints.maxHeight < 620;
         if (wide) {
           final panelWidth = constraints.maxWidth >= 1000
               ? 400.0
-              : (constraints.maxWidth * 0.42).clamp(260.0, 360.0);
+              : (constraints.maxWidth * 0.42).clamp(260.0, 360.0).toDouble();
           return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -32,10 +49,15 @@ class ClipCaptureWorkspace extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (recordingBar != null) recordingBar!,
-                    controlsBuilder(constraints.maxHeight < 480, constraints.maxHeight < 400),
+                    Flexible(
+                      flex: 2,
+                      child: _scrollableControls(
+                        compact: short || constraints.maxHeight < 760,
+                        tight: short || constraints.maxHeight < 400,
+                      ),
+                    ),
                     const Divider(height: 1),
-                    Expanded(child: clipList),
+                    Expanded(flex: 3, child: clipList),
                   ],
                 ),
               ),
@@ -43,17 +65,24 @@ class ClipCaptureWorkspace extends StatelessWidget {
           );
         }
 
+        // Do not set a minimum taller than the available space: on compact phones or with
+        // large system insets that made num.clamp throw and could cascade into RenderFlex errors.
+        final maxPreviewHeight = constraints.maxHeight * (short ? 0.30 : 0.38);
+        final previewHeight = (constraints.maxWidth * 9 / 16)
+            .clamp(0.0, maxPreviewHeight).toDouble();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              height: (constraints.maxWidth * 9 / 16).clamp(120.0, constraints.maxHeight * 0.42),
-              child: livePanel,
+            SizedBox(height: previewHeight, child: livePanel),
+            Flexible(
+              flex: short ? 3 : 2,
+              child: _scrollableControls(
+                compact: short || constraints.maxHeight < 760,
+                tight: short,
+              ),
             ),
-            if (recordingBar != null) recordingBar!,
-            controlsBuilder(constraints.maxHeight < 760, false),
             const Divider(height: 1),
-            Expanded(child: clipList),
+            Expanded(flex: short ? 2 : 3, child: clipList),
           ],
         );
       });

@@ -7,7 +7,8 @@ import '../server/server_controller.dart';
 import 'relay_status.dart';
 import 'remote_providers.dart';
 
-/// Camera: "Acceso por internet" switch with the relay's state. Lives in the pairing card.
+/// Camera: local pairing is automatic. Internet access is enabled by the app administrator
+/// when a relay endpoint is provisioned in the build; trainers do not configure servers.
 class RemoteAccessSwitch extends ConsumerWidget {
   const RemoteAccessSwitch({super.key});
 
@@ -17,81 +18,50 @@ class RemoteAccessSwitch extends ConsumerWidget {
     final enabled = ref.watch(remoteAccessEnabledProvider);
     final relay = ref.watch(relayUrlProvider);
     final server = ref.watch(cameraServerProvider);
-    final status = server.relayStatus;
-    final (text, color) = switch ((enabled, relay, status)) {
-      (false, _, _) => ('Solo en la misma red local. Actívalo para que el entrenador se conecte desde datos móviles u otra Wi-Fi.', null),
-      (true, null, _) => ('Falta la dirección del servidor relay: configúrala en Ajustes → Acceso por internet.', theme.colorScheme.error),
-      (true, _, RelayStatus.online) => (
-          'Disponible por internet${server.remoteViewers > 0 ? ' · ${server.remoteViewers} remoto(s) conectado(s)' : ''}. Mismo QR y mismo código.',
-          theme.colorScheme.primary,
-        ),
-      (true, _, RelayStatus.unauthorized) => ('El relay rechazó esta cámara. Reinstala o cambia de servidor.', theme.colorScheme.error),
-      (true, _, RelayStatus.error) => ('Sin conexión con el relay; reintentando…', theme.colorScheme.tertiary),
-      _ => ('Conectando con el relay…', null),
-    };
+    final configured = relay != null;
+    final available = configured && enabled && server.relayStatus == RelayStatus.online;
+    final subtitle = !configured
+        ? 'Conexión local automática: conecta ambos móviles a la misma Wi-Fi o punto de acceso.'
+        : !enabled
+            ? 'La cámara está lista para conexiones en la misma red. Activa el acceso remoto solo cuando lo necesites.'
+            : available
+                ? 'Disponible desde otras redes${server.remoteViewers > 0 ? ' · ${server.remoteViewers} entrenador(es) conectado(s)' : ''}.'
+                : 'Preparando la conexión remota…';
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SwitchListTile(
+      SwitchListTile.adaptive(
         key: const ValueKey('camera-remote-switch'),
         contentPadding: EdgeInsets.zero,
         dense: true,
-        title: const Text('Acceso por internet'),
-        subtitle: Text(text, style: theme.textTheme.bodySmall?.copyWith(color: color)),
-        value: enabled,
-        onChanged: (v) => unawaited(ref.read(remoteAccessEnabledProvider.notifier).set(v)),
+        title: const Text('Permitir conexión desde otras redes'),
+        subtitle: Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(
+          color: available ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
+        )),
+        value: enabled && configured,
+        onChanged: configured
+            ? (value) => unawaited(ref.read(remoteAccessEnabledProvider.notifier).set(value))
+            : null,
       ),
     ]);
   }
 }
 
-/// Settings: address of the relay server used for remote access (Camera and Viewer).
-class RelaySettingsTile extends ConsumerStatefulWidget {
+/// Settings: simple status for the trainer. Network infrastructure is provisioned by the
+/// club/app administrator, not configured on every handset.
+class RelaySettingsTile extends ConsumerWidget {
   const RelaySettingsTile({super.key});
 
   @override
-  ConsumerState<RelaySettingsTile> createState() => _RelaySettingsTileState();
-}
-
-class _RelaySettingsTileState extends ConsumerState<RelaySettingsTile> {
-  late final _controller = TextEditingController(text: ref.read(relayUrlProvider)?.toString() ?? '');
-  String? _error;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final relay = ref.watch(relayUrlProvider);
+    final theme = Theme.of(context);
+    return ListTile(
+      key: const ValueKey('settings-connection'),
+      leading: Icon(relay == null ? Icons.wifi_rounded : Icons.public_rounded,
+          color: relay == null ? theme.colorScheme.primary : theme.colorScheme.tertiary),
+      title: const Text('Conexión con la cámara'),
+      subtitle: Text(relay == null
+          ? 'Automática dentro de la misma Wi-Fi. Para conectar desde fuera del pabellón, contacta con el administrador.'
+          : 'Conexión local automática y acceso remoto preparado por el administrador.'),
+    );
   }
-
-  Future<void> _save() async {
-    final ok = await ref.read(relayUrlProvider.notifier).set(_controller.text);
-    if (!mounted) return;
-    setState(() => _error = ok ? null : 'Dirección no válida. Usa https://relay.tudominio.com');
-    if (ok) {
-      FocusScope.of(context).unfocus();
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Servidor relay guardado')));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Para conectar desde otra red, la cámara y el entrenador usan un servidor relay '
-              '(ver RELAY_SETUP.md). Escribe su dirección o déjala vacía para usar la de la compilación.'),
-          const SizedBox(height: 8),
-          TextField(
-            key: const ValueKey('settings-relay-url'),
-            controller: _controller,
-            keyboardType: TextInputType.url,
-            autocorrect: false,
-            onSubmitted: (_) => _save(),
-            decoration: InputDecoration(
-              labelText: 'Dirección del relay',
-              hintText: 'https://relay.tudominio.com',
-              errorText: _error,
-              border: const OutlineInputBorder(),
-              suffixIcon: IconButton(icon: const Icon(Icons.save_outlined), onPressed: _save),
-            ),
-          ),
-        ]),
-      );
 }

@@ -31,6 +31,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/teams', builder: (_, _) => const TeamsPage()),
       GoRoute(path: '/profile', builder: (_, _) => const ProfilePage()),
       GoRoute(path: '/library', builder: (_, _) => const LibraryPage()),
+      GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
       GoRoute(
         path: '/viewer',
         builder: (_, _) => const ViewerPage(),

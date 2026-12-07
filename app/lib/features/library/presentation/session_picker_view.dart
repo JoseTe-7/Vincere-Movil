@@ -7,7 +7,7 @@ import '../data/library_database.dart';
 import '../data/templates.dart';
 import '../labels.dart';
 import '../library_providers.dart';
-import 'library_page.dart';
+import '../../teams/team_catalog.dart';
 
 /// Session picker (SPEC §5.1.3), between pairing and the live screen on Android: continue the
 /// latest session or start a new one with a name, a type and a tag template.
@@ -24,6 +24,7 @@ class _SessionPickerViewState extends ConsumerState<SessionPickerView> {
 
   /// Null until the user picks one: then the default follows the latest session.
   String? _templateId;
+  String? _teamId;
   bool _busy = false;
 
   @override
@@ -51,12 +52,21 @@ class _SessionPickerViewState extends ConsumerState<SessionPickerView> {
     return templates.firstOrNull?.id;
   }
 
+  Future<void> _startSession(String name, String? templateId) =>
+      ref.read(activeSessionProvider.notifier).start(
+        name: name,
+        type: _type,
+        templateId: templateId,
+        teamId: _teamId,
+      );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final sessions = ref.watch(librarySessionsProvider);
     final templates = ref.watch(libraryTemplatesProvider).value ?? const <TemplateRow>[];
+    final teams = ref.watch(teamCatalogProvider).value ?? const <TeamSummary>[];
     final latest = sessions.value?.firstOrNull;
     final templateId = _templateId ?? _defaultTemplate(templates, latest?.session);
     final defaultName = l10n.librarySessionDefaultName(
@@ -112,6 +122,18 @@ class _SessionPickerViewState extends ConsumerState<SessionPickerView> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
+              key: ValueKey('session-team-${_teamId ?? ''}'),
+              initialValue: _teamId ?? '',
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Equipo (opcional)'),
+              items: [
+                const DropdownMenuItem(value: '', child: Text('Sin equipo')),
+                for (final team in teams) DropdownMenuItem(value: team.id, child: Text(team.name)),
+              ],
+              onChanged: (id) => setState(() => _teamId = id?.isEmpty == true ? null : id),
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String>(
               key: ValueKey('session-template-$templateId'),
               initialValue: templateId,
               isExpanded: true,
@@ -129,21 +151,12 @@ class _SessionPickerViewState extends ConsumerState<SessionPickerView> {
                 key: const ValueKey('session-start'),
                 onPressed: _busy || templates.isEmpty
                     ? null
-                    : () => _run(() => ref.read(activeSessionProvider.notifier).start(
-                          name: _name.text.trim().isEmpty ? defaultName : _name.text.trim(),
-                          type: _type,
-                          templateId: templateId,
+                    : () => _run(() => _startSession(
+                          _name.text.trim().isEmpty ? defaultName : _name.text.trim(),
+                          templateId,
                         )),
                 icon: const Icon(Icons.play_arrow),
                 label: Text(l10n.librarySessionStart, style: const TextStyle(fontSize: 18)),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Align(
-              child: TextButton.icon(
-                onPressed: () => Navigator.of(context).push(LibraryPage.route()),
-                icon: const Icon(Icons.video_library_outlined),
-                label: Text(l10n.libraryTitle),
               ),
             ),
           ],

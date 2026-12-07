@@ -14,6 +14,7 @@ import '../library/data/library_database.dart';
 import '../library/library_providers.dart';
 import '../library/presentation/session_picker_view.dart';
 import '../viewer/clips/clip_store.dart';
+import '../quicktag/quick_tag_pad.dart';
 import '../viewer/tags/tag_widgets.dart';
 import '../viewer/tags/tag_editor_page.dart';
 import '../viewer/tags/tags.dart';
@@ -144,8 +145,8 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
     }
   }
 
-  Future<void> _saveClip(double seconds, String label) async {
-    if (!_connected || _saving) return;
+  Future<String?> _saveClip(double seconds, String label) async {
+    if (!_connected || _saving) return null;
     final requestId = _uuid.v4();
     setState(() => _saving = true);
     try {
@@ -172,8 +173,10 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
       await stored.release();
       ref.read(postSaveTagBarProvider.notifier).show(requestId);
       _showMessage('$label guardado en la biblioteca.');
+      return requestId;
     } catch (e) {
       _showMessage('No se pudo guardar el clip: $e');
+      return null;
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -251,6 +254,11 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
                         onManualStateChanged: (active) {
                           if (mounted) setState(() => _manualClipActive = active);
                         },
+                      ),
+                      QuickTagPad(
+                        enabled: _connected && !_saving,
+                        onSave: (seconds) => _saveClip(seconds.toDouble(), '$seconds segundos'),
+                        onDefaultSave: () => _saveClip(presets.defaultSeconds.toDouble(), '${presets.defaultSeconds} segundos'),
                       ),
                       if (_saving)
                         const Padding(

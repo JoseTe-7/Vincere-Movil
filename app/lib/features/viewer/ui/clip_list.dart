@@ -31,6 +31,20 @@ class ClipFilterNotifier extends Notifier<String?> {
 
 final clipFilterProvider = NotifierProvider<ClipFilterNotifier, String?>(ClipFilterNotifier.new);
 
+enum ClipOriginFilter { all, originals, edited }
+
+class ClipOriginFilterNotifier extends Notifier<ClipOriginFilter> {
+  @override
+  ClipOriginFilter build() => ClipOriginFilter.all;
+  void select(ClipOriginFilter value) => state = value;
+}
+
+final clipOriginFilterProvider =
+    NotifierProvider<ClipOriginFilterNotifier, ClipOriginFilter>(ClipOriginFilterNotifier.new);
+
+bool _isEditedClip(SessionClip clip) => clip.notes?.startsWith('vincere:edited:v1') == true;
+
+
 /// Tags used by at least one clip, in tag-set order: the filter chips.
 List<ViewerTag> tagsInUse(List<SessionClip> clips, Map<String, List<String>> clipTags, List<ViewerTag> tags) {
   final used = {for (final c in clips) ...?clipTags[c.requestId]};
@@ -42,12 +56,17 @@ List<ViewerTag> tagsInUse(List<SessionClip> clips, Map<String, List<String>> cli
 
 /// [clips] with tag [filter], or all of them when [filter] is null. Clips that are not ready yet
 /// always show, so a save made while filtering never looks lost (it has no tag at first).
-List<SessionClip> filterClips(List<SessionClip> clips, Map<String, List<String>> clipTags, String? filter) => filter == null
-    ? clips
-    : [
-        for (final c in clips)
-          if ((clipTags[c.requestId] ?? const <String>[]).contains(filter) || c.phase != SessionClipPhase.ready) c,
-      ];
+List<SessionClip> filterClips(
+  List<SessionClip> clips,
+  Map<String, List<String>> clipTags,
+  String? filter, [
+  ClipOriginFilter origin = ClipOriginFilter.all,
+]) => [
+      for (final c in clips)
+        if ((filter == null || (clipTags[c.requestId] ?? const <String>[]).contains(filter) || c.phase != SessionClipPhase.ready) &&
+            (origin == ClipOriginFilter.all || (origin == ClipOriginFilter.edited) == _isEditedClip(c) || c.phase != SessionClipPhase.ready))
+          c,
+    ];
 
 /// Newest first, with filter chips by tag on top. On Android a resumed session also lists the
 /// clips saved into it before ([liveClipsProvider]).
@@ -61,18 +80,32 @@ class ClipList extends ConsumerWidget {
     final clipTags = ref.watch(clipTagsProvider);
     final inUse = tagsInUse(clips, clipTags, ref.watch(tagsProvider));
     final selected = ref.watch(clipFilterProvider);
+    final originFilter = ref.watch(clipOriginFilterProvider);
     // A filter whose tag is no longer on any clip falls back to "All", and is cleared for good:
     // otherwise tagging a later clip would silently switch it back on.
     final filter = inUse.any((t) => t.id == selected) ? selected : null;
     if (selected != null && filter == null) {
       Future.microtask(() => ref.read(clipFilterProvider.notifier).select(null));
     }
-    final shown = filterClips(clips, clipTags, filter);
+    final shown = filterClips(clips, clipTags, filter, originFilter);
     final small = Theme.of(context).textTheme.bodySmall;
     void select(String? id) => ref.read(clipFilterProvider.notifier).select(id);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
+          child: SegmentedButton<ClipOriginFilter>(
+            segments: const [
+              ButtonSegment(value: ClipOriginFilter.all, label: Text('Todos')),
+              ButtonSegment(value: ClipOriginFilter.originals, label: Text('Originales')),
+              ButtonSegment(value: ClipOriginFilter.edited, label: Text('Editados')),
+            ],
+            selected: {originFilter},
+            showSelectedIcon: false,
+            onSelectionChanged: (values) => ref.read(clipOriginFilterProvider.notifier).select(values.first),
+          ),
+        ),
         if (inUse.isNotEmpty)
           SizedBox(
             height: 52,
@@ -185,10 +218,12 @@ void deleteClipWithUndo(BuildContext context, WidgetRef ref, SessionClip clip) {
 
 /// Edits the persisted display name and notes for clips opened from a live-capture list.
 /// Tag selection remains on the shared tag picker, which is backed by the active session template.
-Future<({String title, String notes})?> _editClipMetadata(BuildContext context, WidgetRef ref, String clipId) async {
+Future<({String? title, String notes})?> _editClipMetadata(BuildContext context, WidgetRef ref, String clipId) async {
   if (!ref.read(libraryEnabledProvider)) return null;
   final database = ref.read(libraryDatabaseProvider);
-  final entry = await database.clip(clipId);
+  final resolvedClipId = await database.clipIdForRequest(clipId);
+  if (resolvedClipId == null) return null;
+  final entry = await database.clip(resolvedClipId);
   if (entry == null || !context.mounted) return null;
   var title = entry.title ?? '';
   var notes = entry.notes ?? '';
@@ -232,20 +267,21 @@ Future<({String title, String notes})?> _editClipMetadata(BuildContext context, 
   if (result == null) return null;
   final cleanedTitle = result.title.isEmpty ? null : result.title;
   await database.updateClip(
-    clipId,
+    resolvedClipId,
     ClipsCompanion(
       title: Value(cleanedTitle),
       notes: Value(result.notes.isEmpty ? null : result.notes),
       updatedAt: Value(DateTime.now()),
     ),
   );
+  final persisted = await database.clip(resolvedClipId);
+  if (persisted == null ||
+      persisted.title != cleanedTitle ||
+      (persisted.notes ?? '') != result.notes) {
+    throw StateError('Los cambios del clip no se han confirmado en la biblioteca.');
+  }
   if (!context.mounted) return null;
-  final requestId = entry.requestId ?? entry.id;
-  final tag = ref.read(clipTagProvider(requestId));
-  return (
-    title: cleanedTitle ?? clipName(AppLocalizations.of(context), tag, entry.requestedAt),
-    notes: result.notes,
-  );
+  return (title: persisted.title, notes: persisted.notes ?? '');
 }
 
 /// Thumbnail, name (tag + time), duration, tag colour and state. Tap to review; long-press or the
@@ -282,7 +318,16 @@ class ClipTile extends ConsumerWidget {
         ),
     };
     final stored = clip.stored;
-    void changeTag() => showClipTagPicker(context, clip.requestId);
+    Future<void> changeTag() async {
+      final didSaveTags = await showClipTagPicker(context, clip.requestId);
+      if (!didSaveTags || !ref.read(libraryEnabledProvider)) return;
+      final saved = await writeClipTag(ref.read, clip.requestId);
+      if (!saved && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudieron guardar las etiquetas: el clip aún no está en la biblioteca.')),
+        );
+      }
+    }
     return LayoutBuilder(
       builder: (context, c) {
         final roomy = c.maxWidth >= 420;
@@ -292,9 +337,16 @@ class ClipTile extends ConsumerWidget {
               : () => Navigator.of(context).push(ReviewPage.route(
                     clip,
                     siblingClips: siblingClips,
-                    onEditMetadata: clip.clipId == null || !ref.read(libraryEnabledProvider)
+                    onEditMetadata: !ref.read(libraryEnabledProvider)
                         ? null
                         : (clipId) => _editClipMetadata(context, ref, clipId),
+                    onSaveTags: !ref.read(libraryEnabledProvider)
+                        ? null
+                        : (requestId, tagIds) async {
+                            ref.read(clipTagsProvider.notifier).setMany(requestId, tagIds);
+                            final saved = await writeClipTag(ref.read, requestId);
+                            if (!saved) throw StateError('El clip todavía no está registrado en la biblioteca.');
+                          },
                   )),
           onLongPress: changeTag,
           child: Container(
@@ -465,7 +517,12 @@ class _ClipImageLabel extends StatelessWidget {
           text,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w600, height: 1.1),
+          style: TextStyle(
+            color: color.computeLuminance() > 0.48 ? const Color(0xFF102033) : Colors.white,
+            fontSize: 8.5,
+            fontWeight: FontWeight.w600,
+            height: 1.1,
+          ),
         ),
       );
 }

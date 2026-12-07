@@ -83,6 +83,7 @@ class RecordingBar extends StatefulWidget {
     this.keyPrefix = 'rec',
     this.buttonSize = 48,
     this.dim = false,
+    this.floating = false,
   });
 
   final SessionRecording? recording;
@@ -99,6 +100,9 @@ class RecordingBar extends StatefulWidget {
 
   /// The Camera's black operating screen: dim colours so an AMOLED screen draws almost nothing.
   final bool dim;
+
+  /// Over a picture: while idle show only the buttons, with no title or detail line.
+  final bool floating;
 
   static const dimColor = Color(0xFF5A5A5A);
   static const dimRed = Color(0xFF8A2A2A);
@@ -221,6 +225,9 @@ class _RecordingBarState extends State<RecordingBar> {
       ],
     ];
 
+    if (widget.floating && state == SessionRecordingState.idle) {
+      return Row(mainAxisSize: MainAxisSize.min, children: buttons);
+    }
     return Row(children: [
       Expanded(child: RecordingStatusText(recording: rec, dim: widget.dim, alertColor: widget.dim ? red : scheme.error)),
       const SizedBox(width: 8),

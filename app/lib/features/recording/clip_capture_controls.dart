@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:vincere_handball/app/theme.dart';
 
 /// Identical retrospective/manual clip controls shared by the remote-camera and YouTube modes.
 class ClipCaptureControls extends StatefulWidget {
@@ -13,6 +14,7 @@ class ClipCaptureControls extends StatefulWidget {
     required this.onManualSave,
     this.compact = false,
     this.tight = false,
+    this.strip = false,
     this.busy = false,
     this.onManualStateChanged,
   });
@@ -25,6 +27,10 @@ class ClipCaptureControls extends StatefulWidget {
   final ValueChanged<int> onManualSave;
   final bool compact;
   final bool tight;
+
+  /// One-screen console layout: the Save button on top and, under it, the quick durations and the
+  /// manual clip in a single row, with no explanatory text.
+  final bool strip;
   final ValueChanged<bool>? onManualStateChanged;
 
   @override
@@ -83,68 +89,193 @@ class _ClipCaptureControlsState extends State<ClipCaptureControls> {
     return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
   }
 
-  @override
-  Widget build(BuildContext context) {
+
+  Widget _buildStrip(BuildContext context, bool enabled) {
     final theme = Theme.of(context);
-    final enabled = widget.enabled && !widget.busy;
-    final compact = widget.compact;
-    final tight = widget.tight;
+    final palette = VincerePalette.of(context);
+    final canSave = enabled && !_manualActive;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SizedBox(
-          height: tight ? 56 : (compact ? 64 : 88),
-          child: FilledButton.icon(
-            key: const ValueKey('viewer-save'),
-            onPressed: enabled && !_manualActive ? () => widget.onSave(widget.defaultSeconds) : null,
-            icon: Icon(Icons.save_alt, size: compact ? 28 : 32),
-            label: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                'GUARDAR ÚLTIMOS ${widget.defaultSeconds}s',
-                style: TextStyle(fontSize: compact ? 22 : 26, fontWeight: FontWeight.w800),
-              ),
-            ),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: palette.heroColors,
           ),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: palette.heroBorder.withValues(alpha: .7)),
         ),
-        const SizedBox(height: 8),
-        Row(children: [
-          for (final seconds in widget.quickSeconds) ...[
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: OutlinedButton(
-                  key: ValueKey('viewer-save-$seconds'),
-                  onPressed: enabled && !_manualActive ? () => widget.onSave(seconds) : null,
-                  child: Text('$seconds s', style: const TextStyle(fontSize: 16)),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(
+            height: 58,
+            child: FilledButton.icon(
+              key: const ValueKey('viewer-save'),
+              onPressed: canSave ? () => widget.onSave(widget.defaultSeconds) : null,
+              style: FilledButton.styleFrom(
+                backgroundColor: theme.colorScheme.primary,
+                foregroundColor: theme.colorScheme.onPrimary,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              icon: const Icon(Icons.bolt_rounded, size: 26),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'Guardar últimos ${widget.defaultSeconds}s',
+                  style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
                 ),
               ),
             ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 46,
+            child: Row(children: [
+              for (final seconds in widget.quickSeconds) ...[
+                Expanded(
+                  child: OutlinedButton(
+                    key: ValueKey('viewer-save-$seconds'),
+                    onPressed: canSave ? () => widget.onSave(seconds) : null,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: Size.zero,
+                      padding: EdgeInsets.zero,
+                      foregroundColor: palette.onHero,
+                      backgroundColor: Colors.white.withValues(alpha: .08),
+                      side: BorderSide(color: palette.onHeroMuted.withValues(alpha: .55)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: Text('$seconds s', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Expanded(
+                flex: 2,
+                child: FilledButton.icon(
+                  key: const ValueKey('viewer-manual-clip'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: Size.zero,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    backgroundColor: _manualActive ? theme.colorScheme.error : theme.colorScheme.secondary,
+                    foregroundColor: _manualActive ? theme.colorScheme.onError : theme.colorScheme.onSecondary,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: widget.busy ? null : (_manualActive ? _stopManual : (enabled ? _startManual : null)),
+                  icon: Icon(_manualActive ? Icons.stop_rounded : Icons.fiber_manual_record_rounded, size: 20),
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _manualActive ? 'Parar · ${_formatDuration(_manualElapsed)}' : 'Clip manual',
+                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = VincerePalette.of(context);
+    final enabled = widget.enabled && !widget.busy;
+    final compact = widget.compact;
+    final tight = widget.tight;
+    if (widget.strip) return _buildStrip(context, enabled);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: palette.heroColors,
+          ),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: palette.heroBorder.withValues(alpha: .7)),
+          boxShadow: const [
+            BoxShadow(color: Color(0x33000000), blurRadius: 16, offset: Offset(0, 6)),
+          ],
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(
+            height: tight ? 56 : (compact ? 62 : 72),
+            child: FilledButton.icon(
+              key: const ValueKey('viewer-save'),
+              onPressed: enabled && !_manualActive ? () => widget.onSave(widget.defaultSeconds) : null,
+              style: FilledButton.styleFrom(
+                backgroundColor: theme.colorScheme.primary,
+                foregroundColor: theme.colorScheme.onPrimary,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+              ),
+              icon: Icon(Icons.save_rounded, size: compact ? 25 : 28),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'Guardar últimos ${widget.defaultSeconds}s',
+                  style: TextStyle(fontSize: compact ? 20 : 23, fontWeight: FontWeight.w900),
+                ),
+              ),
+            ),
+          ),
+          if (widget.quickSeconds.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                for (final seconds in widget.quickSeconds)
+                  OutlinedButton(
+                    key: ValueKey('viewer-save-$seconds'),
+                    onPressed: enabled && !_manualActive ? () => widget.onSave(seconds) : null,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(84, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      foregroundColor: palette.onHero,
+                      backgroundColor: Colors.white.withValues(alpha: .08),
+                      side: BorderSide(color: palette.onHeroMuted.withValues(alpha: .55)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                    ),
+                    child: Text('$seconds s', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 54,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: _manualActive ? theme.colorScheme.error : theme.colorScheme.secondary,
+                foregroundColor: _manualActive ? theme.colorScheme.onError : theme.colorScheme.onSecondary,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: widget.busy ? null : (_manualActive ? _stopManual : (enabled ? _startManual : null)),
+              icon: Icon(_manualActive ? Icons.stop_rounded : Icons.fiber_manual_record_rounded),
+              label: Text(
+                _manualActive ? 'Detener · ${_formatDuration(_manualElapsed)}' : 'Iniciar clip manual',
+                style: const TextStyle(fontWeight: FontWeight.w900),
+              ),
+            ),
+          ),
+          if (!tight) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Marca el inicio y detén al terminar la jugada. Máximo $_maxManualSeconds segundos.',
+              style: theme.textTheme.bodySmall?.copyWith(color: palette.onHeroMuted),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+            ),
           ],
         ]),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 58,
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: _manualActive ? theme.colorScheme.error : theme.colorScheme.secondary,
-              foregroundColor: _manualActive ? theme.colorScheme.onError : theme.colorScheme.onSecondary,
-            ),
-            onPressed: widget.busy ? null : (_manualActive ? _stopManual : (enabled ? _startManual : null)),
-            icon: Icon(_manualActive ? Icons.stop : Icons.fiber_manual_record),
-            label: Text(_manualActive ? 'DETENER · ${_formatDuration(_manualElapsed)}' : 'INICIAR CLIP MANUAL'),
-          ),
-        ),
-        if (!tight) ...[
-          const SizedBox(height: 4),
-          Text(
-            'Marca el inicio y detén al terminar la jugada. Máximo $_maxManualSeconds segundos.',
-            style: theme.textTheme.bodySmall,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-          ),
-        ],
-      ]),
+      ),
     );
   }
 }

@@ -1,6 +1,5 @@
-// Google Sign-In / Drive on iOS. Values come from Google Cloud (see GOOGLE_DRIVE_SETUP.md §8).
-// Leave the placeholders for builds without Google Drive; the CI workflow overwrites this file
-// from the GOOGLE_IOS_CLIENT_ID / GOOGLE_SERVER_CLIENT_ID repository variables.
-GOOGLE_IOS_CLIENT_ID = REPLACE_WITH_IOS_CLIENT_ID.apps.googleusercontent.com
-GOOGLE_IOS_REVERSED_CLIENT_ID = com.googleusercontent.apps.REPLACE_WITH_IOS_CLIENT_ID
-GOOGLE_SERVER_CLIENT_ID = REPLACE_WITH_WEB_CLIENT_ID.apps.googleusercontent.com
+// Google Sign-In / Drive on iOS. GitHub Actions writes real IDs to this file at build time.
+// Empty values leave the build functional without Google Drive; do not commit OAuth placeholders.
+GOOGLE_IOS_CLIENT_ID =
+GOOGLE_IOS_REVERSED_CLIENT_ID =
+GOOGLE_SERVER_CLIENT_ID =

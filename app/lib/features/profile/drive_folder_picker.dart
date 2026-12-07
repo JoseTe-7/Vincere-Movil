@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/text_input_dialog.dart';
 import 'google_drive_service.dart';
 
 /// Folder selection is restricted to the account connected from the app's Profile page.
@@ -45,21 +46,14 @@ class _DriveFolderPickerState extends State<_DriveFolderPicker> {
   }
 
   Future<void> _newFolder() async {
-    final controller = TextEditingController();
-    final name = await showDialog<String>(
+    final name = await showTextInputDialog(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Nueva carpeta'),
-          content: TextField(controller: controller, autofocus: true, decoration: const InputDecoration(labelText: 'Nombre de la carpeta')),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()), child: const Text('Crear')),
-          ],
-        );
-      },
+      title: 'Nueva carpeta',
+      label: 'Nombre de la carpeta',
+      initialValue: '',
+      confirmLabel: 'Crear',
+      textCapitalization: TextCapitalization.sentences,
     );
-    controller.dispose();
     if (name == null || name.isEmpty || !mounted) return;
     setState(() => _creating = true);
     try {

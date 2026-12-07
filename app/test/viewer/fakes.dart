@@ -16,10 +16,12 @@ class MemoryClipStore implements ClipStore {
 }
 
 class MemoryClip implements StoredClip {
-  MemoryClip(this.clipId, this.length);
+  MemoryClip(this.clipId, this.length, {this.path});
 
   @override
   final String clipId;
+
+  final String? path;
   @override
   final int length;
   bool released = false;
@@ -28,7 +30,7 @@ class MemoryClip implements StoredClip {
   bool get canDownload => false;
 
   @override
-  String? get filePath => null;
+  String? get filePath => path;
 
   @override
   VideoPlayerController createPlayer() => throw UnimplementedError();

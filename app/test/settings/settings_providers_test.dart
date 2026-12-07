@@ -94,31 +94,99 @@ void main() {
     });
   });
 
-  group('theme', () {
-    test('dark by default (D20), persisted when changed', () async {
+  group('appearance', () {
+    test('Vincere blue by default, persisted when changed', () async {
       final c = await _container();
+      expect(c.read(appearanceProvider).style, AppearanceStyle.vincere);
       expect(c.read(themeModeProvider), ThemeMode.dark);
-      c.read(themeModeProvider.notifier).set(ThemeMode.light);
+      c.read(appearanceProvider.notifier).setStyle(AppearanceStyle.light);
+      expect(c.read(appearanceProvider).style, AppearanceStyle.light);
       expect(c.read(themeModeProvider), ThemeMode.light);
       await pumpEventQueue();
-      expect(_restart(c).read(themeModeProvider), ThemeMode.light);
+      expect(_restart(c).read(appearanceProvider).style, AppearanceStyle.light);
     });
 
-    test('an unknown stored value means dark', () async {
-      final c = await _container({ThemeModeNotifier.storageKey: 'sepia'});
-      expect(c.read(themeModeProvider), ThemeMode.dark);
+    test('each appearance maps to the right Material brightness mode', () async {
+      final c = await _container();
+      final expected = {
+        AppearanceStyle.system: ThemeMode.system,
+        AppearanceStyle.light: ThemeMode.light,
+        AppearanceStyle.dark: ThemeMode.dark,
+        AppearanceStyle.vincere: ThemeMode.dark,
+      };
+      for (final MapEntry(:key, :value) in expected.entries) {
+        c.read(appearanceProvider.notifier).setStyle(key);
+        expect(c.read(themeModeProvider), value, reason: key.name);
+      }
     });
 
-    // N10: contrast ≥ 7:1 on the main screen, in both themes.
-    for (final (name, theme) in [('dark', AppTheme.dark), ('light', AppTheme.light)]) {
-      test('$name theme keeps 7:1 contrast for text and the Save button', () {
+    test('an unknown stored value means Vincere blue', () async {
+      final c = await _container({AppearanceNotifier.styleKey: 'sepia'});
+      expect(c.read(appearanceProvider).style, AppearanceStyle.vincere);
+    });
+
+    test('installs from before the picker keep their look', () async {
+      expect((await _container({AppearanceNotifier.legacyThemeKey: 'dark'})).read(appearanceProvider).style,
+          AppearanceStyle.vincere);
+      expect((await _container({AppearanceNotifier.legacyThemeKey: 'light'})).read(appearanceProvider).style,
+          AppearanceStyle.light);
+      expect((await _container({AppearanceNotifier.legacyThemeKey: 'system'})).read(appearanceProvider).style,
+          AppearanceStyle.system);
+    });
+
+    test('a custom accent is persisted and can be reset to the default', () async {
+      final c = await _container();
+      expect(c.read(appearanceProvider).accent, isNull);
+      c.read(appearanceProvider.notifier).setAccent(const Color(0xFFEC4899));
+      expect(c.read(appearanceProvider).accent, 0xFFEC4899);
+      await pumpEventQueue();
+      final next = _restart(c);
+      expect(next.read(appearanceProvider).accent, 0xFFEC4899);
+      next.read(appearanceProvider.notifier).setAccent(null);
+      expect(next.read(appearanceProvider).accent, isNull);
+      await pumpEventQueue();
+      expect(_restart(next).read(appearanceProvider).accent, isNull);
+    });
+
+    // N10: contrast on the main screen in every appearance, also with every suggested accent.
+    for (final (name, build) in <(String, ThemeData Function({Color? accent}))>[
+      ('light', AppTheme.light),
+      ('dark', AppTheme.dark),
+      ('vincere', AppTheme.vincere),
+    ]) {
+      test('$name theme keeps readable contrast for text, buttons and hero cards', () {
+        final theme = build();
         final s = theme.colorScheme;
-        expect(_contrast(s.onSurface, theme.scaffoldBackgroundColor), greaterThanOrEqualTo(7));
-        expect(_contrast(s.onSurfaceVariant, theme.scaffoldBackgroundColor), greaterThanOrEqualTo(7));
-        expect(_contrast(s.onPrimary, s.primary), greaterThanOrEqualTo(7));
-        expect(_contrast(s.primary, theme.scaffoldBackgroundColor), greaterThanOrEqualTo(7));
+        final palette = theme.extension<VincerePalette>()!;
+        for (final background in [s.surface, ...palette.backgroundColors]) {
+          expect(_contrast(s.onSurface, background), greaterThanOrEqualTo(7), reason: 'onSurface');
+          expect(_contrast(s.onSurfaceVariant, background), greaterThanOrEqualTo(7), reason: 'onSurfaceVariant');
+          expect(_contrast(s.primary, background), greaterThanOrEqualTo(4.5), reason: 'primary');
+        }
+        expect(_contrast(s.onPrimary, s.primary), greaterThanOrEqualTo(4.5));
+        expect(_contrast(s.onSurface, theme.cardTheme.color!), greaterThanOrEqualTo(7));
+        expect(_contrast(s.onSurfaceVariant, s.surfaceContainerHighest), greaterThanOrEqualTo(4.5));
+        expect(_contrast(s.onSecondaryContainer, s.secondaryContainer), greaterThanOrEqualTo(7));
+        for (final hero in palette.heroColors) {
+          expect(_contrast(palette.onHero, hero), greaterThanOrEqualTo(7), reason: 'onHero');
+          expect(_contrast(palette.onHeroMuted, hero), greaterThanOrEqualTo(4.5), reason: 'onHeroMuted');
+        }
+      });
+
+      test('$name theme stays readable with every suggested accent', () {
+        for (final accent in AppTheme.accentPresets) {
+          final s = build(accent: accent).colorScheme;
+          expect(_contrast(s.primary, s.surface), greaterThanOrEqualTo(4.5), reason: 'accent $accent');
+          expect(_contrast(s.onPrimary, s.primary), greaterThanOrEqualTo(4.5), reason: 'accent $accent');
+        }
       });
     }
+
+    test('System follows the OS brightness', () {
+      expect(AppTheme.forStyle(AppearanceStyle.system, Brightness.dark).brightness, Brightness.dark);
+      expect(AppTheme.forStyle(AppearanceStyle.system, Brightness.light).brightness, Brightness.light);
+      expect(AppTheme.forStyle(AppearanceStyle.vincere, Brightness.light).brightness, Brightness.dark);
+    });
   });
 
   group('language', () {

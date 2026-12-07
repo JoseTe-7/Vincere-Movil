@@ -30,7 +30,16 @@ abstract final class ClipExport {
     bool showTags = true,
     bool includeNotesSlide = false,
     bool notesAfterClip = false,
-  }) => platform.saveToGallery(clip, fileName, title: title, tags: tags, introVideoPaths: introVideoPaths, notes: notes, showTitle: showTitle, showTags: showTags, includeNotesSlide: includeNotesSlide, notesAfterClip: notesAfterClip);
+    bool includeDrawings = false,
+    int drawingPauseSeconds = 3,
+    bool includeWatermark = true,
+    String notesTemplate = 'tactical_board',
+    int notesBackgroundColor = 0xFF071426,
+    int notesAccentColor = 0xFF25C3E8,
+    int notesTextColor = 0xFFEAF2FA,
+    String? notesBackgroundImagePath,
+    String? notesLogoPath,
+  }) => platform.saveToGallery(clip, fileName, title: title, tags: tags, introVideoPaths: introVideoPaths, notes: notes, showTitle: showTitle, showTags: showTags, includeNotesSlide: includeNotesSlide, notesAfterClip: notesAfterClip, includeDrawings: includeDrawings, drawingPauseSeconds: drawingPauseSeconds, includeWatermark: includeWatermark, notesTemplate: notesTemplate, notesBackgroundColor: notesBackgroundColor, notesAccentColor: notesAccentColor, notesTextColor: notesTextColor, notesBackgroundImagePath: notesBackgroundImagePath, notesLogoPath: notesLogoPath);
 
   /// Opens the share sheet with the clip named [fileName].
   static Future<ClipExportResult> share(
@@ -44,5 +53,14 @@ abstract final class ClipExport {
     bool showTags = true,
     bool includeNotesSlide = false,
     bool notesAfterClip = false,
-  }) => platform.share(clip, fileName, title: title, tags: tags, introVideoPaths: introVideoPaths, notes: notes, showTitle: showTitle, showTags: showTags, includeNotesSlide: includeNotesSlide, notesAfterClip: notesAfterClip);
+    bool includeDrawings = false,
+    int drawingPauseSeconds = 3,
+    bool includeWatermark = true,
+    String notesTemplate = 'tactical_board',
+    int notesBackgroundColor = 0xFF071426,
+    int notesAccentColor = 0xFF25C3E8,
+    int notesTextColor = 0xFFEAF2FA,
+    String? notesBackgroundImagePath,
+    String? notesLogoPath,
+  }) => platform.share(clip, fileName, title: title, tags: tags, introVideoPaths: introVideoPaths, notes: notes, showTitle: showTitle, showTags: showTags, includeNotesSlide: includeNotesSlide, notesAfterClip: notesAfterClip, includeDrawings: includeDrawings, drawingPauseSeconds: drawingPauseSeconds, includeWatermark: includeWatermark, notesTemplate: notesTemplate, notesBackgroundColor: notesBackgroundColor, notesAccentColor: notesAccentColor, notesTextColor: notesTextColor, notesBackgroundImagePath: notesBackgroundImagePath, notesLogoPath: notesLogoPath);
 }

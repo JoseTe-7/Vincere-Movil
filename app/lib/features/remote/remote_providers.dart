@@ -11,7 +11,9 @@ import 'relay_client.dart';
 import 'remote_link.dart';
 import 'tunnel_client.dart';
 
-/// Relay compiled into the build (`--dart-define=RELAY_URL=https://…`); users can override it.
+/// Relay compiled into the build (`--dart-define=RELAY_URL=https://…`).
+/// A previously saved per-device address is still read for backwards compatibility, but trainers
+/// no longer configure infrastructure endpoints from the app UI.
 const _compiledRelayUrl = String.fromEnvironment('RELAY_URL');
 
 const _relayUrlKey = 'remote.relayUrl';
@@ -28,6 +30,7 @@ class RelayUrlNotifier extends Notifier<Uri?> {
     return normalizeRelayUrl(saved ?? '') ?? normalizeRelayUrl(_compiledRelayUrl);
   }
 
+  /// Kept for migration/admin tooling; there is deliberately no trainer-facing URL editor.
   /// False when [raw] is not a valid relay address.
   Future<bool> set(String raw) async {
     final prefs = ref.read(sharedPreferencesProvider);

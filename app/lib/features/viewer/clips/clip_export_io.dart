@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
 import 'package:path/path.dart' as p;
@@ -7,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'clip_export.dart';
+import 'clip_drawings.dart';
 import 'clip_store.dart';
 import 'gallery_save_access.dart';
 
@@ -24,9 +26,19 @@ Future<File> _renderOverlay(
   required bool showTags,
   required bool includeNotesSlide,
   required bool notesAfterClip,
+  required bool includeDrawings,
+  required int drawingPauseSeconds,
+  required bool includeWatermark,
+  required String notesTemplate,
+  required int notesBackgroundColor,
+  required int notesAccentColor,
+  required int notesTextColor,
+  required String? notesBackgroundImagePath,
+  required String? notesLogoPath,
 }) async {
   final source = clip.filePath ?? (throw StateError('Clip ${clip.clipId} has no file'));
-  if (introVideoPaths.isEmpty && !(showTitle || showTags) && !(includeNotesSlide && notes.trim().isNotEmpty)) {
+  final drawings = includeDrawings ? await ClipDrawingsStore.load(source) : const <Map<String, dynamic>>[];
+  if (!includeWatermark && introVideoPaths.isEmpty && !(showTitle || showTags) && !(includeNotesSlide && notes.trim().isNotEmpty) && drawings.isEmpty) {
     return File(source);
   }
   final dir = await Directory('${(await getTemporaryDirectory()).path}/clip_export').create(recursive: true);
@@ -43,13 +55,23 @@ Future<File> _renderOverlay(
       'notesAfterClip': notesAfterClip,
       'showTitle': showTitle,
       'showTags': showTags,
+      'drawings': drawings,
+      'drawingPauseSeconds': drawingPauseSeconds.clamp(1, 5),
+      'includeWatermark': includeWatermark,
+      'notesTemplate': notesTemplate,
+      'notesBackgroundColor': notesBackgroundColor,
+      'notesAccentColor': notesAccentColor,
+      'notesTextColor': notesTextColor,
+      'notesBackgroundImagePath': notesBackgroundImagePath,
+      'notesLogoPath': notesLogoPath,
     });
     final rendered = File(output);
     if (await rendered.exists() && await rendered.length() > 0) return rendered;
     throw FileSystemException('El renderizador no ha generado el vídeo exportado.', output);
-  } catch (_) {
+  } catch (error, stackTrace) {
+    debugPrint('VincereHandball: error al renderizar las herramientas del clip: $error\n$stackTrace');
     // An explicitly selected intro must never be silently omitted from an export.
-    if (introVideoPaths.isNotEmpty || showTitle || showTags || (includeNotesSlide && notes.trim().isNotEmpty)) rethrow;
+    if (includeWatermark || introVideoPaths.isNotEmpty || showTitle || showTags || (includeNotesSlide && notes.trim().isNotEmpty) || drawings.isNotEmpty) rethrow;
     // Never make an existing recording unavailable because the optional overlay renderer failed.
   }
   // Safe fallback: export the original recording unchanged instead of failing or losing it.
@@ -67,13 +89,22 @@ Future<ClipExportResult> saveToGallery(
   bool showTags = true,
   bool includeNotesSlide = false,
   bool notesAfterClip = false,
+  bool includeDrawings = false,
+  int drawingPauseSeconds = 3,
+  bool includeWatermark = true,
+  String notesTemplate = 'tactical_board',
+  int notesBackgroundColor = 0xFF071426,
+  int notesAccentColor = 0xFF25C3E8,
+  int notesTextColor = 0xFFEAF2FA,
+  String? notesBackgroundImagePath,
+  String? notesLogoPath,
 }) async {
   File? rendered;
   File? namedFile;
   try {
     // Android 8.1–10 need WRITE_EXTERNAL_STORAGE; Android 11+ saves without any permission.
     if (!await ensureGalleryWriteAccess()) return ClipExportResult.denied;
-    rendered = await _renderOverlay(clip, fileName, title: title, tags: tags, introVideoPaths: introVideoPaths, notes: notes, showTitle: showTitle, showTags: showTags, includeNotesSlide: includeNotesSlide, notesAfterClip: notesAfterClip);
+    rendered = await _renderOverlay(clip, fileName, title: title, tags: tags, introVideoPaths: introVideoPaths, notes: notes, showTitle: showTitle, showTags: showTags, includeNotesSlide: includeNotesSlide, notesAfterClip: notesAfterClip, includeDrawings: includeDrawings, drawingPauseSeconds: drawingPauseSeconds, includeWatermark: includeWatermark, notesTemplate: notesTemplate, notesBackgroundColor: notesBackgroundColor, notesAccentColor: notesAccentColor, notesTextColor: notesTextColor, notesBackgroundImagePath: notesBackgroundImagePath, notesLogoPath: notesLogoPath);
     final exportDir = await Directory('${(await getTemporaryDirectory()).path}/clip_export/${DateTime.now().microsecondsSinceEpoch}').create(recursive: true);
     namedFile = await rendered.copy(p.join(exportDir.path, p.basename(fileName)));
     await Gal.putVideo(namedFile.path, album: _album);
@@ -84,7 +115,8 @@ Future<ClipExportResult> saveToGallery(
       GalExceptionType.notEnoughSpace => ClipExportResult.noSpace,
       _ => ClipExportResult.failed,
     };
-  } catch (_) {
+  } catch (error, stackTrace) {
+    debugPrint('VincereHandball: error al guardar el clip en la galería: $error\n$stackTrace');
     return ClipExportResult.failed;
   } finally {
     if (namedFile != null && await namedFile.exists()) {
@@ -109,16 +141,26 @@ Future<ClipExportResult> share(
   bool showTags = true,
   bool includeNotesSlide = false,
   bool notesAfterClip = false,
+  bool includeDrawings = false,
+  int drawingPauseSeconds = 3,
+  bool includeWatermark = true,
+  String notesTemplate = 'tactical_board',
+  int notesBackgroundColor = 0xFF071426,
+  int notesAccentColor = 0xFF25C3E8,
+  int notesTextColor = 0xFFEAF2FA,
+  String? notesBackgroundImagePath,
+  String? notesLogoPath,
 }) async {
   File? rendered;
   try {
-    rendered = await _renderOverlay(clip, fileName, title: title, tags: tags, introVideoPaths: introVideoPaths, notes: notes, showTitle: showTitle, showTags: showTags, includeNotesSlide: includeNotesSlide, notesAfterClip: notesAfterClip);
+    rendered = await _renderOverlay(clip, fileName, title: title, tags: tags, introVideoPaths: introVideoPaths, notes: notes, showTitle: showTitle, showTags: showTags, includeNotesSlide: includeNotesSlide, notesAfterClip: notesAfterClip, includeDrawings: includeDrawings, drawingPauseSeconds: drawingPauseSeconds, includeWatermark: includeWatermark, notesTemplate: notesTemplate, notesBackgroundColor: notesBackgroundColor, notesAccentColor: notesAccentColor, notesTextColor: notesTextColor, notesBackgroundImagePath: notesBackgroundImagePath, notesLogoPath: notesLogoPath);
     await SharePlus.instance.share(ShareParams(
       files: [XFile(rendered.path, mimeType: 'video/mp4')],
       fileNameOverrides: [fileName],
     ));
     return ClipExportResult.done;
-  } catch (_) {
+  } catch (error, stackTrace) {
+    debugPrint('VincereHandball: error al compartir el clip: $error\n$stackTrace');
     return ClipExportResult.failed;
   } finally {
     if (rendered != null && rendered.path != clip.filePath && await rendered.exists()) {

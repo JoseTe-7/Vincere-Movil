@@ -1,45 +1,59 @@
-# Conexión por internet: puesta en marcha paso a paso
+# Conexión remota de VincereHandball (Relay)
 
-Sin esto la app sigue funcionando **solo en la misma red local** (modo anterior, sin servidores ni internet). Para que el entrenador se conecte desde **datos móviles u otra Wi-Fi** hace falta un pequeño servidor **relay** (la cámara y el visor salen a él; no se abre ningún puerto en el router, vale con CG-NAT).
+## Para el entrenador: no hay que configurar servidores
 
-## Cómo funciona
-1. La cámara (con «Acceso por internet» activado) mantiene una conexión saliente con el relay y registra su sala y el **hash** del código de 6 dígitos (el código no se guarda).
-2. El visor escanea el QR (lleva sala y relay) o teclea el código en **Conectar por internet con un código**. Si la cámara responde en su red local, usa la red local; si no, va por el relay.
-3. API REST, descargas de clips (con reanudación) y señalización viajan por un túnel binario sobre WebSocket TLS. El relay solo copia bytes; **el operador del relay puede ver ese tráfico**, por eso conviene alojarlo tú.
-4. El **vídeo en directo** es WebRTC: directo entre móviles si la red lo permite (STUN) o a través de un servidor **TURN** si hay CG-NAT/firewall estricto. El relay entrega a ambos lados los servidores STUN/TURN con credenciales temporales.
+- **Misma Wi-Fi o punto de acceso:** la conexión entre cámara y visor es automática mediante descubrimiento local/Bonjour y el QR o código de emparejamiento. No hace falta Relay, cuenta externa ni introducir direcciones.
+- **Desde otra Wi-Fi o datos móviles:** solo estará disponible cuando el club o administrador haya desplegado y configurado el servidor Relay. En ese caso, en la pantalla de cámara se puede activar **Permitir conexión desde otras redes**. El QR/código guía al visor durante el emparejamiento.
+- Si el interruptor no está disponible, el acceso remoto no está configurado para esa instalación. La conexión local sigue funcionando con normalidad. No hay que introducir URLs en Ajustes.
 
-## Opción A (recomendada): un VPS pequeño con Docker (≈4–5 €/mes)
-Sirve cualquier VPS Linux con IP pública (Hetzner, DigitalOcean, Oracle Free Tier…).
-1. Compra o usa un dominio y crea un registro **A**: `relay.tudominio.com` → IP del VPS.
-2. En el VPS abre los puertos: **80/tcp, 443/tcp, 3478/tcp+udp, 49160–49200/udp**.
-3. Instala Docker, copia la carpeta `relay/` y ejecuta:
+La pantalla Configuración muestra únicamente el estado y una explicación sencilla. La dirección técnica del servidor no se solicita al entrenador.
+
+## Para el administrador: despliegue del Relay
+
+Sin servidor Relay la aplicación funciona dentro de la misma red local. Para permitir conexiones desde otra Wi-Fi/datos móviles hace falta un servidor público. La cámara y el visor abren conexiones salientes hacia él; no es necesario abrir puertos en el router del pabellón y funciona con CG-NAT.
+
+### Cómo funciona
+
+1. La cámara, cuando el acceso remoto está habilitado, mantiene una conexión saliente con Relay y registra una sala y el hash del código de seis dígitos.
+2. El visor escanea el QR (contiene la sala y los datos del relay) o introduce el código. Si la cámara está disponible en la red local, se usa la conexión local; de lo contrario se usa Relay.
+3. API REST, descarga de clips y señalización se transportan por un túnel binario sobre WebSocket TLS. Relay copia el tráfico; el operador del servidor podría observar esos bytes, por lo que conviene que el club aloje el suyo.
+4. El vídeo en directo utiliza WebRTC: conexión directa cuando la red lo permite o TURN cuando hay CG-NAT/firewall estricto.
+
+### Opción A: VPS con Docker
+
+1. Usa un VPS Linux con IP pública y un dominio, por ejemplo `relay.tudominio.com`.
+2. Crea un registro DNS `A` que apunte al VPS.
+3. Abre los puertos necesarios: `80/tcp`, `443/tcp`, `3478/tcp+udp` y `49160–49200/udp`.
+4. Instala Docker y copia la carpeta `relay/` del repositorio.
+5. Desde esa carpeta:
+
    ```bash
-   cd relay
-   cp .env.example .env      # pon DOMAIN y TURN_SECRET (openssl rand -hex 24)
+   cp .env.example .env
+   # Configura DOMAIN y TURN_SECRET (por ejemplo: openssl rand -hex 24)
    docker compose up -d --build
    ```
-4. Comprueba `https://relay.tudominio.com/health` → `{"ok":true,…}`.
-5. Compila la app con `--dart-define=RELAY_URL=https://relay.tudominio.com` (o define la variable `RELAY_URL` en GitHub Actions / `app/dart_defines.json`), **o** escribe esa dirección en **Ajustes → Acceso por internet** en ambos móviles.
 
-## Opción B: sin servidor TURN propio (más sencillo, gratis hasta un límite)
-Usa **Metered** (plan gratuito, ~20 GB/mes de TURN):
-1. Crea cuenta en metered.ca → *TURN Server* → crea una app; anota el **dominio** (`miapp.metered.live`) y la **API key**.
-2. En el relay define `METERED_DOMAIN` y `METERED_API_KEY` (no necesitas coturn ni `TURN_SECRET`).
-3. El relay puede alojarse gratis en **Fly.io / Render / Railway** (ejecutando `node server.js`, `TRUST_PROXY=1`, volumen para `ROOMS_FILE` si quieres que las salas sobrevivan a reinicios). Su TLS ya viene incluido.
-Sin TURN el vídeo en directo solo funcionará cuando ambos móviles puedan conectarse directamente; los clips, el guardado y el resto de la app funcionan siempre por el túnel.
+6. Comprueba `https://relay.tudominio.com/health` y confirma que devuelve `{"ok":true,…}`.
+7. En GitHub, abre **Settings → Secrets and variables → Actions → Variables** y añade `RELAY_URL` con `https://relay.tudominio.com`. Haz una nueva compilación Android/iOS para incorporar esa dirección.
+
+### Opción B: TURN gestionado
+
+Se puede usar un proveedor TURN compatible (por ejemplo Metered) y alojar el servicio Relay en Fly.io, Render o Railway. Configura `METERED_DOMAIN` y `METERED_API_KEY` en las variables/secretos del servidor Relay según el `.env.example`. Sin TURN, el vídeo directo solo funcionará cuando ambas redes permitan conectarse; el túnel de control y la descarga de clips pueden seguir funcionando.
 
 ## Uso
-- **Cámara:** en la pantalla de la cámara activa el interruptor **Acceso por internet**; debe pasar a «Disponible por internet».
-- **Entrenador:** escanea el QR, o **Conectar por internet con un código** (6 dígitos). Funciona igual con datos móviles.
-- La app del entrenador mantiene la conexión con la pantalla apagada (servicio en primer plano; ver Ajustes → Segundo plano).
 
-## Variables del relay
-`PORT`, `TRUST_PROXY=1` (detrás de Caddy/proxy), `STUN_URLS`, `TURN_URLS`, `TURN_SECRET` (coturn `use-auth-secret`), `TURN_TTL`, `TURN_USERNAME`/`TURN_CREDENTIAL` (TURN estático), `METERED_DOMAIN`/`METERED_API_KEY`, `ROOMS_FILE`, `MAX_SESSIONS_PER_ROOM`.
+- **Cámara:** conecta normalmente en la misma red. Si el administrador ha preparado Relay, activa `Permitir conexión desde otras redes` cuando necesites que entren desde fuera del pabellón. El indicador debe pasar a disponible.
+- **Entrenador:** escanea el QR o introduce el código de la cámara. La app selecciona el camino local o remoto según la información del emparejamiento.
 
-## Seguridad
-- Sala (128 bits) + secreto por cámara, ligado al primer uso. El código se guarda solo como hash, con límite de intentos; el emparejamiento real (token) lo valida la propia cámara, como en red local.
-- Todo el tráfico va por TLS hasta el relay. WebRTC va cifrado de extremo a extremo (DTLS-SRTP).
-- Con TURN, el vídeo pasa por tu servidor (consume ancho de banda: ~2–4 Mbps por visor).
+## Variables del servidor Relay
 
-## Pruebas del relay
-`cd relay && npm ci && npm test`
+`PORT`, `TRUST_PROXY=1`, `STUN_URLS`, `TURN_URLS`, `TURN_SECRET`, `TURN_TTL`, `TURN_USERNAME`/`TURN_CREDENTIAL`, `METERED_DOMAIN`/`METERED_API_KEY`, `ROOMS_FILE`, `MAX_SESSIONS_PER_ROOM`.
+
+`RELAY_URL` es una variable de compilación de la aplicación, no una dirección que deba escribir cada entrenador. No la configures si todavía no has desplegado un servidor real.
+
+## Seguridad y pruebas
+
+- Sala aleatoria de 128 bits y secreto por cámara; el código de seis dígitos se guarda como hash y tiene límite de intentos.
+- El túnel hacia Relay usa TLS. WebRTC cifra el vídeo mediante DTLS-SRTP.
+- Con TURN, el vídeo atraviesa el servidor y consume ancho de banda (aprox. 2–4 Mbps por visor, según calidad).
+- Para probar el servicio: `cd relay && npm ci && npm test`.

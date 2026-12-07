@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/capabilities.dart';
 import '../../l10n/app_localizations.dart';
 import 'role.dart';
+import 'package:vincere_handball/app/theme.dart';
 
 class RoleGatePage extends ConsumerWidget {
   const RoleGatePage({super.key});
@@ -14,24 +15,18 @@ class RoleGatePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final caps = ref.watch(capabilitiesProvider);
-    final text = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final text = theme.textTheme;
 
     Future<void> choose(AppRole role) async {
       await ref.read(roleProvider.notifier).select(role);
       if (context.mounted) context.go('/${role.name}');
     }
 
+    final palette = VincerePalette.of(context);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF061426), Color(0xFF0A2342), Color(0xFF12365C)],
-          ),
-        ),
-        child: SafeArea(
+      body: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
               final contentWidth = constraints.maxWidth > 860 ? 860.0 : constraints.maxWidth;
@@ -48,13 +43,13 @@ class RoleGatePage extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
+                          gradient: LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [Color(0xFF123C65), Color(0xCC0A2342)],
+                            colors: palette.heroColors,
                           ),
                           borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: const Color(0xFF3B739B).withValues(alpha: .65)),
+                          border: Border.all(color: palette.heroBorder.withValues(alpha: .65)),
                           boxShadow: const [BoxShadow(color: Color(0x44000000), blurRadius: 22, offset: Offset(0, 10))],
                         ),
                         child: Row(
@@ -64,7 +59,7 @@ class RoleGatePage extends ConsumerWidget {
                               height: 68,
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF061426).withValues(alpha: .55),
+                                color: palette.heroSurface.withValues(alpha: .55),
                                 borderRadius: BorderRadius.circular(19),
                               ),
                               child: Image.asset('assets/branding/vincere_mark.png', fit: BoxFit.contain),
@@ -74,7 +69,7 @@ class RoleGatePage extends ConsumerWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('VincereHandball', style: text.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: -.5)),
+                                  Text('VincereHandball', style: text.headlineSmall?.copyWith(color: palette.onHero, fontWeight: FontWeight.w900, letterSpacing: -.5)),
                                   const SizedBox(height: 5),
                                   Text(l10n.brandTagline, style: text.labelMedium?.copyWith(color: const Color(0xFF8EDCFF), fontWeight: FontWeight.w800, letterSpacing: 1.0)),
                                 ],
@@ -84,9 +79,9 @@ class RoleGatePage extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 26),
-                      Text(l10n.roleGateTitle, style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+                      Text(l10n.roleGateTitle, style: text.titleLarge?.copyWith(color: theme.colorScheme.onSurface, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 5),
-                      Text(l10n.roleGateSubtitle, style: text.bodyMedium?.copyWith(color: Colors.white70)),
+                      Text(l10n.roleGateSubtitle, style: text.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                       const SizedBox(height: 18),
                       Wrap(
                         spacing: gap,
@@ -143,6 +138,14 @@ class RoleGatePage extends ConsumerWidget {
                             accent: const Color(0xFF55A9F5),
                             onTap: () => context.push('/profile'),
                           ),
+                          _DashboardTile(
+                            width: tileWidth,
+                            icon: Icons.settings_rounded,
+                            title: 'Configuración',
+                            subtitle: 'Preferencias de grabación, biblioteca y exportación',
+                            accent: const Color(0xFF8EDCFF),
+                            onTap: () => context.push('/settings'),
+                          ),
                         ],
                       ),
                       if (kDebugMode && caps.canCapture) ...[
@@ -153,7 +156,7 @@ class RoleGatePage extends ConsumerWidget {
                             icon: const Icon(Icons.science_outlined),
                             label: Text(l10n.labEntry),
                             onPressed: () => context.push('/lab'),
-                            style: TextButton.styleFrom(foregroundColor: Colors.white70),
+                            style: TextButton.styleFrom(foregroundColor: theme.colorScheme.onSurfaceVariant),
                           ),
                         ),
                       ],
@@ -163,7 +166,6 @@ class RoleGatePage extends ConsumerWidget {
               );
             },
           ),
-        ),
       ),
     );
   }
@@ -188,11 +190,12 @@ class _DashboardTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = VincerePalette.of(context);
     return SizedBox(
       width: width,
       height: 116,
       child: Material(
-        color: const Color(0xFF0D2B4B),
+        color: palette.heroSurface,
         borderRadius: BorderRadius.circular(19),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -201,10 +204,10 @@ class _DashboardTile extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(19),
               border: Border.all(color: accent.withValues(alpha: .48)),
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF12385D), Color(0xFF0A2039)],
+                colors: palette.heroColors,
               ),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
@@ -222,14 +225,14 @@ class _DashboardTile extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: palette.onHero, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 5),
-                      Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70, height: 1.25)),
+                      Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: palette.onHeroMuted, height: 1.25)),
                     ],
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(Icons.chevron_right_rounded, color: Colors.white54),
+                Icon(Icons.chevron_right_rounded, color: palette.onHeroMuted),
               ],
             ),
           ),

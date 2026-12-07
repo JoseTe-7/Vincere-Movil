@@ -13,13 +13,22 @@ void main() {
     await session.create(recursive: true);
     final video = File('${session.path}/clip-1.mp4');
     final thumbnail = File('${video.path}.thumb.jpg');
+    final drawings = File('${video.path}.drawings.json');
+    final drawingsTemp = File('${video.path}.drawings.json.tmp');
+    final drawingsBackup = File('${video.path}.drawings.json.bak');
     await video.writeAsBytes([1, 2, 3]);
     await thumbnail.writeAsBytes([4, 5, 6]);
+    await drawings.writeAsString('{\"version\":1,\"drawings\":[]}');
+    await drawingsTemp.writeAsString('partial');
+    await drawingsBackup.writeAsString('backup');
 
     await deleteClipFiles([video.path]);
 
     expect(await video.exists(), isFalse);
     expect(await thumbnail.exists(), isFalse);
+    expect(await drawings.exists(), isFalse);
+    expect(await drawingsTemp.exists(), isFalse);
+    expect(await drawingsBackup.exists(), isFalse);
     expect(await session.exists(), isFalse);
   });
 }

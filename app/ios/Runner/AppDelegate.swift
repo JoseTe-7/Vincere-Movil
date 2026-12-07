@@ -20,10 +20,8 @@ import UIKit
     }
   }
 
-  /// The Android build implements these channels in Kotlin (MainActivity). On iOS the Viewer needs
-  /// the same three: clip thumbnails, joining clips into one video and keeping the link alive with
-  /// the screen locked. Overlay burning / trimming / the Camera role stay Android-only: the Dart
-  /// side falls back to the unmodified clip when a method answers `unsupported`.
+  /// Viewer media channels use AVFoundation on iOS. Camera capture and YouTube extraction are
+  /// intentionally still gated until their Android-native plugins have iOS implementations.
   private func registerNativeChannels(messenger: FlutterBinaryMessenger) {
     FlutterMethodChannel(name: "vincere_handball/clip_thumbnail", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in
@@ -37,16 +35,71 @@ import UIKit
 
     FlutterMethodChannel(name: "instant_replay/export", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in
+        guard let args = call.arguments as? [String: Any] else {
+          return result(FlutterError(code: "bad_args", message: "Faltan los argumentos de exportación", details: nil))
+        }
         switch call.method {
         case "concat":
-          guard let args = call.arguments as? [String: Any],
-            let inputs = args["inputs"] as? [String],
-            let output = args["output"] as? String
-          else { return result(FlutterError(code: "bad_args", message: "inputs/output required", details: nil)) }
+          guard let inputs = args["inputs"] as? [String], let output = args["output"] as? String else {
+            return result(FlutterError(code: "bad_args", message: "inputs/output required", details: nil))
+          }
           ClipMedia.concat(inputs: inputs, output: output, result: result)
+        case "overlay":
+          guard let input = args["input"] as? String, let output = args["output"] as? String else {
+            return result(FlutterError(code: "bad_args", message: "input/output required", details: nil))
+          }
+          let tags = (args["tags"] as? [[String: Any]] ?? []).compactMap { item -> ClipMedia.Label? in
+            guard let name = item["name"] as? String else { return nil }
+            return ClipMedia.Label(name: name, color: (item["color"] as? NSNumber)?.intValue ?? 0xff777777)
+          }
+          ClipMedia.overlay(
+            input: input,
+            output: output,
+            title: args["title"] as? String ?? "",
+            tags: tags,
+            introVideos: args["introVideos"] as? [String] ?? [],
+            introSlides: args["introSlides"] as? [[String: Any]] ?? [],
+            notes: args["notes"] as? String ?? "",
+            notesAfterClip: args["notesAfterClip"] as? Bool ?? false,
+            showTitle: args["showTitle"] as? Bool ?? true,
+            showTags: args["showTags"] as? Bool ?? true,
+            includeWatermark: args["includeWatermark"] as? Bool ?? true,
+            notesTemplate: args["notesTemplate"] as? String ?? "tactical_board",
+            notesBackgroundColor: (args["notesBackgroundColor"] as? NSNumber)?.intValue ?? Int(0xff071426),
+            notesAccentColor: (args["notesAccentColor"] as? NSNumber)?.intValue ?? Int(0xff25c3e8),
+            notesTextColor: (args["notesTextColor"] as? NSNumber)?.intValue ?? Int(0xffeaf2fa),
+            notesBackgroundImagePath: args["notesBackgroundImagePath"] as? String,
+            notesLogoPath: args["notesLogoPath"] as? String,
+            result: result)
+        case "trimAnnotate":
+          guard let input = args["input"] as? String, let output = args["output"] as? String else {
+            return result(FlutterError(code: "bad_args", message: "input/output required", details: nil))
+          }
+          let tags = (args["tags"] as? [[String: Any]] ?? []).compactMap { item -> ClipMedia.Label? in
+            guard let name = item["name"] as? String else { return nil }
+            return ClipMedia.Label(name: name, color: (item["color"] as? NSNumber)?.intValue ?? 0xff777777)
+          }
+          let strokes = (args["strokes"] as? [[String: Any]] ?? []).compactMap { item -> ClipMedia.Stroke? in
+            let color = (item["color"] as? NSNumber)?.intValue ?? 0xffff0000
+            let rawPoints = item["points"] as? [[NSNumber]] ?? []
+            let points = rawPoints.compactMap { pair -> CGPoint? in
+              guard pair.count >= 2 else { return nil }
+              return CGPoint(x: CGFloat(pair[0].doubleValue), y: CGFloat(pair[1].doubleValue))
+            }
+            return points.isEmpty ? nil : ClipMedia.Stroke(color: color, points: points)
+          }
+          ClipMedia.trimAnnotate(
+            input: input,
+            output: output,
+            startMs: (args["startMs"] as? NSNumber)?.int64Value ?? 0,
+            endMs: (args["endMs"] as? NSNumber)?.int64Value ?? 0,
+            title: args["title"] as? String ?? "",
+            tags: tags,
+            strokes: strokes,
+            includeWatermark: args["includeWatermark"] as? Bool ?? true,
+            result: result)
         default:
-          // overlay, trimAnnotate: Android-only pipelines.
-          result(FlutterError(code: "unsupported", message: "\(call.method) is not available on iOS", details: nil))
+          result(FlutterMethodNotImplemented)
         }
       }
 
@@ -146,65 +199,3 @@ final class ViewerKeepAlive {
   }
 }
 
-enum ClipMedia {
-  static func thumbnail(videoPath: String, outputPath: String, result: @escaping FlutterResult) {
-    DispatchQueue.global(qos: .utility).async {
-      let asset = AVURLAsset(url: URL(fileURLWithPath: videoPath))
-      let generator = AVAssetImageGenerator(asset: asset)
-      generator.appliesPreferredTrackTransform = true
-      generator.maximumSize = CGSize(width: 640, height: 640)
-      let seconds = min(max(asset.duration.seconds * 0.1, 0), 1.0)
-      do {
-        let cg = try generator.copyCGImage(at: CMTime(seconds: seconds, preferredTimescale: 600), actualTime: nil)
-        guard let data = UIImage(cgImage: cg).jpegData(compressionQuality: 0.8) else {
-          throw NSError(domain: "thumb", code: 1)
-        }
-        try data.write(to: URL(fileURLWithPath: outputPath), options: .atomic)
-        DispatchQueue.main.async { result(outputPath) }
-      } catch {
-        DispatchQueue.main.async { result(FlutterError(code: "thumbnail_failed", message: "\(error)", details: nil)) }
-      }
-    }
-  }
-
-  /// Joins [inputs] one after another into an MP4 (video + audio tracks, honouring orientation).
-  static func concat(inputs: [String], output: String, result: @escaping FlutterResult) {
-    let composition = AVMutableComposition()
-    guard let videoTrack = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
-    else { return result(FlutterError(code: "concat_failed", message: "no video track", details: nil)) }
-    let audioTrack = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
-    var cursor = CMTime.zero
-    var transform: CGAffineTransform?
-    for path in inputs {
-      let asset = AVURLAsset(url: URL(fileURLWithPath: path))
-      guard let source = asset.tracks(withMediaType: .video).first else { continue }
-      let range = CMTimeRange(start: .zero, duration: asset.duration)
-      do {
-        try videoTrack.insertTimeRange(range, of: source, at: cursor)
-        if let audio = asset.tracks(withMediaType: .audio).first { try audioTrack?.insertTimeRange(range, of: audio, at: cursor) }
-      } catch {
-        return result(FlutterError(code: "concat_failed", message: "\(error)", details: nil))
-      }
-      if transform == nil { transform = source.preferredTransform }
-      cursor = CMTimeAdd(cursor, asset.duration)
-    }
-    if cursor == .zero { return result(FlutterError(code: "concat_failed", message: "no input clips", details: nil)) }
-    videoTrack.preferredTransform = transform ?? .identity
-    try? FileManager.default.removeItem(atPath: output)
-    guard let export = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetHighestQuality) else {
-      return result(FlutterError(code: "concat_failed", message: "cannot create export session", details: nil))
-    }
-    export.outputURL = URL(fileURLWithPath: output)
-    export.outputFileType = .mp4
-    export.shouldOptimizeForNetworkUse = true
-    export.exportAsynchronously {
-      DispatchQueue.main.async {
-        if export.status == .completed {
-          result(nil)
-        } else {
-          result(FlutterError(code: "concat_failed", message: export.error?.localizedDescription ?? "export failed", details: nil))
-        }
-      }
-    }
-  }
-}

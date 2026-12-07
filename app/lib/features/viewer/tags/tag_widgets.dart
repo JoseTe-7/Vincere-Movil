@@ -35,55 +35,66 @@ class TagButton extends StatelessWidget {
       );
 }
 
-/// Sheet to assign one or more tags to a clip.
-Future<void> showClipTagPicker(BuildContext context, String requestId, {ClipLabelChoices? choices}) =>
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      constraints: const BoxConstraints(maxWidth: 560),
-      builder: (context) => Consumer(
-        builder: (context, ref, _) {
-          final l10n = AppLocalizations.of(context);
+/// Sheet to assign one or more tags to a clip. Changes are staged locally and only committed
+/// when the user taps Save; dismissing the sheet or tapping Cancel never changes persisted tags.
+Future<bool> showClipTagPicker(BuildContext context, String requestId, {ClipLabelChoices? choices}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final selected = <String>{
+    ...(container.read(clipTagsProvider)[requestId] ?? const <String>[]),
+  };
+  final saved = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    constraints: const BoxConstraints(maxWidth: 560),
+    builder: (sheetContext) => StatefulBuilder(
+      builder: (sheetContext, setSheetState) => Consumer(
+        builder: (sheetContext, ref, _) {
+          final l10n = AppLocalizations.of(sheetContext);
           final tags = choices?.tags ?? ref.watch(tagsProvider);
-          final current = ref.watch(clipTagsProvider.select((m) => m[requestId] ?? const <String>[]));
           return SafeArea(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(sheetContext).bottom),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Etiquetas de la acción', style: Theme.of(context).textTheme.titleLarge),
+                  Text('Etiquetas de la acción', style: Theme.of(sheetContext).textTheme.titleLarge),
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      for (final t in (tags ?? const <ViewerTag>[]))
+                      for (final tag in (tags ?? const <ViewerTag>[]))
                         FilterChip(
-                          key: ValueKey('clip-tag-select-${t.id}'),
-                          selected: current.contains(t.id),
-                          avatar: Icon(Icons.circle, size: 14, color: t.colour),
-                          label: Text(t.label(l10n)),
-                          onSelected: (_) => ref.read(clipTagsProvider.notifier).toggle(requestId, t.id),
+                          key: ValueKey('clip-tag-select-${tag.id}'),
+                          selected: selected.contains(tag.id),
+                          avatar: Icon(Icons.circle, size: 14, color: tag.colour),
+                          label: Text(tag.label(l10n)),
+                          onSelected: (value) => setSheetState(() {
+                            if (value) {
+                              selected.add(tag.id);
+                            } else {
+                              selected.remove(tag.id);
+                            }
+                          }),
                         ),
                     ],
                   ),
                   const SizedBox(height: 16),
                   Row(children: [
                     TextButton(
-                      onPressed: () => ref.read(clipTagsProvider.notifier).setMany(requestId, const []),
+                      onPressed: () => setSheetState(selected.clear),
                       child: const Text('Quitar todas'),
                     ),
                     const Spacer(),
                     OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: () => Navigator.of(sheetContext).pop(false),
                       child: Text(l10n.viewerTagCancel),
                     ),
                     const SizedBox(width: 8),
                     FilledButton(
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: () => Navigator.of(sheetContext).pop(true),
                       child: const Text('Guardar'),
                     ),
                   ]),
@@ -92,8 +103,8 @@ Future<void> showClipTagPicker(BuildContext context, String requestId, {ClipLabe
                       alignment: Alignment.centerRight,
                       child: TextButton.icon(
                         onPressed: () {
-                          final navigator = Navigator.of(context);
-                          navigator.pop();
+                          final navigator = Navigator.of(sheetContext);
+                          navigator.pop(false);
                           navigator.push(TagEditorPage.route());
                         },
                         icon: const Icon(Icons.edit),
@@ -106,7 +117,14 @@ Future<void> showClipTagPicker(BuildContext context, String requestId, {ClipLabe
           );
         },
       ),
-    );
+    ),
+  );
+  if (saved == true) {
+    container.read(clipTagsProvider.notifier).setMany(requestId, selected.toList());
+    return true;
+  }
+  return false;
+}
 
 /// After a save, a panel slides in from the left over the live view for [PostSaveTagBarNotifier.visibleFor]
 /// with large buttons for the clip's tag (UX §3.2). The buttons wrap freely over the whole panel,

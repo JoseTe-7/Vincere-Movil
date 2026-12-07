@@ -11,6 +11,8 @@ class VincereHandballApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final appearance = ref.watch(appearanceProvider);
+    final accent = appearance.accentColor;
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       builder: (context, child) => Stack(
@@ -19,8 +21,11 @@ class VincereHandballApp extends ConsumerWidget {
           if (child != null) child,
         ],
       ),
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      theme: AppTheme.light(accent: accent),
+      // `ThemeMode.dark` covers both the neutral dark theme and the classic Vincere blue one.
+      darkTheme: appearance.style == AppearanceStyle.vincere
+          ? AppTheme.vincere(accent: accent)
+          : AppTheme.dark(accent: accent),
       themeMode: ref.watch(themeModeProvider),
       locale: ref.watch(localeProvider),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -34,7 +39,16 @@ class VincereHandballApp extends ConsumerWidget {
 class _AppGradientBackground extends StatelessWidget {
   const _AppGradientBackground();
   @override
-  Widget build(BuildContext context) => const DecoratedBox(
-    decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF061426), Color(0xFF0A2342), Color(0xFF12365C)])),
-  );
+  Widget build(BuildContext context) {
+    final palette = VincerePalette.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: palette.backgroundColors,
+        ),
+      ),
+    );
+  }
 }

@@ -11,7 +11,7 @@ import 'package:vincere_handball/features/library/data/library_database.dart';
 import 'package:vincere_handball/features/library/data/templates.dart';
 import 'package:vincere_handball/features/library/library_providers.dart';
 import 'package:vincere_handball/features/library/presentation/library_page.dart';
-import 'package:vincere_handball/features/viewer/tags/tag_widgets.dart';
+import 'package:vincere_handball/features/settings/settings_providers.dart';
 import 'package:vincere_handball/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -74,12 +74,12 @@ void main() {
     expect(find.textContaining('3 clips'), findsOneWidget);
     await tester.tap(find.text('League 7'));
     await settle();
-    expect(find.byTooltip('List view'), findsOneWidget);
     expect(shown(), ['c2', 'c1', 'c0']);
-    await tester.tap(find.byTooltip('List view'));
+    final container = ProviderScope.containerOf(tester.element(find.byType(SessionClipsPage)));
+    container.read(libraryGridViewProvider.notifier).set(false);
     await tester.pump();
     expect(find.byType(ListTile), findsWidgets);
-    await tester.tap(find.byTooltip('Grid view'));
+    container.read(libraryGridViewProvider.notifier).set(true);
     await tester.pump();
     expect(shown(), ['c2', 'c1', 'c0']);
     expect(find.text('Goal · 12:02'), findsOneWidget);
@@ -199,22 +199,17 @@ void main() {
       await settle();
       await tester.tap(find.byKey(const ValueKey('review-tag')));
       await settle();
+      await tester.tap(find.text('Tag').last);
+      await settle();
 
       // Football's tags in one list, the current one selected; nothing from elsewhere.
       for (final id in ['football.cat.defense', 'football.tag.shot', 'football.tag.corner']) {
-        expect(find.byKey(ValueKey('tag-$id')), findsOneWidget, reason: id);
+        expect(find.byKey(ValueKey('clip-tag-select-$id')), findsOneWidget, reason: id);
       }
-      expect(find.byKey(const ValueKey('tag-good')), findsNothing);
-      expect(find.byKey(const ValueKey('tag-basketball.tag.basket')), findsNothing);
+      expect(find.byKey(const ValueKey('clip-tag-select-good')), findsNothing);
+      expect(find.byKey(const ValueKey('clip-tag-select-basketball.tag.basket')), findsNothing);
       expect(
-        tester
-            .widget<TagButton>(
-              find.ancestor(
-                of: find.byKey(const ValueKey('tag-football.cat.attack')),
-                matching: find.byType(TagButton),
-              ),
-            )
-            .selected,
+        tester.widget<FilterChip>(find.byKey(const ValueKey('clip-tag-select-football.cat.attack'))).selected,
         isTrue,
       );
       // One section only: no categories any more.
@@ -222,8 +217,13 @@ void main() {
       // The active template is not editable from a clip of another session.
       expect(find.text('Edit tags'), findsNothing);
 
-      // The new tag replaces the old one and reaches the library.
-      await tester.tap(find.byKey(const ValueKey('tag-football.tag.shot')));
+      // The new tag replaces the old one and reaches the library only after Save.
+      await tester.tap(find.byKey(const ValueKey('clip-tag-select-football.cat.attack')));
+      await settle();
+      await tester.tap(find.byKey(const ValueKey('clip-tag-select-football.tag.shot')));
+      await settle();
+      expect(await stored(), ['football.cat.attack'], reason: 'Picker edits are staged until Save.');
+      await tester.tap(find.text('Guardar').last);
       await settle();
       expect(await stored(), ['football.tag.shot']);
       expect(find.text('Shot · 12:00'), findsOneWidget); // The review's title.

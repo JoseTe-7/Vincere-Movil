@@ -43,15 +43,28 @@ Future<SharedPreferences> _pumpCamera(
   return prefs;
 }
 
-/// Opens the collapsed "Advanced" section (profile, statistics, diagnostics).
-Future<void> _openAdvanced(WidgetTester tester) => _tapVisible(tester, find.text('Advanced'));
+/// Opens the technical panel of the HUD and its collapsed "Advanced" section.
+Future<void> _openAdvanced(WidgetTester tester) async {
+  await _tapNow(tester, find.byKey(const Key('camera-panel-button')));
+  await _tapVisible(tester, find.text('Advanced'));
+}
 
-/// Scrolls the setup panel to [finder] first: on a landscape phone it may be below the fold.
-Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
-  // The panel is a lazy ListView: on a small screen the target may not be built yet.
-  final panel = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first;
-  await tester.scrollUntilVisible(finder, 100, scrollable: panel);
+/// Opens the quick-invitation card (QR + code) of the HUD.
+Future<void> _openInvite(WidgetTester tester) => _tapNow(tester, find.byKey(const Key('camera-invite-button')));
+
+/// Closes the open bottom sheet by tapping its barrier.
+Future<void> _dismissSheet(WidgetTester tester) async {
+  await tester.tapAt(const Offset(4, 4));
   await tester.pumpAndSettle();
+}
+
+/// Taps [finder]; inside the technical panel it scrolls to it first (it may be below the fold).
+Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
+  final lists = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable));
+  if (lists.evaluate().isNotEmpty) {
+    await tester.scrollUntilVisible(finder, 100, scrollable: lists.first);
+    await tester.pumpAndSettle();
+  }
   await tester.tap(finder);
   await tester.pumpAndSettle();
 }
@@ -168,7 +181,8 @@ void main() {
     fake.statsController.add(stats());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Start operating'));
+    // Match mode is armed by dragging the thumb across the pill.
+    await tester.drag(find.byKey(const Key('camera-match-mode')), const Offset(400, 0));
     await tester.pumpAndSettle();
     expect(fake.calls.last, 'preview:false');
     expect(find.byType(Texture), findsNothing);
@@ -217,19 +231,22 @@ void main() {
     expect(prefs.getString('role'), isNull);
   });
 
-  testWidgets('the Advanced section is collapsed and holds the profile selector', (tester) async {
+  testWidgets('the Advanced section lives in the technical panel, collapsed, with the profile selector', (tester) async {
     await _pumpCamera(tester, FakeCaptureLayer());
+    expect(find.text('Advanced'), findsNothing);
+    expect(find.byKey(const Key('camera-profile')), findsNothing);
+    await _tapNow(tester, find.byKey(const Key('camera-panel-button')));
     expect(find.text('Advanced'), findsOneWidget);
     expect(find.byKey(const Key('camera-profile')), findsNothing);
     expect(find.text('Frame rate'), findsNothing);
 
-    await _openAdvanced(tester);
+    await _tapVisible(tester, find.text('Advanced'));
     expect(find.byKey(const Key('camera-profile')), findsOneWidget);
     expect(find.text('1080p30 · 20 Mbps · 9.0 GB/h'), findsOneWidget);
     expect(find.text('Save test clip (last 20 s)'), findsOneWidget);
   });
 
-  testWidgets('warnings stay visible with Advanced collapsed', (tester) async {
+  testWidgets('warnings float over the viewfinder without opening the panel', (tester) async {
     final fake = FakeCaptureLayer(notificationsGranted: false);
     await _pumpCamera(tester, fake, height: 2400);
     fake.statsController.add(stats(plugged: false));
@@ -253,9 +270,13 @@ void main() {
     fake.thermalController.add(ThermalEvent(status: 3, action: ThermalAction.none));
     fake.errorsController.add('Camera device disconnected');
     await tester.pumpAndSettle();
+    await _openInvite(tester);
     expect(find.byKey(const Key('camera-pairing-code')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _dismissSheet(tester);
     await _openAdvanced(tester);
     expect(tester.takeException(), isNull);
+    await _dismissSheet(tester);
 
     server.last!.viewers.add(3);
     await tester.pumpAndSettle();
@@ -288,7 +309,9 @@ void main() {
     testWidgets('starts idle; Record, Pause and Finish with a confirmation', (tester) async {
       final fake = FakeCaptureLayer();
       await _pumpCamera(tester, fake, height: 2400);
-      expect(find.text('Full recording'), findsOneWidget);
+      // Idle: just the Record button over the picture, no black caption bar.
+      expect(find.text('Full recording'), findsNothing);
+      expect(_rec('record'), findsOneWidget);
       expect(_rec('pause'), findsNothing);
       expect(_rec('finish'), findsNothing);
       expect(fake.calls.where((c) => c.startsWith('record')), isEmpty, reason: 'the session starts paused');
@@ -478,16 +501,19 @@ void main() {
       expect(secrets.token, matches(RegExp(r'^[0-9a-f]{32}$')));
 
       final url = 'http://192.168.43.1:8080/?k=${secrets.token}';
+      await _openInvite(tester);
       expect(find.text('${secrets.code.substring(0, 3)} ${secrets.code.substring(3)}'), findsOneWidget);
       expect(find.text(url), findsOneWidget);
       expect(tester.widget<QrImageView>(find.byType(QrImageView)).semanticsLabel, url);
       expect(find.text('No viewers connected'), findsOneWidget);
+      await _dismissSheet(tester);
 
       api.viewers.add(2);
       await tester.pumpAndSettle();
       // The first viewers switch to operating mode; a tap wakes the setup screen again.
       await tester.tap(find.byKey(const Key('camera-operating')));
       await tester.pumpAndSettle();
+      await _openInvite(tester);
       expect(find.text('2 viewers connected'), findsOneWidget);
     });
 

@@ -19,16 +19,16 @@ void main() {
       ),
     ));
 
-    await tester.tap(find.text('INICIAR CLIP MANUAL'));
+    await tester.tap(find.text('Iniciar clip manual'));
     await tester.pump();
     expect(active, [true]);
 
     await tester.pump(const Duration(seconds: 4));
-    await tester.tap(find.textContaining('DETENER'));
+    await tester.tap(find.textContaining('Detener'));
     await tester.pump();
 
     expect(saved, [4]);
     expect(active, [true, false]);
-    expect(find.text('INICIAR CLIP MANUAL'), findsOneWidget);
+    expect(find.text('Iniciar clip manual'), findsOneWidget);
   });
 }

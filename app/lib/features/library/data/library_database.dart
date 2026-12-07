@@ -457,6 +457,20 @@ class LibraryDatabase extends _$LibraryDatabase {
     });
   }
 
+  /// Every clip of every session with its tag ids, oldest first (cross-session dossiers).
+  Future<List<ClipEntry>> allClipEntries() async {
+    final query = (select(clips)..orderBy([(c) => OrderingTerm.asc(c.requestedAt)]))
+        .join([leftOuterJoin(clipTags, clipTags.clipId.equalsExp(clips.id))]);
+    final rows = await query.get();
+    final byId = <String, (ClipRow, List<String>)>{};
+    for (final r in rows) {
+      final c = r.readTable(clips);
+      final entry = byId.putIfAbsent(c.id, () => (c, <String>[]));
+      if (r.readTableOrNull(clipTags) case final link?) entry.$2.add(link.tagId);
+    }
+    return [for (final (c, t) in byId.values) ClipEntry(clip: c, tagIds: t)];
+  }
+
   /// Fills in what the Viewer learned about a clip after storing it.
   Future<void> updateClip(String id, ClipsCompanion fields) =>
       (update(clips)..where((c) => c.id.equals(id))).write(fields.copyWith(updatedAt: Value(DateTime.now())));

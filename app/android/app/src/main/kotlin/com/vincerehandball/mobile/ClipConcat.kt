@@ -1,82 +1,110 @@
 package com.vincerehandball.mobile
 
-import android.media.MediaCodec
-import android.media.MediaExtractor
-import android.media.MediaFormat
-import android.media.MediaMuxer
+import android.content.Context
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.Transformer
 import java.io.File
 import java.io.IOException
-import java.nio.ByteBuffer
-import java.util.concurrent.Executors
+import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Joins library clips (video only, no audio) into one MP4 by copying their samples back to back,
- * without re-encoding. The output takes the first clip's track format, so clips should share the
- * same codec and resolution (they do when recorded by the same Camera profile).
+ * Joins clips with Media3 Transformer instead of sample-copy MediaMuxer.
+ *
+ * MediaMuxer requires every clip to have identical encoded formats and drops audio. Transformer
+ * transcodes the sequence to one MP4 output, accepts differing input resolutions/profiles and
+ * retains available audio. This is required for sessions that mix camera sources and rendered
+ * custom overlays.
  */
+@OptIn(UnstableApi::class)
 object ClipConcat {
     const val CHANNEL = "instant_replay/export"
     const val TAG = "ClipConcat"
 
-    val executor = Executors.newSingleThreadExecutor()
+    private val activeExports = ConcurrentHashMap<String, Transformer>()
 
-    fun concat(inputs: List<String>, output: String) {
-        require(inputs.isNotEmpty()) { "No clips" }
-        File(output).delete()
-        val muxer = MediaMuxer(output, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-        var track = -1
-        var offsetUs = 0L
-        var buffer = ByteBuffer.allocate(4 * 1024 * 1024)
-        val info = MediaCodec.BufferInfo()
+    fun concat(
+        context: Context,
+        inputs: List<String>,
+        output: String,
+        onSuccess: (String) -> Unit,
+        onFailure: (Throwable) -> Unit,
+    ) {
+        val outputFile = File(output)
+        val transformerKey = outputFile.absoluteFile.toPath().normalize().toString()
+        var ownsExportSlot = false
         try {
-            for (path in inputs) {
-                val extractor = MediaExtractor()
-                try {
-                    extractor.setDataSource(path)
-                    val index = (0 until extractor.trackCount).firstOrNull {
-                        extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true
-                    } ?: continue
-                    val format = extractor.getTrackFormat(index)
-                    extractor.selectTrack(index)
-                    if (track < 0) {
-                        if (format.containsKey(MediaFormat.KEY_ROTATION)) {
-                            muxer.setOrientationHint(format.getInteger(MediaFormat.KEY_ROTATION))
-                        }
-                        track = muxer.addTrack(format)
-                        muxer.start()
-                    }
-                    if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
-                        val max = format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)
-                        if (max > buffer.capacity()) buffer = ByteBuffer.allocate(max)
-                    }
-                    val frameUs = if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) {
-                        1_000_000L / maxOf(1, format.getInteger(MediaFormat.KEY_FRAME_RATE))
-                    } else 33_333L
-                    var firstUs = -1L
-                    var lastUs = offsetUs
-                    while (true) {
-                        buffer.clear()
-                        val size = extractor.readSampleData(buffer, 0)
-                        if (size < 0) break
-                        val t = extractor.sampleTime
-                        if (firstUs < 0) firstUs = t
-                        info.set(
-                            0, size, offsetUs + (t - firstUs),
-                            if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0,
-                        )
-                        muxer.writeSampleData(track, buffer, info)
-                        lastUs = maxOf(lastUs, info.presentationTimeUs)
-                        extractor.advance()
-                    }
-                    if (firstUs >= 0) offsetUs = lastUs + frameUs
-                } finally {
-                    extractor.release()
+            if (inputs.isEmpty()) throw IOException("No hay clips seleccionados para exportar")
+            val inputFiles = inputs.map { File(it) }
+            inputFiles.forEach { file ->
+                if (!file.isFile || file.length() <= 0L) {
+                    throw IOException("No se encuentra un clip válido para exportar: ${file.path}")
                 }
             }
-            if (track < 0) throw IOException("No video in the selected clips")
-            muxer.stop()
-        } finally {
-            muxer.release()
+            if (inputFiles.any { it.canonicalFile == outputFile.canonicalFile }) {
+                throw IOException("El archivo de salida no puede reemplazar uno de los clips originales")
+            }
+            outputFile.parentFile?.mkdirs()
+            if (outputFile.parentFile?.isDirectory != true) {
+                throw IOException("No se pudo preparar la carpeta de exportación")
+            }
+            val items = inputFiles.map { file ->
+                EditedMediaItem.Builder(MediaItem.fromUri(file.toURI().toString())).build()
+            }
+            val sequence = EditedMediaItemSequence.withAudioAndVideoFrom(items)
+            val composition = Composition.Builder(listOf(sequence))
+                // Always normalize multiple segments; do not assume matching source codec settings.
+                .setTransmuxVideo(false)
+                .build()
+
+            lateinit var transformer: Transformer
+            transformer = Transformer.Builder(context.applicationContext)
+                .setVideoMimeType(MimeTypes.VIDEO_H264)
+                .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                .addListener(object : Transformer.Listener {
+                    override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                        activeExports.remove(transformerKey)
+                        if (outputFile.isFile && outputFile.length() > 0L) {
+                            onSuccess(outputFile.absolutePath)
+                        } else {
+                            onFailure(IOException("La unión no ha generado un MP4 válido"))
+                        }
+                    }
+
+                    override fun onError(
+                        composition: Composition,
+                        exportResult: ExportResult,
+                        exportException: ExportException,
+                    ) {
+                        activeExports.remove(transformerKey)
+                        outputFile.delete()
+                        onFailure(IOException("No se pudieron unir los clips: ${exportException.message}", exportException))
+                    }
+                })
+                .build()
+            // Acquire ownership atomically before touching an existing output. A second request
+            // for the same path must never delete the first request's in-progress MP4.
+            if (activeExports.putIfAbsent(transformerKey, transformer) != null) {
+                throw IOException("Ya hay una exportación en curso con este nombre")
+            }
+            ownsExportSlot = true
+            if (outputFile.exists() && !outputFile.delete()) {
+                throw IOException("No se pudo preparar el archivo de exportación")
+            }
+            // MethodChannel calls arrive on the main looper; Transformer.start must be invoked there.
+            transformer.start(composition, outputFile.absolutePath)
+        } catch (error: Throwable) {
+            if (ownsExportSlot) {
+                activeExports.remove(transformerKey)
+                outputFile.delete()
+            }
+            onFailure(error)
         }
     }
 }

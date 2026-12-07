@@ -21,7 +21,7 @@ Future<SharedPreferences> _pumpViewer(WidgetTester tester, {Capabilities caps = 
     child: const VincereHandballApp(),
   ));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const ValueKey('viewer-settings')));
+  await tester.tap(find.text('Configuración'));
   await tester.pumpAndSettle();
   return prefs;
 }
@@ -30,14 +30,23 @@ void main() {
   setUp(() => TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher.localesTestValue = const [Locale('en')]);
   tearDown(() => TestWidgetsFlutterBinding.instance.platformDispatcher.clearLocalesTestValue());
 
-  testWidgets('opens from the Viewer and applies changes at once', (tester) async {
+  testWidgets('opens from the main menu and applies changes at once', (tester) async {
     final prefs = await _pumpViewer(tester);
     expect(find.text('Settings'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('settings-default-30')));
+    await tester.tap(find.byKey(const ValueKey('settings-section-export')));
     await tester.pumpAndSettle();
-    expect(prefs.getInt(SavePresetsNotifier.defaultKey), 30);
+    await tester.tap(find.byKey(const ValueKey('settings-post-3')));
+    await tester.pumpAndSettle();
+    expect(prefs.getInt(SavePresetsNotifier.postKey), 3);
+    // Every export control lives in this same section: no second menu to open.
+    expect(find.text('Configurar exportaciones'), findsNothing);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('settings-export-overlays')), 300);
+    expect(find.byKey(const ValueKey('settings-export-overlays')), findsOneWidget);
+    expect(find.byKey(const ValueKey('settings-savebar')), findsOneWidget);
 
+    await tester.tap(find.byKey(const ValueKey('settings-section-appearance')));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const ValueKey('settings-theme')), 200);
     await tester.tap(find.text('Light'));
     await tester.pumpAndSettle();
@@ -48,19 +57,33 @@ void main() {
     expect(find.text('Ajustes'), findsOneWidget);
     expect(find.text('Tema'), findsOneWidget);
     expect(prefs.getString(LocaleNotifier.storageKey), 'es');
+    await tester.tap(find.byKey(const ValueKey('settings-section-recording')));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const ValueKey('settings-storage')), 200);
     expect(find.text('12,3 MB en 2 clips'), findsOneWidget);
 
-    await tester.tap(find.byType(BackButton)); // pageBack() looks for the English tooltip
+    await tester.tap(find.byTooltip('Volver'));
     await tester.pumpAndSettle();
     expect(find.text('Ajustes'), findsNothing);
+    expect(find.text('Configuración'), findsOneWidget);
+  });
+
+  testWidgets('the permissions section lists the critical permissions', (tester) async {
+    await _pumpViewer(tester);
+    await tester.tap(find.byKey(const ValueKey('settings-section-permissions')));
+    await tester.pumpAndSettle();
+    for (final id in ['camera', 'microphone', 'gallery', 'local-network']) {
+      expect(find.byKey(ValueKey('permission-$id')), findsOneWidget, reason: id);
+    }
+    expect(find.byKey(const ValueKey('permissions-open-settings')), findsOneWidget);
   });
 
   testWidgets('web hides storage usage', (tester) async {
     await _pumpViewer(tester, caps: Capabilities.web);
     expect(find.text('Settings'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Theme'), 200);
-    await tester.drag(find.byType(ListView), const Offset(0, -2000));
+    await tester.tap(find.byKey(const ValueKey('settings-section-recording')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -2000));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('settings-storage')), findsNothing);
   });

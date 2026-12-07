@@ -1,4 +1,5 @@
 
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vincere_handball/core/preferences.dart';
 import 'package:vincere_handball/features/viewer/clips/clip_transfers.dart';
+import 'package:vincere_handball/features/viewer/clips/clip_drawings.dart';
 import 'package:vincere_handball/features/viewer/player/frame_timeline.dart';
 import 'package:vincere_handball/features/viewer/player/player_platform.dart';
 import 'package:vincere_handball/features/viewer/tags/tags.dart';
@@ -21,7 +23,12 @@ void main() {
   late FakeVideo video;
   late FakePlatform platform;
 
-  Future<void> pump(WidgetTester tester, {FrameTimeline? timeline, SeekRule rule = SeekRule.atOrAfter}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    FrameTimeline? timeline,
+    SeekRule rule = SeekRule.atOrAfter,
+    String? clipFilePath,
+  }) async {
     video = FakeVideo();
     platform = FakePlatform(video, timeline, rule);
     final clip = SessionClip(
@@ -29,7 +36,7 @@ void main() {
       seconds: 10,
       requestedAt: DateTime(2026, 10, 30, 12, 41),
       phase: SessionClipPhase.ready,
-      stored: MemoryClip('c1', 1),
+      stored: MemoryClip('c1', 1, path: clipFilePath),
     );
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -56,13 +63,64 @@ void main() {
     await pump(tester);
     await tester.tap(find.byKey(const ValueKey('review-tag')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('tag-${TagsNotifier.bad}')).last);
+    await tester.tap(find.text('Tag').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('clip-tag-select-${TagsNotifier.bad}')));
+    await tester.pumpAndSettle();
+    final beforeSave = ProviderScope.containerOf(tester.element(find.byType(ReviewPage)));
+    expect(beforeSave.read(clipTagsProvider), isEmpty, reason: 'Selections must not persist before Save.');
+    await tester.tap(find.text('Guardar').last);
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(tester.element(find.byType(ReviewPage)));
     expect(container.read(clipTagsProvider), {'r1': [TagsNotifier.bad]});
     expect(find.text('Bad · 12:41'), findsOneWidget);
   });
 
+
+  testWidgets('cancelling the tag picker does not change clip tags', (tester) async {
+    await pump(tester);
+    await tester.tap(find.byKey(const ValueKey('review-tag')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tag').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('clip-tag-select-${TagsNotifier.bad}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel').last);
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.byType(ReviewPage)));
+    expect(container.read(clipTagsProvider), isEmpty);
+  });
+
+  testWidgets('saved drawing positions are visible and can be removed from the clip viewer', (tester) async {
+    final directory = await Directory.systemTemp.createTemp('vincere-review-drawing-ui-');
+    addTearDown(() async {
+      if (await directory.exists()) await directory.delete(recursive: true);
+    });
+    final clipPath = '${directory.path}/clip.mp4';
+    await File('$clipPath.drawings.json').writeAsString(
+      '{"version":1,"drawings":[{"atMs":1000,"endMs":1033,"strokes":[{"color":4294901760,"points":[[0.2,0.3],[0.4,0.5]]}]}]}',
+    );
+    await pump(tester, clipFilePath: clipPath);
+
+    expect(find.text('Dibujos guardados'), findsOneWidget);
+    final chipKey = const ValueKey('review-saved-drawing-0-1000');
+    expect(find.byKey(chipKey), findsOneWidget);
+    expect(find.byKey(const ValueKey('review-drawing-marker-0-1000')), findsOneWidget);
+
+    // The chip jumps to the frame and opens drawing mode so the strokes can be edited.
+    await tester.tap(find.byKey(chipKey));
+    await tester.pumpAndSettle();
+    expect(find.byType(TelestratorToolbar), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('draw-done')));
+    await tester.pumpAndSettle();
+
+    // The × on the chip removes the saved annotation without editing the original video.
+    await tester.tap(find.descendant(of: find.byKey(chipKey), matching: find.byIcon(Icons.close)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(chipKey), findsNothing);
+    expect(find.text('Dibujos guardados'), findsNothing);
+    expect(await ClipDrawingsStore.load(clipPath), isEmpty);
+  });
   testWidgets('autoplays in a loop, muted', (tester) async {
     await pump(tester);
     expect(video.value.isPlaying, isTrue);
