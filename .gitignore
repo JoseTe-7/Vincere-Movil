@@ -84,3 +84,5 @@ GoogleService-Info.plist
 relay/node_modules/
 relay/data/
 relay/.env
+# Local secrets written by `elevenlabs onboard`
+/.env

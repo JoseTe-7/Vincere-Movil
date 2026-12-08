@@ -8,13 +8,15 @@ Future<DriveFolder?> showDriveFolderPicker(
   BuildContext context,
   GoogleDriveService service, {
   String title = 'Elegir carpeta de Google Drive',
+  DriveFolder? initial,
 }) => showDialog<DriveFolder>(
       context: context,
-      builder: (_) => _DriveFolderPicker(service: service, title: title),
+      builder: (_) => _DriveFolderPicker(service: service, title: title, initial: initial),
     );
 
 class _DriveFolderPicker extends StatefulWidget {
-  const _DriveFolderPicker({required this.service, required this.title});
+  const _DriveFolderPicker({required this.service, required this.title, this.initial});
+  final DriveFolder? initial;
   final GoogleDriveService service;
   final String title;
 
@@ -23,8 +25,8 @@ class _DriveFolderPicker extends StatefulWidget {
 }
 
 class _DriveFolderPickerState extends State<_DriveFolderPicker> {
-  final _path = <DriveFolder>[];
-  late Future<List<DriveFolder>> _folders = widget.service.listFolders(null);
+  late final _path = <DriveFolder>[if (widget.initial != null) widget.initial!];
+  late Future<List<DriveFolder>> _folders = widget.service.listFolders(widget.initial?.id);
   bool _creating = false;
 
   String get _currentName => _path.isEmpty ? 'Mi unidad' : _path.last.name;

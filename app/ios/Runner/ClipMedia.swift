@@ -15,6 +15,240 @@ enum ClipMedia {
   struct Stroke {
     let color: Int
     let points: [CGPoint]
+    /// Editor logical thickness (default 5); nil for legacy payloads.
+    var width: CGFloat? = nil
+    var opacity: CGFloat = 1
+    // Dynamic telestrator (all optional; without them the stroke is static). `track` moves the
+    // element, `startMs` is where the drawing's own time 0 sits on the trimmed clip's timeline,
+    // `anchor` the position it was drawn at and `group` ties together the strokes of one element
+    // (members without their own track follow the master's).
+    var track: MotionTrack? = nil
+    var startMs: Int64 = 0
+    var anchor: CGPoint? = nil
+    var role: String? = nil
+    var group: String? = nil
+  }
+
+  /// Position of an element over time. Mirrors the Dart `MotionTrack` (see its NATIVE CONTRACT) and
+  /// Android's `ClipEditExporter.MotionTrack`: clamped outside the key range, linear below 4 keys,
+  /// centripetal Catmull-Rom (alpha 0.5, Barry-Goldman form) from 4 keys, result clamped to 0..1.
+  struct MotionTrack {
+    struct Key { let t: Int64; let x: Double; let y: Double }
+    let keys: [Key]
+
+    init(keys input: [Key]) {
+      let sorted = input
+        .filter { $0.t >= 0 && $0.x.isFinite && $0.y.isFinite }
+        .map { Key(t: $0.t, x: min(1, max(0, $0.x)), y: min(1, max(0, $0.y))) }
+        .enumerated()
+        .sorted { $0.element.t != $1.element.t ? $0.element.t < $1.element.t : $0.offset < $1.offset }
+        .map { $0.element }
+      var out: [Key] = []
+      for k in sorted {
+        if let last = out.last, last.t == k.t { out[out.count - 1] = k } else { out.append(k) }
+      }
+      keys = out
+    }
+
+    var isEmpty: Bool { keys.isEmpty }
+
+    /// Position (x, y) in frame fractions at `tMs` of the element's own clock.
+    func at(_ tMs: Int64) -> (x: Double, y: Double) {
+      guard let first = keys.first, let last = keys.last else { return (0, 0) }
+      if tMs <= first.t { return (first.x, first.y) }
+      if tMs >= last.t { return (last.x, last.y) }
+      var lo = 0
+      var hi = keys.count - 1
+      while hi - lo > 1 {
+        let mid = (lo + hi) / 2
+        if keys[mid].t <= tMs { lo = mid } else { hi = mid }
+      }
+      let a = keys[lo]
+      let b = keys[hi]
+      let u = Double(tMs - a.t) / Double(b.t - a.t)
+      if keys.count < 4 { return (a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u) }
+      let pa = (x: a.x, y: a.y)
+      let pb = (x: b.x, y: b.y)
+      let p0 = lo > 0 ? (x: keys[lo - 1].x, y: keys[lo - 1].y) : (x: 2 * a.x - b.x, y: 2 * a.y - b.y)
+      let p3 = hi + 1 < keys.count ? (x: keys[hi + 1].x, y: keys[hi + 1].y) : (x: 2 * b.x - a.x, y: 2 * b.y - a.y)
+      let r = MotionTrack.catmullRom(p0, pa, pb, p3, u)
+      return (min(1, max(0, r.x)), min(1, max(0, r.y)))
+    }
+
+    private typealias P = (x: Double, y: Double)
+
+    private static func knot(_ a: P, _ b: P) -> Double {
+      max(hypot(b.x - a.x, b.y - a.y), 1e-6).squareRoot()
+    }
+
+    private static func catmullRom(_ p0: P, _ p1: P, _ p2: P, _ p3: P, _ u: Double) -> P {
+      let k0 = 0.0
+      let k1 = k0 + knot(p0, p1)
+      let k2 = k1 + knot(p1, p2)
+      let k3 = k2 + knot(p2, p3)
+      let k = k1 + (k2 - k1) * u
+      func mix(_ a: P, _ b: P, _ ka: Double, _ kb: Double) -> P {
+        let wa = (kb - k) / (kb - ka)
+        let wb = (k - ka) / (kb - ka)
+        return (a.x * wa + b.x * wb, a.y * wa + b.y * wb)
+      }
+      let a1 = mix(p0, p1, k0, k1)
+      let a2 = mix(p1, p2, k1, k2)
+      let a3 = mix(p2, p3, k2, k3)
+      let b1 = mix(a1, a2, k0, k2)
+      let b2 = mix(a2, a3, k1, k3)
+      return mix(b1, b2, k1, k2)
+    }
+  }
+
+  /// What moves a group of strokes, and those strokes (drawn once into a transparent layer).
+  private struct MovingElement {
+    let track: MotionTrack
+    let startMs: Int64
+    let anchor: CGPoint
+    var strokes: [Stroke]
+  }
+
+  /// Splits strokes into static ones and moving elements (own track, or the group master's).
+  private static func splitMotion(_ strokes: [Stroke]) -> (static: [Stroke], moving: [MovingElement]) {
+    var masters: [String: (track: MotionTrack, startMs: Int64, anchor: CGPoint)] = [:]
+    func anchorOf(_ s: Stroke, _ t: MotionTrack) -> CGPoint {
+      s.anchor ?? t.keys.first.map { CGPoint(x: $0.x, y: $0.y) } ?? .zero
+    }
+    for s in strokes {
+      guard let t = s.track, !t.isEmpty, let g = s.group, masters[g] == nil else { continue }
+      masters[g] = (t, s.startMs, anchorOf(s, t))
+    }
+    var staticStrokes: [Stroke] = []
+    var order: [String] = []
+    var moving: [String: MovingElement] = [:]
+    for (index, s) in strokes.enumerated() {
+      var key: String?
+      var info: (track: MotionTrack, startMs: Int64, anchor: CGPoint)?
+      if let t = s.track, !t.isEmpty {
+        key = s.group ?? "solo-\(index)"
+        info = (t, s.startMs, anchorOf(s, t))
+      } else if let g = s.group, let m = masters[g] {
+        key = g
+        info = m
+      }
+      guard let key, let info else {
+        staticStrokes.append(s)
+        continue
+      }
+      if moving[key] == nil {
+        // A group's master defines its motion even when a member without a track comes first.
+        let m = s.group.flatMap { masters[$0] } ?? info
+        moving[key] = MovingElement(track: m.track, startMs: m.startMs, anchor: m.anchor, strokes: [])
+        order.append(key)
+      }
+      moving[key]?.strokes.append(s)
+    }
+    return (staticStrokes, order.compactMap { moving[$0] })
+  }
+
+  // Times are relative to the trimmed clip, before speed changes.
+  struct SpeedSegment { let startMs: Int64; let endMs: Int64; let rate: Double }
+  struct FreezePoint { let atMs: Int64; let holdMs: Int64 }
+  struct Analysis {
+    var speedSegments: [SpeedSegment] = []
+    var freezePoints: [FreezePoint] = []
+    var isEmpty: Bool { speedSegments.isEmpty && freezePoints.isEmpty }
+  }
+
+  private enum Piece {
+    case play(startMs: Int64, endMs: Int64, rate: Double)
+    case freeze(atMs: Int64, holdMs: Int64)
+  }
+
+  /// Output-timeline entry: source ms advance `rate` per output ms from `srcStartMs` (0 = held frame).
+  private struct TimelineEntry {
+    let outStart: Double
+    let outDuration: Double
+    let srcStartMs: Double
+    let rate: Double
+  }
+
+  /// Splits the trimmed clip at every speed boundary and freeze point.
+  private static func plan(lengthMs: Int64, analysis: Analysis) -> [Piece] {
+    let segments = analysis.speedSegments.compactMap { s -> SpeedSegment? in
+      let a = min(max(s.startMs, 0), lengthMs), b = min(max(s.endMs, 0), lengthMs)
+      return b > a && s.rate > 0 ? SpeedSegment(startMs: a, endMs: b, rate: s.rate) : nil
+    }
+    let freezes = analysis.freezePoints.compactMap { f -> FreezePoint? in
+      f.holdMs > 0 ? FreezePoint(atMs: min(max(f.atMs, 0), lengthMs), holdMs: f.holdMs) : nil
+    }
+    var cuts = Set<Int64>([0, lengthMs])
+    for s in segments { cuts.insert(s.startMs); cuts.insert(s.endMs) }
+    for f in freezes { cuts.insert(f.atMs) }
+    let bounds = cuts.sorted()
+    var pieces: [Piece] = []
+    func addFreezes(at ms: Int64) {
+      for f in freezes where f.atMs == ms { pieces.append(.freeze(atMs: f.atMs, holdMs: f.holdMs)) }
+    }
+    addFreezes(at: 0)
+    for i in 0..<max(0, bounds.count - 1) {
+      let a = bounds[i], b = bounds[i + 1]
+      let rate = segments.last(where: { $0.startMs <= a && b <= $0.endMs })?.rate ?? 1
+      pieces.append(.play(startMs: a, endMs: b, rate: rate))
+      addFreezes(at: b)
+    }
+    return pieces
+  }
+
+  /// Builds a composition of the trimmed range with speed changes and held frames applied.
+  private static func buildAnalysisComposition(
+    asset: AVAsset, videoTrack: AVAssetTrack, startMs: Int64, endMs: Int64, analysis: Analysis
+  ) throws -> (AVMutableComposition, [TimelineEntry]) {
+    let composition = AVMutableComposition()
+    guard let outVideo = composition.addMutableTrack(
+      withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
+    else { throw mediaError("No se pudo crear la pista de vídeo") }
+    outVideo.preferredTransform = videoTrack.preferredTransform
+    let srcAudio = asset.tracks(withMediaType: .audio).first
+    let outAudio = srcAudio == nil ? nil : composition.addMutableTrack(
+      withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+    let fps = videoTrack.nominalFrameRate > 0 ? Double(videoTrack.nominalFrameRate) : 30
+    let frameMs = max(1, Int64((1000.0 / fps).rounded()))
+    let lengthMs = endMs - startMs
+    let base = CMTime(milliseconds: startMs)
+    var cursor = CMTime.zero
+    var timeline: [TimelineEntry] = []
+    for piece in plan(lengthMs: lengthMs, analysis: analysis) {
+      switch piece {
+      case let .play(a, b, rate):
+        let range = CMTimeRange(start: CMTimeAdd(base, CMTime(milliseconds: a)), duration: CMTime(milliseconds: b - a))
+        guard CMTimeCompare(range.duration, .zero) > 0 else { continue }
+        try outVideo.insertTimeRange(range, of: videoTrack, at: cursor)
+        if let srcAudio, let outAudio { try? outAudio.insertTimeRange(range, of: srcAudio, at: cursor) }
+        let outSeconds = Double(b - a) / 1000.0 / rate
+        let outDuration = CMTime(seconds: outSeconds, preferredTimescale: 600)
+        if abs(rate - 1) > 0.0001 {
+          composition.scaleTimeRange(CMTimeRange(start: cursor, duration: range.duration), toDuration: outDuration)
+        }
+        timeline.append(TimelineEntry(outStart: cursor.seconds, outDuration: outSeconds, srcStartMs: Double(a), rate: rate))
+        cursor = CMTimeAdd(cursor, outDuration)
+      case let .freeze(at, hold):
+        // Stretch a single frame (the last one of the clip when freezing at its very end).
+        let frameStart = max(0, min(at, lengthMs - frameMs))
+        let range = CMTimeRange(
+          start: CMTimeAdd(base, CMTime(milliseconds: frameStart)), duration: CMTime(milliseconds: frameMs))
+        let heldFrame = CMTimeRange(start: cursor, duration: range.duration)
+        try outVideo.insertTimeRange(range, of: videoTrack, at: cursor)
+        outAudio?.insertEmptyTimeRange(heldFrame)
+        let holdDuration = CMTime(milliseconds: hold)
+        composition.scaleTimeRange(heldFrame, toDuration: holdDuration)
+        timeline.append(TimelineEntry(outStart: cursor.seconds, outDuration: holdDuration.seconds, srcStartMs: Double(at), rate: 0))
+        cursor = CMTimeAdd(cursor, holdDuration)
+      }
+    }
+    guard !timeline.isEmpty else { throw mediaError("El recorte no contiene vídeo") }
+    return (composition, timeline)
+  }
+
+  private static func sourceMs(at seconds: Double, in timeline: [TimelineEntry]) -> Double {
+    guard let entry = timeline.last(where: { $0.outStart <= seconds + 1e-6 }) ?? timeline.first else { return 0 }
+    return entry.srcStartMs + max(0, seconds - entry.outStart) * 1000.0 * entry.rate
   }
 
   static func thumbnail(videoPath: String, outputPath: String, result: @escaping FlutterResult) {
@@ -177,6 +411,7 @@ enum ClipMedia {
     tags: [Label],
     strokes: [Stroke],
     includeWatermark: Bool = true,
+    analysis: Analysis? = nil,
     result: @escaping FlutterResult
   ) {
     DispatchQueue.global(qos: .userInitiated).async {
@@ -190,7 +425,8 @@ enum ClipMedia {
           strokes: strokes,
           startMs: startMs,
           endMs: endMs,
-          includeWatermark: includeWatermark)
+          includeWatermark: includeWatermark,
+          analysis: analysis)
         try verifyOutput(output)
         DispatchQueue.main.async { result(output) }
       } catch {
@@ -228,7 +464,8 @@ enum ClipMedia {
     startMs: Int64?,
     endMs: Int64?,
     includeWatermark: Bool = true,
-    customLogoPath: String? = nil
+    customLogoPath: String? = nil,
+    analysis: Analysis? = nil
   ) throws {
     if includeWatermark && brandMark() == nil {
       throw mediaError("No se pudo cargar el logo oficial de VincereHandball")
@@ -246,35 +483,77 @@ enum ClipMedia {
     let natural = videoTrack.naturalSize.applying(videoTrack.preferredTransform)
     let width = max(2, Int(abs(natural.width).rounded(.up)))
     let height = max(2, Int(abs(natural.height).rounded(.up)))
+    // Moving elements (dynamic telestrator) are drawn once into their own layer and translated per
+    // frame; everything else stays in the single static overlay, so without tracks nothing changes.
+    let split = splitMotion(strokes)
+    let overlaySize = CGSize(width: CGFloat(width), height: CGFloat(height))
     let overlayImage = makeOverlayImage(
-      size: CGSize(width: CGFloat(width), height: CGFloat(height)), title: title, tags: tags,
-      strokes: strokes, includeWatermark: includeWatermark, customLogoPath: customLogoPath)
+      size: overlaySize, title: title, tags: tags,
+      strokes: split.static, includeWatermark: includeWatermark, customLogoPath: customLogoPath)
     let overlayCI = CIImage(image: overlayImage)
+    let movingLayers: [(element: MovingElement, image: CIImage)] = split.moving.compactMap { element in
+      let layer = makeOverlayImage(
+        size: overlaySize, title: "", tags: [], strokes: element.strokes, includeWatermark: false)
+      return CIImage(image: layer).map { (element, $0) }
+    }
+
+    // Speed segments and freezes need a composition; the trim is then baked into it.
+    var workAsset: AVAsset = asset
+    var timeline: [TimelineEntry] = []
+    let activeAnalysis = analysis.flatMap { $0.isEmpty ? nil : $0 }
+    let hasTimeEffects = !(activeAnalysis?.speedSegments.isEmpty ?? true) || !(activeAnalysis?.freezePoints.isEmpty ?? true)
+    if let activeAnalysis, hasTimeEffects, let startMs, let endMs {
+      let cap = min(CMTimeGetSeconds(asset.duration) * 1000, Double(endMs))
+      let clampedEnd = max(startMs + 1, Int64(cap))
+      let built = try buildAnalysisComposition(
+        asset: asset, videoTrack: videoTrack, startMs: startMs, endMs: clampedEnd, analysis: activeAnalysis)
+      workAsset = built.0
+      timeline = built.1
+    } else if let startMs, let endMs {
+      // No composition: compositionTime is the asset time, so the trim start offsets it.
+      timeline = [TimelineEntry(outStart: Double(startMs) / 1000, outDuration: Double(endMs - startMs) / 1000, srcStartMs: 0, rate: 1)]
+    }
+    let frameTimeline = timeline
     let videoComposition = AVMutableVideoComposition(
-      asset: asset,
+      asset: workAsset,
       applyingCIFiltersWithHandler: { request in
-        guard let overlayCI else {
-          request.finish(with: request.sourceImage, context: nil)
-          return
-        }
         let extent = request.sourceImage.extent
-        let positioned = overlayCI.transformed(
-          by: CGAffineTransform(translationX: extent.minX, y: extent.minY))
-        request.finish(with: positioned.composited(over: request.sourceImage), context: nil)
+        var frame = request.sourceImage
+        if let overlayCI {
+          frame = overlayCI.transformed(by: CGAffineTransform(translationX: extent.minX, y: extent.minY))
+            .composited(over: frame)
+        }
+        if !movingLayers.isEmpty {
+          // Source time on the trimmed clip's timeline; a held frame advances at rate 0, so moving
+          // elements stay put while the picture is frozen.
+          let ms = Int64(sourceMs(at: request.compositionTime.seconds, in: frameTimeline))
+          for (element, layer) in movingLayers {
+            let pos = element.track.at(ms - element.startMs)
+            let dx = (pos.x - Double(element.anchor.x)) * Double(width)
+            let dy = (pos.y - Double(element.anchor.y)) * Double(height)
+            // Core Image's origin is bottom-left, so a downward move is a negative y translation.
+            frame = layer.transformed(by: CGAffineTransform(translationX: extent.minX + dx, y: extent.minY - dy))
+              .composited(over: frame)
+          }
+        }
+        request.finish(with: frame, context: nil)
       })
     let measuredFPS = videoTrack.nominalFrameRate > 0 ? Int(videoTrack.nominalFrameRate.rounded()) : 30
     let sourceFPS = Int32(min(120, max(1, measuredFPS)))
     videoComposition.frameDuration = CMTime(value: 1, timescale: sourceFPS)
 
-    guard let exporter = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetHighestQuality) else {
+    guard let exporter = AVAssetExportSession(asset: workAsset, presetName: AVAssetExportPresetHighestQuality) else {
       throw mediaError("No se pudo preparar el exportador de vídeo")
     }
     exporter.outputURL = outputURL
     exporter.outputFileType = .mp4
     exporter.shouldOptimizeForNetworkUse = true
     exporter.videoComposition = videoComposition
+    // Keep the pitch of speed-changed audio natural.
+    exporter.audioTimePitchAlgorithm = .spectral
     let duration = asset.duration
-    if let startMs, let endMs {
+    // A speed/freeze composition already contains exactly the trimmed range.
+    if workAsset === asset, let startMs, let endMs {
       let start = CMTime(milliseconds: startMs)
       let requestedEnd = CMTime(milliseconds: endMs)
       let end = CMTimeCompare(requestedEnd, duration) < 0 ? requestedEnd : duration
@@ -618,9 +897,12 @@ enum ClipMedia {
           .applyFill(UIColor(red: 7/255, green: 20/255, blue: 38/255, alpha: 0.6))
         customLogo.draw(in: rect)
       }
-      let strokeWidth = max(3, min(12, min(size.width, size.height) * 0.012))
+      let baseStrokeWidth = max(3, min(12, min(size.width, size.height) * 0.012))
       for stroke in strokes where !stroke.points.isEmpty {
-        color(fromARGB: stroke.color).setStroke()
+        // Editor width 5 maps to the legacy thickness; legacy payloads (nil) keep it as is.
+        let strokeWidth = stroke.width.map { max(2, min(36, baseStrokeWidth * $0 / 5)) } ?? baseStrokeWidth
+        color(fromARGB: stroke.color).withAlphaComponent(
+          color(fromARGB: stroke.color).cgColor.alpha * max(0, min(1, stroke.opacity))).setStroke()
         let path = UIBezierPath()
         path.lineWidth = strokeWidth
         path.lineCapStyle = .round

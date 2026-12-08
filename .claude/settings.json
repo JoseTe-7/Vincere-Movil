@@ -1,10 +1,16 @@
 ﻿{
   "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch",
+      "Bash(cd app && flutter analyze*)"
+    ],
     "deny": [
       "Read(./CAMBIOS_*.md)",
       "Read(./app/build/**)",
       "Read(./app/.dart_tool/**)",
-      "Read(./app/ios/Pods/**)"
+      "Read(./app/ios/Pods/**)",
+      "Bash(rm -rf*)"
     ]
   }
 }

@@ -11,8 +11,12 @@ bool _inFrame(ShapeResult r) => [...r.outline, ...r.fill]
     .every((l) => l.every((p) => p.dx >= 0 && p.dx <= 1 && p.dy >= 0 && p.dy <= 1));
 
 void main() {
-  test('every tool yields in-frame polylines', () {
-    for (final tool in TelestratorTool.values.where((t) => t != TelestratorTool.pen)) {
+  test('removed tools are gone', () {
+    expect(TelestratorTool.values.map((t) => t.name), ['pen', 'arrow', 'zone', 'spotlight', 'court', 'eraser']);
+  });
+
+  test('drag shapes yield in-frame polylines', () {
+    for (final tool in [TelestratorTool.arrow, TelestratorTool.zone, TelestratorTool.court]) {
       final r = buildShape(tool, const Offset(.2, .3), const Offset(.6, .6), _a16x9);
       expect(r.isEmpty, isFalse, reason: tool.name);
       expect(_inFrame(r), isTrue, reason: tool.name);
@@ -33,16 +37,24 @@ void main() {
     expect((line.first - const Offset(.1, .5)).distance, lessThan(1e-9));
     expect((line[1] - const Offset(.6, .5)).distance, lessThan(1e-9));
     expect(line.length, 5); // start, tip, wing, tip, wing
-    // Wings sit behind the tip.
     expect(line[2].dx, lessThan(.6));
     expect(line[4].dx, lessThan(.6));
   });
 
+  test('arrow head grows with headScale', () {
+    double wing(double scale) => buildShape(TelestratorTool.arrow, const Offset(.1, .5), const Offset(.6, .5), _a16x9,
+            ShapeOptions(headScale: scale))
+        .outline
+        .single[2]
+        .dx;
+    expect(wing(2), lessThan(wing(1)));
+  });
+
   test('curved arrow bends away from the chord, on the chosen side', () {
-    final up = buildShape(TelestratorTool.curvedArrow, const Offset(.1, .5), const Offset(.7, .5), _a16x9,
-        const ShapeOptions(curveSign: 1));
-    final down = buildShape(TelestratorTool.curvedArrow, const Offset(.1, .5), const Offset(.7, .5), _a16x9,
-        const ShapeOptions(curveSign: -1));
+    final up = buildShape(TelestratorTool.arrow, const Offset(.1, .5), const Offset(.7, .5), _a16x9,
+        const ShapeOptions(curveSign: 1, arrowStyle: ArrowStyle.curved));
+    final down = buildShape(TelestratorTool.arrow, const Offset(.1, .5), const Offset(.7, .5), _a16x9,
+        const ShapeOptions(curveSign: -1, arrowStyle: ArrowStyle.curved));
     double extreme(ShapeResult r) => r.outline.single.map((p) => p.dy - .5).reduce((a, b) => a.abs() > b.abs() ? a : b);
     expect(extreme(up).abs(), greaterThan(0.03));
     expect(extreme(up) * extreme(down), lessThan(0));
@@ -50,50 +62,29 @@ void main() {
   });
 
   test('dashed arrow is made of several separate dashes plus the head', () {
-    final r = buildShape(TelestratorTool.dashedArrow, const Offset(.1, .5), const Offset(.8, .5), _a16x9);
+    final r = buildShape(TelestratorTool.arrow, const Offset(.1, .5), const Offset(.8, .5), _a16x9,
+        const ShapeOptions(arrowStyle: ArrowStyle.dashed));
     expect(r.outline.length, greaterThan(5));
     expect(r.outline.last.length, 3); // the head
   });
 
-  test('6 m zone: hatching stays inside the half disc and uses the calibrated radius', () {
-    const options = ShapeOptions(metersAcross: 20);
-    final r = buildShape(TelestratorTool.area6, const Offset(.1, .5), const Offset(.5, .5), _a16x9, options);
-    expect(r.fill, isNotEmpty);
-    // 6 m of 20 m across = 0.3 of the frame width from the goal centre.
-    final radius = 0.3;
-    for (final line in r.fill) {
-      for (final p in line) {
-        final dx = p.dx - .1;
-        final dy = (p.dy - .5) / _a16x9; // unit space
-        expect(math.sqrt(dx * dx + dy * dy), lessThanOrEqualTo(radius + 1e-6));
-        expect(dx, greaterThanOrEqualTo(-1e-6)); // opens towards the drag
-      }
-    }
-    final arcFarthest = r.outline.single.map((p) => p.dx).reduce(math.max);
-    expect(arcFarthest, closeTo(.1 + radius, 0.01));
-  });
-
-  test('9 m line is dashed and further out than the 6 m one', () {
-    final six = buildShape(TelestratorTool.area6, const Offset(.1, .5), const Offset(.5, .5), _a16x9);
-    final nine = buildShape(TelestratorTool.line9, const Offset(.1, .5), const Offset(.5, .5), _a16x9);
-    expect(nine.outline.length, greaterThan(3));
-    final far9 = nine.outline.expand((l) => l).map((p) => p.dx).reduce(math.max);
-    final far6 = six.outline.expand((l) => l).map((p) => p.dx).reduce(math.max);
-    expect(far9, greaterThan(far6));
-  });
-
-  test('spotlight draws two concentric rings centred on the start', () {
-    final r = buildShape(TelestratorTool.spotlight, const Offset(.5, .5), const Offset(.6, .5), _a16x9);
-    expect(r.outline.length, 2);
-    for (final ring in r.outline) {
-      final cx = ring.map((p) => p.dx).reduce((a, b) => a + b) / ring.length;
-      expect(cx, closeTo(.5, 0.01));
-    }
-    double width(List<Offset> l) => l.map((p) => p.dx).reduce(math.max) - l.map((p) => p.dx).reduce(math.min);
-    expect(width(r.outline[1]), lessThan(width(r.outline[0])));
-    // Round on screen: the vertical extent in pixels equals the horizontal one.
-    double height(List<Offset> l) => l.map((p) => p.dy).reduce(math.max) - l.map((p) => p.dy).reduce(math.min);
-    expect(height(r.outline[0]) / _a16x9, closeTo(width(r.outline[0]), 0.01));
+  test('spotlight geometry: cone from the top edge down to a halo on the floor', () {
+    final g = SpotlightGeometry(const Offset(.5, .7), 0.06, _a16x9);
+    expect(g.topLeft.dy, 0);
+    expect(g.topRight.dy, 0);
+    expect(g.topRight.dx - g.topLeft.dx, lessThan(g.floorRight.dx - g.floorLeft.dx));
+    expect(g.contains(const Offset(.5, .7)), isTrue);
+    expect(g.contains(const Offset(.5, .3)), isTrue); // inside the beam
+    expect(g.contains(const Offset(.9, .3)), isFalse);
+    // Halo is round on screen: pixel height = flatten * pixel width.
+    final halo = g.halo();
+    double w(List<Offset> l) => l.map((p) => p.dx).reduce(math.max) - l.map((p) => p.dx).reduce(math.min);
+    double h(List<Offset> l) => l.map((p) => p.dy).reduce(math.max) - l.map((p) => p.dy).reduce(math.min);
+    expect(h(halo) * 1 / _a16x9 / w(halo), closeTo(SpotlightGeometry.flatten, 0.02));
+    final poly = g.polylines();
+    expect(poly.outline.length, 3);
+    expect(poly.fill, isNotEmpty);
+    expect(_inFrame(poly), isTrue);
   });
 
   test('court kinds: full has two goals, half one, grid is 8 x 4 cells', () {
@@ -108,50 +99,91 @@ void main() {
     expect(_inFrame(full) && _inFrame(half) && _inFrame(grid), isTrue);
   });
 
-  test('measuring: distance uses the calibrated width, angle is against the horizontal', () {
-    final r = buildShape(TelestratorTool.measure, const Offset(.1, .5), const Offset(.6, .5), _a16x9,
-        const ShapeOptions(metersAcross: 20));
-    expect(r.label, '10.0m 0°');
-    final diag = buildShape(TelestratorTool.measure, const Offset(.2, .2), const Offset(.4, .2 + .2 * _a16x9), _a16x9,
-        const ShapeOptions(metersAcross: 40));
-    // 45° and sqrt(2) * .2 * 40 m.
-    expect(diag.label, '${(math.sqrt(2) * .2 * 40).toStringAsFixed(1)}m 45°');
-    expect(r.outline.length, greaterThan(3)); // line, two ticks and the glyphs
-  });
-
-  test('glyph text spells digits as segments', () {
-    expect(glyphLines('8', Offset.zero, 1).length, 7);
-    expect(glyphLines('1', Offset.zero, 1).length, 2);
-    expect(glyphLines('1.5m°', Offset.zero, 1).length, 2 + 1 + 5 + 2 + 1);
-  });
-
   group('controller', () {
-    test('a shape is one undo step; hatching is see-through; json round-trips', () {
+    test('a shape is one undo step; hatching is see-through; undo/redo works', () {
       final c = TelestratorController();
+      addTearDown(c.dispose);
       c.begin(const Offset(.1, .1));
       c.extend(const Offset(.2, .2));
-      c.tool = TelestratorTool.area6;
-      c.addShape(buildShape(TelestratorTool.area6, const Offset(.1, .5), const Offset(.5, .5), _a16x9));
+      c.tool = TelestratorTool.court;
+      c.addShape(buildShape(TelestratorTool.court, const Offset(.1, .2), const Offset(.9, .8), _a16x9));
       final count = c.strokes.length;
       expect(count, greaterThan(3));
-      expect(c.strokes[1].color.a, closeTo(0.5, 0.01)); // hatching follows the pen line
-      expect(c.strokes.last.color.a, 1);
-
-      final json = c.toJson();
-      final copy = TelestratorController()..replaceFromJson([for (final j in json) Map<String, dynamic>.from(j)]);
-      expect(copy.strokes.length, count);
-
       c.undo();
       expect(c.strokes.length, 1);
+      c.redo();
+      expect(c.strokes.length, count);
+      c.undo();
       c.undo();
       expect(c.isEmpty, isTrue);
     });
 
-    test('scale is clamped', () {
-      final c = TelestratorController()..setOptions(metersAcross: 500);
-      expect(c.options.metersAcross, 45);
-      c.setOptions(metersAcross: 1);
-      expect(c.options.metersAcross, 8);
+    test('legacy polylines (no width/opacity) still load', () {
+      final c = TelestratorController();
+      addTearDown(c.dispose);
+      c.replaceFromJson([
+        {'color': 0xFFE53935, 'points': [[0.1, 0.2], [0.3, 0.4]]},
+      ]);
+      expect(c.strokes.single.width, isNull);
+      expect(c.strokes.single.points.length, 2);
+    });
+
+    test('zone: editable vertices, insert, delete (min 3), json round-trip with export polylines', () {
+      final c = TelestratorController();
+      addTearDown(c.dispose);
+      c.tool = TelestratorTool.zone;
+      c.addZoneRect(const Offset(.2, .2), const Offset(.6, .6));
+      expect(c.zones.single.vertices.length, 4);
+      expect(c.selectedZone, 0);
+      c.moveVertex(0, 0, const Offset(.1, .1));
+      expect(c.zones.single.vertices.first, const Offset(.1, .1));
+      c.insertVertex(0, 1, const Offset(.4, .1));
+      expect(c.zones.single.vertices.length, 5);
+      expect(c.removeVertex(0, 1), isTrue);
+      expect(c.removeVertex(0, 1), isTrue);
+      expect(c.removeVertex(0, 1), isFalse); // never fewer than 3
+      expect(c.zones.single.vertices.length, 3);
+
+      final json = c.toJson();
+      expect(json.first['shape'], isNotNull);
+      expect(json.skip(1).every((e) => e['child'] == true), isTrue);
+      final copy = TelestratorController()..replaceFromJson([for (final j in json) Map<String, dynamic>.from(j)]);
+      addTearDown(copy.dispose);
+      expect(copy.zones.length, 1);
+      expect(copy.zones.single.vertices.length, 3);
+      expect(copy.strokes, isEmpty); // children are export-only approximations
+    });
+
+    test('spotlight: tap places, move drags, json round-trip', () {
+      final c = TelestratorController();
+      addTearDown(c.dispose);
+      final i = c.addSpot(const Offset(.4, .6));
+      c.moveSpot(i, const Offset(.5, .7));
+      expect(c.spots.single.center, const Offset(.5, .7));
+      final json = c.toJson();
+      expect(json.first['shape'], isNotNull);
+      expect(json.length, greaterThan(3)); // master + contour + rays
+      final copy = TelestratorController()..replaceFromJson([for (final j in json) Map<String, dynamic>.from(j)]);
+      addTearDown(copy.dispose);
+      expect(copy.spots.single.center.dx, closeTo(.5, 1e-9));
+    });
+
+    test('opacity is baked into the exported colour and recents are capped at 6', () {
+      final c = TelestratorController();
+      addTearDown(c.dispose);
+      c.opacity = 0.5;
+      c.width = 10;
+      c.begin(const Offset(.1, .1));
+      c.extend(const Offset(.2, .2));
+      final json = c.toJson().single;
+      expect((json['color']! as int) >> 24 & 0xFF, closeTo(128, 1));
+      expect(json['width'], 10);
+      for (var i = 0; i < 9; i++) {
+        c.rememberColor(Color(0xFF000000 | (i * 20)));
+      }
+      expect(c.recents.length, TelestratorController.maxRecents);
+      c.width = 99;
+      expect(c.width, TelestratorController.maxWidth);
     });
   });
 }

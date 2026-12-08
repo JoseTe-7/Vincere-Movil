@@ -24,17 +24,27 @@ import '../../viewer/clips/clip_transfers.dart';
 import '../../viewer/tags/tags.dart';
 import '../../viewer/ui/clip_list.dart';
 import '../../viewer/ui/review_page.dart';
+import '../data/clip_meta.dart';
 import '../data/clip_thumbnail.dart';
 import '../data/library_database.dart';
 import '../data/templates.dart';
 import '../library_providers.dart';
+import '../../club/club_author.dart';
+import '../../club/club_author_chip.dart';
+import '../../club/club_providers.dart';
+import '../../club/club_role.dart';
 import '../../teams/team_catalog.dart';
 import '../../profile/drive_provider.dart';
+import '../../profile/analyst_profile.dart';
 import '../../profile/drive_folder_picker.dart';
 import '../../profile/google_drive_service.dart';
 import '../../settings/settings_providers.dart';
+import '../../data_export/data_export_actions.dart';
+import '../../playlists/library_clips_provider.dart';
 import '../../playlists/playlists_view.dart';
+import '../../quicktag/quick_tag_pad.dart' show ratingColor, ratingIcon;
 import 'session_picker_view.dart';
+import 'session_stats.dart';
 import 'templates_page.dart';
 
 /// Imports a Drive training folder as a new local session. The originals in Drive are never changed.
@@ -46,6 +56,7 @@ Future<void> _importTrainingFromDrive(BuildContext context, WidgetRef ref) async
     if (account == null) throw StateError('Conecta Google Drive desde Usuario / Perfil antes de importar.');
     if (!context.mounted) return;
     final folder = await showDriveFolderPicker(
+      initial: ref.read(driveTargetProvider).folder,
       context,
       drive,
       title: 'Seleccionar entrenamiento de Google Drive',
@@ -147,6 +158,8 @@ Future<void> _importTrainingFromDrive(BuildContext context, WidgetRef ref) async
         type: sessionType,
         templateId: templateId,
         startedAt: startedAt,
+        author: ref.read(analystProfileProvider).authorLabel,
+        authorId: ref.read(analystProfileProvider).analystId,
       );
       final destination = Directory(p.join(root, 'clips', createdSession.id));
       await destination.create(recursive: true);
@@ -251,7 +264,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         title: Text(l10n.libraryTitle),
         bottom: const TabBar(tabs: [
           Tab(key: ValueKey('library-tab-sessions'), icon: Icon(Icons.event_note_outlined), text: 'Sesiones'),
-          Tab(key: ValueKey('library-tab-dossiers'), icon: Icon(Icons.playlist_play_rounded), text: 'Dossiers'),
+          Tab(key: ValueKey('library-tab-dossiers'), icon: Icon(Icons.playlist_play_rounded), text: 'Recopilaciones'),
         ]),
         actions: [
           IconButton(
@@ -415,7 +428,11 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
 /// Edits a session directly from the library list. Team assignment stays in SharedPreferences,
 /// while the title and tag template continue to use the existing Drift database.
 Future<String?> _editLibrarySession(BuildContext context, WidgetRef ref, SessionRow session) async {
-  final teams = await TeamCatalog.load();
+  final visibleTeams = ref.read(visibleTeamIdsProvider);
+  final teams = [
+    for (final t in await TeamCatalog.load())
+      if (visibleTeams == null || visibleTeams.contains(t.id)) t,
+  ];
   final assignments = await TeamCatalog.assignments();
   if (!context.mounted) return null;
   final db = ref.read(libraryDatabaseProvider);
@@ -513,6 +530,7 @@ Future<String?> _editLibrarySession(BuildContext context, WidgetRef ref, Session
   try {
     await db.updateSessionName(session.id, result.name);
     await db.updateSessionTemplate(session.id, result.templateId);
+    await db.updateSessionTeam(session.id, result.teamId);
     await TeamCatalog.setSessionTeam(session.id, result.teamId);
     if (!context.mounted) return result.name;
     ref.invalidate(sessionTeamAssignmentsProvider);
@@ -580,6 +598,7 @@ class SessionClipsPage extends ConsumerStatefulWidget {
 
 class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
   String? _tag;
+  ClipRating? _rating;
   final _selected = <String>{};
   final _searchController = TextEditingController();
   String _search = '';
@@ -761,7 +780,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
       final account = await drive.restoreAccount();
       if (account == null) throw StateError('Conecta Google Drive desde Usuario / Perfil antes de subir archivos.');
       if (!mounted) return false;
-      final target = await showDriveFolderPicker(context, drive);
+      final target = await showDriveFolderPicker(context, drive, initial: ref.read(driveTargetProvider).folder);
       if (!mounted) return false;
       if (target == null) {
         messenger.hideCurrentSnackBar();
@@ -993,6 +1012,16 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
     var notes = entry.clip.notes ?? '';
     var requestedAt = entry.clip.requestedAt;
     final selected = {...entry.tagIds};
+    var rating = entry.meta.rating;
+    var playerId = entry.meta.playerId;
+    final rosters = await ref.read(teamRostersProvider.future);
+    if (!mounted) return null;
+    final teamId = (await TeamCatalog.assignments())[widget.session.id];
+    // The players of the session's team (or of every team when it has none).
+    final playerChoices = [
+      for (final team in rosters)
+        if (teamId == null || team.id == teamId || team.players.any((p) => p.id == playerId)) ...team.players,
+    ];
     // Only the labels of the folder (tag template) linked to this session are offered. Sessions
     // with no folder get a discreet "Ver todas" toggle instead of the whole app-wide catalogue.
     final sessionRow = await ref.read(libraryDatabaseProvider).session(widget.session.id);
@@ -1005,7 +1034,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
         tag.id: tag,
     };
     var showAll = false;
-    final result = await showDialog<({String title, String notes, DateTime requestedAt, List<String> tagIds})>(
+    final result = await showDialog<({String title, String notes, DateTime requestedAt, List<String> tagIds, ClipMeta meta})>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
@@ -1052,6 +1081,43 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                   decoration: const InputDecoration(labelText: 'Notas', border: OutlineInputBorder()),
                   onChanged: (value) => notes = value,
                 ),
+                const SizedBox(height: 12),
+                const Text('Valoración'),
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final r in ClipRating.values)
+                    ChoiceChip(
+                      key: ValueKey('clip-rating-${r.name}'),
+                      avatar: Icon(ratingIcon(r), size: 16, color: ratingColor(dialogContext, r)),
+                      label: Text(r.label),
+                      selected: rating == r,
+                      onSelected: (value) => setDialogState(() => rating = value ? r : null),
+                    ),
+                ]),
+                if (playerChoices.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String?>(
+                    key: const ValueKey('clip-player'),
+                    initialValue: playerChoices.any((p) => p.id == playerId) ? playerId : null,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Jugador', isDense: true, border: OutlineInputBorder()),
+                    items: [
+                      const DropdownMenuItem(value: null, child: Text('Sin jugador')),
+                      for (final p in playerChoices)
+                        DropdownMenuItem(
+                          value: p.id,
+                          child: Text(
+                            [
+                              '${p.number} · ${p.name}',
+                              if (p.position != null) p.position!,
+                            ].join(' · '),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (value) => playerId = value,
+                  ),
+                ],
                 const SizedBox(height: 12),
                 const Text('Etiquetas (puedes elegir varias)'),
                 const SizedBox(height: 8),
@@ -1115,7 +1181,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, (title: title.trim(), notes: notes.trim(), requestedAt: requestedAt, tagIds: selected.toList())), child: const Text('Guardar')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, (title: title.trim(), notes: notes.trim(), requestedAt: requestedAt, tagIds: selected.toList(), meta: ClipMeta(rating: rating, playerId: playerId))), child: const Text('Guardar')),
           ],
         ),
       ),
@@ -1130,7 +1196,8 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
           requestedAt: Value(result.requestedAt),
         ),
       );
-      await ref.read(libraryDatabaseProvider).setClipTags(entry.clip.id, result.tagIds);
+      await ref.read(libraryDatabaseProvider).setClipTags(entry.clip.id, result.tagIds, author: ref.read(authorStampProvider));
+      await ref.read(libraryDatabaseProvider).setClipMeta(entry.clip.id, result.meta);
       final persisted = await ref.read(libraryDatabaseProvider).clip(entry.clip.id);
       if (persisted == null ||
           persisted.title != (result.title.isEmpty ? null : result.title) ||
@@ -1138,6 +1205,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
         throw StateError('Los cambios del clip no se han confirmado en la biblioteca.');
       }
       ref.read(clipTagsProvider.notifier).setMany(entry.clip.requestId ?? entry.clip.id, result.tagIds);
+      ref.read(clipMetaProvider.notifier).set(entry.clip.requestId ?? entry.clip.id, result.meta);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Clip actualizado.')));
       return (title: persisted.title, notes: persisted.notes ?? '');
     } catch (e) {
@@ -1256,7 +1324,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
         final account = await drive.restoreAccount();
         if (account == null) throw StateError('Conecta Google Drive desde Usuario / Perfil antes de subir archivos.');
         if (!mounted) return;
-        final target = await showDriveFolderPicker(context, drive);
+        final target = await showDriveFolderPicker(context, drive, initial: ref.read(driveTargetProvider).folder);
         if (!mounted) return;
         if (target == null) return;
         messenger.hideCurrentSnackBar();
@@ -1373,7 +1441,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
       onSaveTags: (requestId, tagIds) async {
         final target = siblings.where((entry) => (entry.clip.requestId ?? entry.clip.id) == requestId || entry.clip.id == requestId).firstOrNull;
         if (target == null) throw StateError('No se encuentra el clip que se está editando.');
-        await ref.read(libraryDatabaseProvider).setClipTags(target.clip.id, tagIds);
+        await ref.read(libraryDatabaseProvider).setClipTags(target.clip.id, tagIds, author: ref.read(authorStampProvider));
         ref.read(clipTagsProvider.notifier).setMany(requestId, tagIds);
       },
     ));
@@ -1388,12 +1456,25 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
     final labels = ref.watch(libraryLabelsProvider).value ?? const <String, ViewerTag>{};
     final isGrid = ref.watch(libraryGridViewProvider);
     final sortOrder = ref.watch(libraryClipSortProvider);
+    final players = ref.watch(playerDirectoryProvider);
+    String? playerOf(ClipEntry e) {
+      final player = players[e.meta.playerId];
+      return player == null ? null : '${player.number} ${player.name.split(' ').first}';
+    }
+
+    ({String name, ClubRole? role})? authorOf(ClipEntry e) => clipAuthorOf(
+          clipAuthor: e.clip.authorName,
+          clipRole: e.clip.authorRole,
+          sessionAuthor: widget.session.author,
+        );
+
     final usedTags = {for (final e in clips) ...e.tagIds};
     final tags = [for (final id in usedTags) ?labels[id]];
     final query = _search.trim().toLowerCase();
     final shown = [
       for (final e in clips)
         if ((_tag == null || e.tagIds.contains(_tag)) &&
+            (_rating == null || e.meta.rating == _rating) &&
             (query.isEmpty ||
                 (e.clip.title ?? '').toLowerCase().contains(query) ||
                 (e.clip.notes ?? '').toLowerCase().contains(query) ||
@@ -1458,6 +1539,14 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                 icon: _exporting ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cloud_upload_outlined),
                 onPressed: _exporting || clips.isEmpty ? null : () => _uploadToDrive(clips, labels),
               ),
+              DataExportMenuButton(
+                name: _sessionName,
+                enabled: !_exporting && clips.isNotEmpty,
+                loadClips: (ref) async => [
+                  for (final c in await ref.read(libraryClipsProvider.future))
+                    if (c.session.id == widget.session.id) c,
+                ]..sort((a, b) => a.entry.clip.requestedAt.compareTo(b.entry.clip.requestedAt)),
+              ),
             ],
           ],
         ),
@@ -1491,6 +1580,32 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                   ),
                 ),
               ),
+              if (clips.isNotEmpty) SessionStatsPanel(entries: clips, labels: labels),
+              if (clips.any((e) => e.meta.rating != null))
+                SizedBox(
+                  height: 52,
+                  child: ListView(
+                    key: const ValueKey('library-rating-filter'),
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    children: [
+                      for (final rating in ClipRating.values)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(start: 8),
+                          child: ChoiceChip(
+                            key: ValueKey('library-rating-${rating.name}'),
+                            avatar: Icon(ratingIcon(rating), size: 16, color: ratingColor(context, rating)),
+                            label: Text('${rating.label} (${clips.where((e) => e.meta.rating == rating).length})'),
+                            selected: _rating == rating,
+                            onSelected: (_) => setState(() {
+                              _rating = _rating == rating ? null : rating;
+                              _selected.clear();
+                            }),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               if (tags.isNotEmpty)
                 SizedBox(
                   height: 52,
@@ -1545,7 +1660,13 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                                       key: ValueKey('library-clip-${c.id}'),
                                       filePath: c.filePath,
                                       title: c.title ?? clipName(l10n, tag, c.requestedAt),
-                                      subtitle: '${l10n.viewerClipDuration(seconds)} · ${DateFormat.yMMMd(l10n.localeName).format(c.requestedAt)}',
+                                      subtitle: [
+                                        l10n.viewerClipDuration(seconds),
+                                        DateFormat.yMMMd(l10n.localeName).format(c.requestedAt),
+                                        ?playerOf(e),
+                                      ].join(' · '),
+                                      rating: e.meta.rating,
+                                      author: authorOf(e),
                                       tags: clipTags,
                                       selected: selected,
                                       selecting: selecting,
@@ -1589,22 +1710,37 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
-                                    subtitle: Text(
-                                      [
-                                        l10n.viewerClipDuration(seconds),
-                                        DateFormat.yMMMd(l10n.localeName).add_Hm().format(c.requestedAt),
-                                        if (clipTags.isNotEmpty) clipTags.map((t) => t.label(l10n)).join(', '),
-                                      ].join(' · '),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
+                                    subtitle: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          [
+                                            l10n.viewerClipDuration(seconds),
+                                            DateFormat.yMMMd(l10n.localeName).add_Hm().format(c.requestedAt),
+                                            if (clipTags.isNotEmpty) clipTags.map((t) => t.label(l10n)).join(', '),
+                                            ?playerOf(e),
+                                            if (e.meta.rating != null) e.meta.rating!.label,
+                                          ].join(' · '),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        if (authorOf(e) case final a?)
+                                          Padding(
+                                            padding: const EdgeInsets.only(top: 4),
+                                            child: ClubAuthorChip(key: ValueKey('library-clip-author-${c.id}'), name: a.name, role: a.role),
+                                          ),
+                                      ],
                                     ),
                                     trailing: selecting
                                         ? null
-                                        : IconButton(
-                                            tooltip: 'Editar clip',
-                                            icon: const Icon(Icons.edit_outlined),
-                                            onPressed: () => _editClip(e, labels),
-                                          ),
+                                        : Row(mainAxisSize: MainAxisSize.min, children: [
+                                            IconButton(
+                                              tooltip: 'Editar clip',
+                                              icon: const Icon(Icons.edit_outlined),
+                                              onPressed: () => _editClip(e, labels),
+                                            ),
+                                          ]),
                                     onTap: selecting ? () => _toggle(c.id) : () => _open(e, labels, siblings: shown),
                                     onLongPress: () => _toggle(c.id),
                                   );
@@ -1631,11 +1767,15 @@ class _ClipGridTile extends StatelessWidget {
     required this.onLongPress,
     required this.onEdit,
     required this.tags,
+    this.rating,
+    this.author,
   });
 
+  final ({String name, ClubRole? role})? author;
   final String filePath;
   final String title;
   final String subtitle;
+  final ClipRating? rating;
   final List<ViewerTag> tags;
   final bool selected;
   final bool selecting;
@@ -1661,6 +1801,19 @@ class _ClipGridTile extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   _ClipArtwork(filePath: filePath, title: title, tags: tags),
+                  if (rating != null)
+                    Positioned(
+                      right: 6,
+                      bottom: 6,
+                      child: DecoratedBox(
+                        key: const ValueKey('library-clip-rating'),
+                        decoration: BoxDecoration(color: const Color(0xB3000000), borderRadius: BorderRadius.circular(12)),
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Icon(ratingIcon(rating!), size: 16, color: ratingColor(context, rating!)),
+                        ),
+                      ),
+                    ),
                   if (selecting)
                     Positioned(
                       right: 4,
@@ -1685,6 +1838,11 @@ class _ClipGridTile extends StatelessWidget {
                       Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall),
                       const SizedBox(height: 3),
                       Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
+                      if (author case final a?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: ClubAuthorChip(name: a.name, role: a.role),
+                        ),
                     ],
                   ),
                 ),

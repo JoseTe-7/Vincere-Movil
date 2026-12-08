@@ -86,7 +86,39 @@ import UIKit
               guard pair.count >= 2 else { return nil }
               return CGPoint(x: CGFloat(pair[0].doubleValue), y: CGFloat(pair[1].doubleValue))
             }
-            return points.isEmpty ? nil : ClipMedia.Stroke(color: color, points: points)
+            var stroke = ClipMedia.Stroke(color: color, points: points)
+            if let width = (item["width"] as? NSNumber)?.doubleValue, width > 0 { stroke.width = CGFloat(width) }
+            if let opacity = (item["opacity"] as? NSNumber)?.doubleValue { stroke.opacity = CGFloat(min(1, max(0, opacity))) }
+            if let raw = item["track"] as? [Any] {
+              let keys = raw.compactMap { entry -> ClipMedia.MotionTrack.Key? in
+                guard let k = entry as? [NSNumber], k.count >= 3 else { return nil }
+                return ClipMedia.MotionTrack.Key(t: k[0].int64Value, x: k[1].doubleValue, y: k[2].doubleValue)
+              }
+              let track = ClipMedia.MotionTrack(keys: keys)
+              if !track.isEmpty { stroke.track = track }
+            }
+            if let anchor = item["anchor"] as? [NSNumber], anchor.count >= 2 {
+              stroke.anchor = CGPoint(x: anchor[0].doubleValue, y: anchor[1].doubleValue)
+            }
+            stroke.startMs = (item["startMs"] as? NSNumber)?.int64Value ?? 0
+            stroke.role = item["role"] as? String
+            stroke.group = item["group"] as? String
+            return points.isEmpty ? nil : stroke
+          }
+          var analysis: ClipMedia.Analysis?
+          if let raw = args["analysis"] as? [String: Any] {
+            var parsed = ClipMedia.Analysis()
+            for case let m as [String: Any] in raw["speedSegments"] as? [Any] ?? [] {
+              guard let s = (m["startMs"] as? NSNumber)?.int64Value, let e = (m["endMs"] as? NSNumber)?.int64Value,
+                let r = (m["rate"] as? NSNumber)?.doubleValue, e > s, r > 0 else { continue }
+              parsed.speedSegments.append(ClipMedia.SpeedSegment(startMs: s, endMs: e, rate: r))
+            }
+            for case let m as [String: Any] in raw["freezePoints"] as? [Any] ?? [] {
+              guard let at = (m["atMs"] as? NSNumber)?.int64Value, let hold = (m["holdMs"] as? NSNumber)?.int64Value,
+                hold > 0 else { continue }
+              parsed.freezePoints.append(ClipMedia.FreezePoint(atMs: at, holdMs: hold))
+            }
+            analysis = parsed
           }
           ClipMedia.trimAnnotate(
             input: input,
@@ -97,6 +129,7 @@ import UIKit
             tags: tags,
             strokes: strokes,
             includeWatermark: args["includeWatermark"] as? Bool ?? true,
+            analysis: analysis,
             result: result)
         default:
           result(FlutterMethodNotImplemented)

@@ -13,6 +13,7 @@ final serverPlatform = ServerPlatform(
     capture: config.capture,
     secrets: config.secrets,
     cameraInfo: config.cameraInfo,
+    taggerHub: config.taggerHub,
     webRoot: await extractWebBundle(),
   ),
   localAddress: localNetworkAddress,

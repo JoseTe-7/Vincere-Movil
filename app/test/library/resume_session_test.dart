@@ -147,8 +147,8 @@ void main() {
     await pump(tester, overrides: [viewerClipsProvider.overrideWith(() => live)]);
 
     expect(tiles(tester), ['r-goal', 'c-attack']);
-    expect(find.text('Goal · 12:01'), findsOneWidget);
-    expect(find.text('Attack · 12:00'), findsOneWidget);
+    expect(find.text('Goal · 12:01'), findsWidgets);
+    expect(find.text('Attack · 12:00'), findsWidgets);
     // Tags under the same keys as this run's clips, and not written back.
     expect(container.read(clipTagsProvider), {'r-goal': ['football.tag.goal'], 'c-attack': ['football.cat.attack']});
     final rows = await query(tester, () => db.select(db.clips).get());
@@ -179,7 +179,7 @@ void main() {
     await settle(tester);
     final entries = await query(tester, () => db.watchSessionClips('s1').first);
     expect(entries.firstWhere((e) => e.clip.id == 'c-attack').tagIds, ['football.tag.shot']);
-    expect(find.text('Shot · 12:00'), findsOneWidget);
+    expect(find.text('Shot · 12:00'), findsWidgets);
 
     await close(tester);
   });
@@ -204,7 +204,7 @@ void main() {
       }
     }
 
-    await tester.drag(find.text('Goal · 12:01'), const Offset(-600, 0));
+    await tester.drag(find.text('Goal · 12:01').last, const Offset(-600, 0));
     await step();
     expect(tiles(tester), ['c-attack']);
     expect(find.text('Goal · 12:01 deleted'), findsOneWidget);
@@ -214,7 +214,7 @@ void main() {
     expect(tiles(tester), ['r-goal', 'c-attack']);
     expect(deletedFiles, isEmpty);
 
-    await tester.drag(find.text('Goal · 12:01'), const Offset(-600, 0));
+    await tester.drag(find.text('Goal · 12:01').last, const Offset(-600, 0));
     await step();
     await tester.pump(const Duration(seconds: 10));
     await step();

@@ -4,19 +4,75 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme.dart';
 import '../../l10n/app_localizations.dart';
+import '../library/data/clip_meta.dart';
+import '../library/library_providers.dart';
+import '../teams/team_catalog.dart';
 import '../viewer/tags/tags.dart';
+import '../viewer/ui/live_console.dart';
 import 'quick_tag.dart';
+import 'quick_tag_selection.dart';
 
 /// Saves a clip of [seconds] and returns the id of its request, or null when nothing was saved.
 typedef QuickTagSave = FutureOr<String?> Function(int seconds);
 
-/// Configurable pad of one-touch buttons ("Gol 10s", "Pérdida 15s"…) for the live screens.
-/// Each button saves a clip of its own length and tags it; the same actions run from the
-/// keyboard (digits, letters, Space for the normal Save), so a laptop or tablet with a keyboard
-/// works like a tagging console.
+/// How many pads the console shows at once in each view: two side by side in the standard view, and
+/// three or four when the picture is shrunk or hidden and the buttons get the screen.
+int maxPadsFor(LiveViewMode mode) => switch (mode) {
+      LiveViewMode.standard => 2,
+      LiveViewMode.compact => 3,
+      LiveViewMode.tagOnly => 4,
+    };
+
+/// The team whose players the console lists: the one picked on the console, else the team of the
+/// active session, else the first team.
+final quickTagRosterProvider = Provider.autoDispose<TeamRoster?>((ref) {
+  final rosters = ref.watch(teamRostersProvider).value ?? const <TeamRoster>[];
+  if (rosters.isEmpty) return null;
+  final picked = ref.watch(quickTagSelectionProvider.select((s) => s.teamId));
+  final sessionId = ref.watch(activeSessionProvider.select((s) => s?.id));
+  final assignments = ref.watch(sessionTeamAssignmentsProvider).value ?? const <String, String>{};
+  final wanted = picked ?? (sessionId == null ? null : assignments[sessionId]);
+  return rosters.where((r) => r.id == wanted).firstOrNull ?? rosters.first;
+});
+
+/// Colour of a rating, kept readable on the current theme's surface.
+Color ratingColor(BuildContext context, ClipRating rating) {
+  final base = switch (rating) {
+    ClipRating.positive => const Color(0xFF43A047),
+    ClipRating.negative => const Color(0xFFE53935),
+    ClipRating.favorite => const Color(0xFFFFB300),
+  };
+  return AppTheme.readableOn(Theme.of(context).colorScheme.surface, base);
+}
+
+IconData ratingIcon(ClipRating rating) => switch (rating) {
+      ClipRating.positive => Icons.thumb_up_alt_rounded,
+      ClipRating.negative => Icons.thumb_down_alt_rounded,
+      ClipRating.favorite => Icons.star_rounded,
+    };
+
+/// Configurable console of one-touch buttons for the live screens, in the style of LongoMatch:
+///
+///  * several button pads at once (two in the standard view, up to four in the others), each a
+///    template the coach switched on;
+///  * a row with the team's players: touch a player, then an action button, and the clip is saved
+///    with the action's tag *and* that player;
+///  * an optional Positive / Negative / Favourite rating for the next clip.
+///
+/// Each button saves a clip of its own length and tags it. The same actions run from the keyboard
+/// (digits and letters, Space for the normal Save); with several pads showing, a key belongs to the
+/// first pad that binds it.
 class QuickTagPad extends ConsumerStatefulWidget {
-  const QuickTagPad({super.key, required this.enabled, required this.onSave, this.onDefaultSave, this.grid = false});
+  const QuickTagPad({
+    super.key,
+    required this.enabled,
+    required this.onSave,
+    this.onDefaultSave,
+    this.grid = false,
+    this.maxPads,
+  });
 
   final bool enabled;
   final QuickTagSave onSave;
@@ -24,7 +80,11 @@ class QuickTagPad extends ConsumerStatefulWidget {
   /// The normal Save button's action, bound to the configured default key (Space).
   final VoidCallback? onDefaultSave;
 
+  /// Fill the room given (one-screen console) instead of wrapping the buttons at their own size.
   final bool grid;
+
+  /// Pads shown at most; null follows the console's view mode ([maxPadsFor]).
+  final int? maxPads;
 
   @override
   ConsumerState<QuickTagPad> createState() => _QuickTagPadState();
@@ -41,6 +101,22 @@ class _QuickTagPadState extends ConsumerState<QuickTagPad> {
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onKey);
     super.dispose();
+  }
+
+  int get _limit => widget.maxPads ?? maxPadsFor(ref.read(liveViewModeProvider));
+
+  List<QuickTagPadData> _shown(QuickTagState config) => config.pads.take(_limit).toList();
+
+  /// Shortcut → button, first pad first: a key pressed with two pads showing triggers one button.
+  static Map<String, QuickTagButton> _claims(List<QuickTagPadData> pads) {
+    final claims = <String, QuickTagButton>{};
+    for (final pad in pads) {
+      for (final b in pad.buttons) {
+        final key = b.shortcut;
+        if (key != null) claims.putIfAbsent(key, () => b);
+      }
+    }
+    return claims;
   }
 
   bool _onKey(KeyEvent event) {
@@ -62,19 +138,32 @@ class _QuickTagPadState extends ConsumerState<QuickTagPad> {
       widget.onDefaultSave!();
       return true;
     }
-    final button = buttonForShortcut(config.buttons, shortcut);
+    final button = _claims(_shown(config))[shortcut];
     if (button == null) return false;
     _trigger(button);
     return true;
+  }
+
+  /// The library tag a button gives: its own tag id, or (for a pad made before the labels existed
+  /// in this library) the tag with the same name.
+  String? _tagFor(QuickTagButton button) {
+    final tags = ref.read(tagsProvider);
+    if (button.tagId != null && tags.any((t) => t.id == button.tagId)) return button.tagId;
+    final l10n = AppLocalizations.of(context);
+    final wanted = button.label.trim().toLowerCase();
+    return tags.where((t) => t.label(l10n).trim().toLowerCase() == wanted).firstOrNull?.id;
   }
 
   Future<void> _trigger(QuickTagButton button) async {
     if (!widget.enabled) return;
     final requestId = await widget.onSave(button.seconds);
     if (requestId == null || !mounted) return;
-    final tags = ref.read(tagsProvider);
-    if (button.tagId != null && tags.any((t) => t.id == button.tagId)) {
-      ref.read(clipTagsProvider.notifier).setMany(requestId, [button.tagId!]);
+    // The player and the rating lined up on the console go to this clip (and, unless the player is
+    // pinned, are cleared for the next one).
+    applyQuickTagSelection(ref, requestId);
+    final tagId = _tagFor(button);
+    if (tagId != null) {
+      ref.read(clipTagsProvider.notifier).setMany(requestId, [tagId]);
       // The button already tagged the clip: the post-save bar is not needed.
       ref.read(postSaveTagBarProvider.notifier).dismiss();
     }
@@ -83,15 +172,33 @@ class _QuickTagPadState extends ConsumerState<QuickTagPad> {
   @override
   Widget build(BuildContext context) {
     final config = ref.watch(quickTagProvider);
+    final mode = ref.watch(liveViewModeProvider);
+    final limit = widget.maxPads ?? maxPadsFor(mode);
+    final shown = config.pads.take(limit).toList();
+    final claims = _claims(shown);
     final theme = Theme.of(context);
+    final hidden = config.pads.length - shown.length;
     return Padding(
       key: const Key('quicktag-pad'),
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(Icons.bolt, size: 18, color: theme.colorScheme.primary),
-          const SizedBox(width: 6),
-          Expanded(child: Text('Etiquetado rápido', style: theme.textTheme.labelLarge)),
+          Expanded(
+            child: Text(
+              hidden > 0 ? 'Etiquetado rápido · +$hidden oculta${hidden == 1 ? '' : 's'}' : 'Etiquetado rápido',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelLarge,
+            ),
+          ),
+          if (config.ratingEnabled) const _RatingSelector(),
+          IconButton(
+            key: const Key('quicktag-pads'),
+            tooltip: 'Botoneras visibles',
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.dashboard_customize_outlined),
+            onPressed: () => showQuickTagPadPicker(context, limit: limit),
+          ),
           IconButton(
             key: const Key('quicktag-edit'),
             tooltip: 'Configurar botonera',
@@ -100,39 +207,285 @@ class _QuickTagPadState extends ConsumerState<QuickTagPad> {
             onPressed: () => showQuickTagEditor(context),
           ),
         ]),
-        if (config.buttons.isEmpty)
+        if (config.playersEnabled) const _PlayerStrip(),
+        if (shown.every((p) => p.buttons.isEmpty))
           Text('Sin botones. Pulsa el icono de ajustes para añadir.', style: theme.textTheme.bodySmall)
         else if (widget.grid)
-          Expanded(child: _PadGrid(buttons: config.buttons, showKey: config.keyboardEnabled, enabled: widget.enabled, onTrigger: _trigger))
+          Expanded(
+            child: _PadBlocks(
+              pads: shown,
+              claims: claims,
+              showKeys: config.keyboardEnabled,
+              enabled: widget.enabled,
+              onTrigger: _trigger,
+            ),
+          )
         else
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final b in config.buttons)
-              _PadButton(
-                key: Key('quicktag-${b.id}'),
-                button: b,
-                showKey: config.keyboardEnabled,
-                onPressed: widget.enabled ? () => _trigger(b) : null,
-              ),
+          Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final pad in shown) ...[
+              if (shown.length > 1) _PadTitle(pad.name),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final b in pad.buttons)
+                  _PadButton(
+                    key: Key('quicktag-${b.id}'),
+                    button: b,
+                    shortcut: claims[b.shortcut] == b ? b.shortcut : null,
+                    showKey: config.keyboardEnabled,
+                    onPressed: widget.enabled ? () => _trigger(b) : null,
+                  ),
+              ]),
+              const SizedBox(height: 6),
+            ],
           ]),
       ]),
     );
   }
 }
 
-/// Even grid that picks its column count from the width and its row height from the room left, so
-/// every button stays on screen. It only scrolls when even the smallest buttons do not fit.
-class _PadGrid extends StatelessWidget {
-  const _PadGrid({required this.buttons, required this.showKey, required this.enabled, required this.onTrigger});
+class _PadTitle extends StatelessWidget {
+  const _PadTitle(this.name);
 
-  final List<QuickTagButton> buttons;
-  final bool showKey;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Text(
+        name.toUpperCase(),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w800,
+          letterSpacing: .8,
+        ),
+      ),
+    );
+  }
+}
+
+/// The three-state rating of the next clip, as icon toggles that fit in the console header.
+class _RatingSelector extends ConsumerWidget {
+  const _RatingSelector();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selected = ref.watch(quickTagSelectionProvider.select((s) => s.rating));
+    final scheme = Theme.of(context).colorScheme;
+    return Row(key: const Key('quicktag-rating'), mainAxisSize: MainAxisSize.min, children: [
+      for (final rating in ClipRating.values)
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Semantics(
+            button: true,
+            selected: selected == rating,
+            label: 'Valoración: ${rating.label}',
+            child: Tooltip(
+              message: rating.label,
+              child: Material(
+                key: Key('quicktag-rating-${rating.name}'),
+                color: selected == rating
+                    ? ratingColor(context, rating).withValues(alpha: .22)
+                    : scheme.surfaceContainerHighest,
+                shape: CircleBorder(
+                  side: BorderSide(
+                    color: selected == rating ? ratingColor(context, rating) : scheme.outlineVariant,
+                    width: selected == rating ? 2 : 1,
+                  ),
+                ),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => ref.read(quickTagSelectionProvider.notifier).toggleRating(rating),
+                  child: SizedBox(
+                    width: 36,
+                    height: 36,
+                    child: Icon(ratingIcon(rating), size: 19, color: ratingColor(context, rating)),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+    ]);
+  }
+}
+
+/// Row of the team's players (dorsal + name) to line up a player before touching an action.
+/// A tap selects for one clip; a long press (or the lock) keeps the player for the next ones.
+class _PlayerStrip extends ConsumerWidget {
+  const _PlayerStrip();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final roster = ref.watch(quickTagRosterProvider);
+    if (roster == null || roster.players.isEmpty) return const SizedBox.shrink();
+    final rosters = ref.watch(teamRostersProvider).value ?? const <TeamRoster>[];
+    final selection = ref.watch(quickTagSelectionProvider);
+    final notifier = ref.read(quickTagSelectionProvider.notifier);
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      key: const Key('quicktag-players'),
+      height: 46,
+      child: Row(children: [
+        if (rosters.length > 1)
+          PopupMenuButton<String>(
+            key: const Key('quicktag-team'),
+            tooltip: 'Equipo: ${roster.name}',
+            icon: const Icon(Icons.groups_2_outlined, size: 20),
+            padding: EdgeInsets.zero,
+            onSelected: notifier.setTeam,
+            itemBuilder: (_) => [
+              for (final team in rosters)
+                CheckedPopupMenuItem<String>(value: team.id, checked: team.id == roster.id, child: Text(team.name)),
+            ],
+          ),
+        Expanded(
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            itemCount: roster.players.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 6),
+            itemBuilder: (context, i) {
+              final player = roster.players[i];
+              final chosen = selection.playerId == player.id;
+              return Semantics(
+                button: true,
+                selected: chosen,
+                label: 'Jugador ${player.number} ${player.name}',
+                child: Tooltip(
+                  message: [player.name, if (player.position != null) player.position!].join(' · '),
+                  child: Material(
+                    key: Key('quicktag-player-${player.id}'),
+                    color: chosen ? scheme.primary : scheme.surfaceContainerHighest,
+                    shape: StadiumBorder(side: BorderSide(color: chosen ? scheme.primary : scheme.outlineVariant)),
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: () => notifier.togglePlayer(player.id),
+                      onLongPress: () {
+                        HapticFeedback.selectionClick();
+                        notifier.pinPlayer(player.id);
+                      },
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 52, minHeight: 38),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Text(
+                              '${player.number}',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 16,
+                                color: chosen ? scheme.onPrimary : scheme.onSurface,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              player.name.split(' ').first,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: chosen ? scheme.onPrimary : scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        IconButton(
+          key: const Key('quicktag-player-pin'),
+          tooltip: selection.pinned ? 'Jugador fijado: se mantiene entre clips' : 'Fijar jugador entre clips',
+          visualDensity: VisualDensity.compact,
+          isSelected: selection.pinned,
+          icon: const Icon(Icons.lock_open_rounded, size: 20),
+          selectedIcon: Icon(Icons.lock_rounded, size: 20, color: scheme.primary),
+          onPressed: selection.playerId == null ? null : () => notifier.setPinned(!selection.pinned),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Lays the active pads out so all of them are on screen without scrolling: one pad takes the
+/// whole area, two sit in columns, three or four make a two-by-two block layout.
+class _PadBlocks extends StatelessWidget {
+  const _PadBlocks({
+    required this.pads,
+    required this.claims,
+    required this.showKeys,
+    required this.enabled,
+    required this.onTrigger,
+  });
+
+  final List<QuickTagPadData> pads;
+  final Map<String, QuickTagButton> claims;
+  final bool showKeys;
   final bool enabled;
   final void Function(QuickTagButton) onTrigger;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
         const gap = 8.0;
-        final columns = (c.maxWidth / 120).floor().clamp(2, 5);
+        final columns = pads.length == 1 ? 1 : (c.maxWidth >= 340 ? 2 : 1);
+        final rows = <List<QuickTagPadData>>[
+          for (var i = 0; i < pads.length; i += columns) pads.sublist(i, (i + columns).clamp(0, pads.length)),
+        ];
+        Widget block(QuickTagPadData pad) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (pads.length > 1) _PadTitle(pad.name),
+              Expanded(
+                child: _PadGrid(
+                  buttons: pad.buttons,
+                  claims: claims,
+                  showKey: showKeys,
+                  enabled: enabled,
+                  onTrigger: onTrigger,
+                ),
+              ),
+            ]);
+        return Column(children: [
+          for (final (i, row) in rows.indexed) ...[
+            if (i > 0) const SizedBox(height: gap),
+            Expanded(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (final (j, pad) in row.indexed) ...[
+                  if (j > 0) const SizedBox(width: gap),
+                  Expanded(key: Key('quicktag-block-${pad.id}'), child: block(pad)),
+                ],
+              ]),
+            ),
+          ],
+        ]);
+      });
+}
+
+/// Even grid that picks its column count from the width and its row height from the room left, so
+/// every button stays on screen. It only scrolls when even the smallest buttons do not fit.
+class _PadGrid extends StatelessWidget {
+  const _PadGrid({
+    required this.buttons,
+    required this.claims,
+    required this.showKey,
+    required this.enabled,
+    required this.onTrigger,
+  });
+
+  final List<QuickTagButton> buttons;
+  final Map<String, QuickTagButton> claims;
+  final bool showKey;
+  final bool enabled;
+  final void Function(QuickTagButton) onTrigger;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        if (buttons.isEmpty) return const SizedBox.shrink();
+        const gap = 8.0;
+        final columns = (c.maxWidth / 112).floor().clamp(1, 5);
         final rows = (buttons.length / columns).ceil();
         final fitted = (c.maxHeight - gap * (rows - 1)) / rows;
         final rowHeight = fitted.clamp(40.0, 96.0).toDouble();
@@ -149,6 +502,7 @@ class _PadGrid extends StatelessWidget {
           itemBuilder: (context, i) => _PadButton(
             key: Key('quicktag-${buttons[i].id}'),
             button: buttons[i],
+            shortcut: claims[buttons[i].shortcut] == buttons[i] ? buttons[i].shortcut : null,
             showKey: showKey,
             fill: true,
             onPressed: enabled ? () => onTrigger(buttons[i]) : null,
@@ -158,9 +512,19 @@ class _PadGrid extends StatelessWidget {
 }
 
 class _PadButton extends StatelessWidget {
-  const _PadButton({super.key, required this.button, required this.showKey, required this.onPressed, this.fill = false});
+  const _PadButton({
+    super.key,
+    required this.button,
+    required this.shortcut,
+    required this.showKey,
+    required this.onPressed,
+    this.fill = false,
+  });
 
   final QuickTagButton button;
+
+  /// The key this button answers to (null when another pad's button owns it, or it has none).
+  final String? shortcut;
   final bool showKey;
   final VoidCallback? onPressed;
 
@@ -171,7 +535,6 @@ class _PadButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = Color(button.color);
     final fg = ThemeData.estimateBrightnessForColor(color) == Brightness.dark ? Colors.white : Colors.black87;
-    final shortcut = button.shortcut;
     return FilledButton(
       style: FilledButton.styleFrom(
         backgroundColor: color,
@@ -182,26 +545,87 @@ class _PadButton extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       onPressed: onPressed,
-      child: _label(fg, shortcut),
+      child: _label(fg),
     );
   }
 
-  Widget _label(Color fg, String? shortcut) {
+  Widget _label(Color fg) {
+    final key = shortcut;
     final row = Row(mainAxisSize: MainAxisSize.min, children: [
-        Text('${button.label} ${button.seconds}s', style: const TextStyle(fontWeight: FontWeight.w800)),
-        if (showKey && shortcut != null) ...[
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-            decoration: BoxDecoration(
-              border: Border.all(color: fg.withValues(alpha: .7)),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(shortcut == spaceShortcut ? '␣' : shortcut.toUpperCase(), style: const TextStyle(fontSize: 11)),
+      Text('${button.label} ${button.seconds}s', style: const TextStyle(fontWeight: FontWeight.w800)),
+      if (showKey && key != null) ...[
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+          decoration: BoxDecoration(
+            border: Border.all(color: fg.withValues(alpha: .7)),
+            borderRadius: BorderRadius.circular(6),
           ),
-        ],
-      ]);
+          child: Text(key == spaceShortcut ? '␣' : key.toUpperCase(), style: const TextStyle(fontSize: 11)),
+        ),
+      ],
+    ]);
     return fill ? FittedBox(fit: BoxFit.scaleDown, child: row) : row;
+  }
+}
+
+/// Sheet to switch pads on and off. [limit] is how many the current view can show; the rest stay
+/// switched on but wait for a roomier view.
+Future<void> showQuickTagPadPicker(BuildContext context, {required int limit}) => showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (_) => _PadPicker(limit: limit),
+    );
+
+class _PadPicker extends ConsumerWidget {
+  const _PadPicker({required this.limit});
+
+  final int limit;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final config = ref.watch(quickTagProvider);
+    final notifier = ref.read(quickTagProvider.notifier);
+    final theme = Theme.of(context);
+    final active = config.activePads;
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+      children: [
+        Text('Botoneras visibles', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        Text(
+          'Esta vista muestra hasta $limit a la vez (2 en Estándar, 3 en Compacta, 4 en Solo etiquetado). '
+          'Las demás se conservan activadas para vistas más grandes.',
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        for (final pad in config.allPads)
+          CheckboxListTile(
+            key: Key('quicktag-pad-toggle-${pad.id}'),
+            contentPadding: EdgeInsets.zero,
+            value: active.contains(pad.id),
+            title: Text(pad.name),
+            subtitle: Text(
+              [
+                if (pad.category != null) pad.category!.label,
+                '${pad.buttons.length} botones',
+                if (active.contains(pad.id) && active.indexOf(pad.id) >= limit) 'oculta en esta vista',
+              ].join(' · '),
+            ),
+            onChanged: (_) {
+              if (!notifier.togglePad(pad.id)) {
+                final message = active.contains(pad.id)
+                    ? 'Debe quedar al menos una botonera activa.'
+                    : 'Máximo $maxActivePads botoneras activas.';
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+              }
+            },
+          ),
+      ],
+    );
   }
 }
 
@@ -232,7 +656,7 @@ class _QuickTagEditor extends ConsumerWidget {
         controller: controller,
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
-          Text('Botonera de etiquetado rápido',
+          Text('Botoneras de etiquetado rápido',
               style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           Text('Cada botón guarda un clip con su duración y le pone su etiqueta.',
@@ -252,6 +676,22 @@ class _QuickTagEditor extends ConsumerWidget {
             ),
           ),
           const Divider(height: 28),
+          SwitchListTile(
+            key: const Key('quicktag-rating-enabled'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Valoración rápida'),
+            subtitle: const Text('Positivo, Negativo o Favorito para la siguiente jugada'),
+            value: config.ratingEnabled,
+            onChanged: notifier.setRatingEnabled,
+          ),
+          SwitchListTile(
+            key: const Key('quicktag-players-enabled'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Fila de jugadores'),
+            subtitle: const Text('Elige dorsal y luego la acción: el clip queda con jugador y etiqueta'),
+            value: config.playersEnabled,
+            onChanged: notifier.setPlayersEnabled,
+          ),
           SwitchListTile(
             key: const Key('quicktag-keyboard'),
             contentPadding: EdgeInsets.zero,
@@ -411,6 +851,12 @@ class _TemplatesSection extends ConsumerWidget {
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('Plantillas por categoría', style: theme.textTheme.titleSmall),
+      const SizedBox(height: 4),
+      Text(
+        'Toca una plantilla para cargarla en «Mi botonera» y editarla; guárdala con el mismo nombre '
+        'para actualizarla. Para ver varias a la vez usa el icono de botoneras visibles de la consola.',
+        style: theme.textTheme.bodySmall,
+      ),
       const SizedBox(height: 8),
       for (final category in QuickTagCategory.values) ...[
         Text(category.label, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),

@@ -5,6 +5,7 @@ import 'package:vincere_handball/app/navigation_leading.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../remote/remote_link.dart';
 import '../../remote/remote_providers.dart';
+import '../../multitag/tagger_secret.dart';
 import '../data/viewer_api.dart';
 import 'qr_scanner.dart';
 
@@ -36,6 +37,7 @@ class _QrScanPageState extends ConsumerState<QrScanPage> {
     _done = true;
     // The remote part (relay room + server) travels beside the plain link.
     ref.read(scannedRemoteInfoProvider.notifier).set(parseRemoteInfo(text));
+    ref.read(scannedTaggerSecretProvider.notifier).set(parseTaggerSecret(text));
     Navigator.of(context).pop(link);
   }
 

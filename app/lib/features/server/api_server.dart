@@ -24,11 +24,14 @@ abstract interface class ApiServer {
 }
 
 class ApiServerConfig {
-  const ApiServerConfig({required this.capture, required this.secrets, required this.cameraInfo});
+  const ApiServerConfig({required this.capture, required this.secrets, required this.cameraInfo, this.taggerHub});
 
   final CaptureLayer capture;
   final PairingSecrets secrets;
   final CameraInfo Function() cameraInfo;
+
+  /// Multi-tagger hub; null when the mode is not available (tests, web).
+  final TaggerHub? taggerHub;
 }
 
 /// Platform pieces of the server, injectable for tests. Web gets a stub that never runs (the

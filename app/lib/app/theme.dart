@@ -216,7 +216,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(19),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: s.cardBorder),
         ),
       ),
@@ -231,6 +231,7 @@ abstract final class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        titleTextStyle: TextStyle(fontFamily: 'Roboto', fontSize: 20, fontWeight: FontWeight.w600, color: s.onSurface),
         // Transparent bars sit on the gradient: status-bar icons must contrast with *it*.
         systemOverlayStyle: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       ),
@@ -242,15 +243,22 @@ abstract final class AppTheme {
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: s.containerHigh,
         surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        dragHandleColor: s.outline.withValues(alpha: .6),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       ),
-      popupMenuTheme: PopupMenuThemeData(color: s.containerHigh, surfaceTintColor: Colors.transparent),
+      popupMenuTheme: PopupMenuThemeData(
+        color: s.containerHigh,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
       listTileTheme: ListTileThemeData(iconColor: s.onSurfaceVariant, textColor: s.onSurface),
       chipTheme: ChipThemeData(side: BorderSide(color: s.outlineVariant)),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: primarySize,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.1),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600, letterSpacing: 0.1),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(

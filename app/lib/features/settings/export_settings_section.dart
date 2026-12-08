@@ -3,12 +3,17 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/gallery_permissions.dart';
+import '../../app/ui_kit.dart';
 import '../../l10n/app_localizations.dart';
+import '../library/data/library_database.dart';
+import '../library/labels.dart';
+import '../library/library_providers.dart';
 import '../viewer/clips/clip_intro_config.dart';
 import '../viewer/clips/clip_template_carousel.dart';
 import '../viewer/clips/export_preferences.dart';
@@ -18,16 +23,16 @@ import 'settings_panel.dart';
 /// Every export default (overlays, intros, notes slide, drawings, branding) edited in place inside
 /// Settings. There is no "Save" step: each change is written as soon as it is made, like the rest
 /// of the Settings screen.
-class ExportSettingsSection extends StatefulWidget {
+class ExportSettingsSection extends ConsumerStatefulWidget {
   const ExportSettingsSection({super.key, required this.availableTags});
 
   final List<ViewerTag> availableTags;
 
   @override
-  State<ExportSettingsSection> createState() => _ExportSettingsSectionState();
+  ConsumerState<ExportSettingsSection> createState() => _ExportSettingsSectionState();
 }
 
-class _ExportSettingsSectionState extends State<ExportSettingsSection> {
+class _ExportSettingsSectionState extends ConsumerState<ExportSettingsSection> {
   ClipExportPreferences? _prefs;
 
   @override
@@ -97,6 +102,80 @@ class _ExportSettingsSectionState extends State<ExportSettingsSection> {
     if (!RegExp(r'^[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$').hasMatch(raw)) return;
     final parsed = int.parse(raw.length == 6 ? 'FF$raw' : raw, radix: 16);
     _update(() => assign(parsed));
+  }
+
+  /// One card per tag folder (template); opening it shows only that folder's tags.
+  Widget _templateIntroPicker(BuildContext context, ClipExportPreferences prefs, List<ViewerTag> tags, AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    if (!ref.watch(libraryEnabledProvider)) return _tagIntroRows(prefs, tags, l10n, theme);
+    final templates = ref.watch(libraryTemplatesProvider).value ?? const <TemplateRow>[];
+    if (templates.isEmpty) return Text('Aún no hay carpetas de etiquetas.', style: theme.textTheme.bodySmall);
+    final db = ref.read(libraryDatabaseProvider);
+    return GroupedSection(
+      header: 'Elige una carpeta de etiquetas',
+      children: [
+        for (final t in templates)
+          GroupedTile(
+            key: ValueKey('settings-intro-template-${t.id}'),
+            icon: Icons.folder_outlined,
+            title: templateLabel(l10n, t),
+            chevron: true,
+            onTap: () async {
+              final content = await db.templateContent(t.id);
+              if (content == null || !mounted) return;
+              final ids = {for (final tag in content.tags.where((x) => !x.archived)) tag.id};
+              final own = tags.where((tag) => ids.contains(tag.id)).toList();
+              // ignore: use_build_context_synchronously
+              await showAppSheet<void>(context, builder: (ctx) => StatefulBuilder(
+                    builder: (ctx, setSheet) => Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Text(templateLabel(l10n, t), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 4),
+                        Text('Intros de las etiquetas de esta carpeta.', style: theme.textTheme.bodySmall),
+                        const SizedBox(height: 12),
+                        _tagIntroRows(prefs, own, l10n, theme, onChanged: () => setSheet(() {})),
+                      ]),
+                    ),
+                  ));
+              if (mounted) setState(() {});
+            },
+          ),
+      ],
+    );
+  }
+
+  Widget _tagIntroRows(ClipExportPreferences prefs, List<ViewerTag> tags, AppLocalizations l10n, ThemeData theme, {VoidCallback? onChanged}) {
+    if (tags.isEmpty) return Text('Esta carpeta no tiene etiquetas.', style: theme.textTheme.bodySmall);
+    return Column(children: [
+      for (final tag in tags)
+        ListTile(
+          minTileHeight: 56,
+          contentPadding: const EdgeInsetsDirectional.only(start: 4),
+          leading: Icon(Icons.sell_outlined, color: tag.colour),
+          title: Text(tag.label(l10n)),
+          subtitle: Text(prefs.tagIntroPaths[tag.id] == null ? 'Sin intro asignada' : p.basename(prefs.tagIntroPaths[tag.id]!)),
+          trailing: Wrap(children: [
+            IconButton(
+              tooltip: 'Elegir vídeo de intro',
+              onPressed: () async {
+                await _pickIntro(tagId: tag.id);
+                onChanged?.call();
+              },
+              icon: const Icon(Icons.video_library_outlined),
+            ),
+            if (prefs.tagIntroPaths.containsKey(tag.id))
+              IconButton(
+                tooltip: 'Quitar intro',
+                onPressed: () {
+                  _update(() => prefs.tagIntroPaths.remove(tag.id));
+                  onChanged?.call();
+                },
+                icon: const Icon(Icons.close),
+              ),
+          ]),
+        ),
+    ]);
   }
 
   @override
@@ -195,33 +274,7 @@ class _ExportSettingsSectionState extends State<ExportSettingsSection> {
             value: prefs.useTagIntros,
             onChanged: (value) => _update(() => prefs.useTagIntros = value),
           ),
-          if (prefs.useTagIntros)
-            if (tags.isEmpty)
-              Text('Aún no hay etiquetas en la biblioteca.', style: theme.textTheme.bodySmall)
-            else
-              for (final tag in tags)
-                ListTile(
-                  contentPadding: const EdgeInsetsDirectional.only(start: 4),
-                  dense: true,
-                  leading: Icon(Icons.sell_outlined, color: tag.colour),
-                  title: Text(tag.label(l10n)),
-                  subtitle: Text(
-                    prefs.tagIntroPaths[tag.id] == null ? 'Sin intro asignada' : p.basename(prefs.tagIntroPaths[tag.id]!),
-                  ),
-                  trailing: Wrap(children: [
-                    IconButton(
-                      tooltip: 'Elegir vídeo de intro',
-                      onPressed: () => _pickIntro(tagId: tag.id),
-                      icon: const Icon(Icons.video_library_outlined),
-                    ),
-                    if (prefs.tagIntroPaths.containsKey(tag.id))
-                      IconButton(
-                        tooltip: 'Quitar intro',
-                        onPressed: () => _update(() => prefs.tagIntroPaths.remove(tag.id)),
-                        icon: const Icon(Icons.close),
-                      ),
-                  ]),
-                ),
+          if (prefs.useTagIntros) _templateIntroPicker(context, prefs, tags, l10n),
         ]),
       ),
       SettingsPanel(

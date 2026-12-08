@@ -172,6 +172,23 @@ final builtInQuickTagTemplates = <QuickTagTemplate>[
   ]),
 ];
 
+/// Id of the pad the coach edits by hand ([QuickTagState.buttons]); the others are templates.
+const mainPadId = 'main';
+
+/// Most pads the console can show at once, in the widest view.
+const maxActivePads = 4;
+
+/// One pad ready to draw: its name and buttons.
+@immutable
+class QuickTagPadData {
+  const QuickTagPadData({required this.id, required this.name, required this.buttons, this.category});
+
+  final String id;
+  final String name;
+  final List<QuickTagButton> buttons;
+  final QuickTagCategory? category;
+}
+
 @immutable
 class QuickTagState {
   const QuickTagState({
@@ -179,9 +196,22 @@ class QuickTagState {
     this.templates = const [],
     this.defaultKey = spaceShortcut,
     this.keyboardEnabled = true,
+    this.activePads = const [mainPadId],
+    this.ratingEnabled = true,
+    this.playersEnabled = true,
   });
 
   final List<QuickTagButton> buttons;
+
+  /// Pads switched on, in order: [mainPadId] or the id of a template (built-in or saved). The
+  /// console shows the first few of them, as many as the view mode has room for.
+  final List<String> activePads;
+
+  /// Offers the Positive / Negative / Favourite selector on the console.
+  final bool ratingEnabled;
+
+  /// Offers the row of the team's players on the console.
+  final bool playersEnabled;
 
   /// Templates the coach saved (the built-in ones are not stored).
   final List<QuickTagTemplate> templates;
@@ -196,14 +226,49 @@ class QuickTagState {
     String? defaultKey,
     bool clearDefaultKey = false,
     bool? keyboardEnabled,
+    List<String>? activePads,
+    bool? ratingEnabled,
+    bool? playersEnabled,
   }) =>
       QuickTagState(
         buttons: buttons ?? this.buttons,
         templates: templates ?? this.templates,
         defaultKey: clearDefaultKey ? null : (defaultKey ?? this.defaultKey),
         keyboardEnabled: keyboardEnabled ?? this.keyboardEnabled,
+        activePads: activePads ?? this.activePads,
+        ratingEnabled: ratingEnabled ?? this.ratingEnabled,
+        playersEnabled: playersEnabled ?? this.playersEnabled,
       );
+
+  /// Every pad that can be switched on: the hand-made one, the built-in templates and the saved ones.
+  List<QuickTagPadData> get allPads => [
+        QuickTagPadData(id: mainPadId, name: 'Mi botonera', buttons: buttons),
+        for (final t in [...builtInQuickTagTemplates, ...templates])
+          QuickTagPadData(id: t.id, name: t.name, buttons: t.buttons, category: t.category),
+      ];
+
+  /// The pads switched on, in order, skipping ids that no longer exist. Never empty while there
+  /// is a pad at all, so the console is not left blank when a template was deleted.
+  List<QuickTagPadData> get pads {
+    final all = {for (final p in allPads) p.id: p};
+    final chosen = <QuickTagPadData>[
+      for (final id in activePads.toSet())
+        if (all[id] case final pad?) pad,
+    ];
+    return chosen.isEmpty ? [all[mainPadId]!] : chosen;
+  }
 }
+
+/// The JSON kept in shared_preferences for [state] (also used to seed first-run data).
+String encodeQuickTagState(QuickTagState state) => jsonEncode({
+      'buttons': [for (final b in state.buttons) b.toJson()],
+      'templates': [for (final t in state.templates) t.toJson()],
+      'defaultKey': state.defaultKey,
+      'keyboard': state.keyboardEnabled,
+      'activePads': state.activePads,
+      'rating': state.ratingEnabled,
+      'players': state.playersEnabled,
+    });
 
 /// The configurable quick-tag pad, persisted in shared_preferences (device-local, like the tag set
 /// on web). Never touches the library database.
@@ -224,6 +289,12 @@ class QuickTagNotifier extends Notifier<QuickTagState> {
         ],
         defaultKey: j.containsKey('defaultKey') ? j['defaultKey'] as String? : spaceShortcut,
         keyboardEnabled: j['keyboard'] as bool? ?? true,
+        activePads: [
+          for (final id in (j['activePads'] as List<dynamic>? ?? const [mainPadId]))
+            if (id is String) id,
+        ],
+        ratingEnabled: j['rating'] as bool? ?? true,
+        playersEnabled: j['players'] as bool? ?? true,
       );
     } catch (_) {
       return QuickTagState(buttons: defaultQuickTagButtons);
@@ -280,22 +351,56 @@ class QuickTagNotifier extends Notifier<QuickTagState> {
           ),
       ]));
 
+  /// Saves the hand-made pad as a template. A saved template with the same name (and category)
+  /// is replaced, which is how a template is edited: load it, change it, save it under its name.
   void saveTemplate(String name, QuickTagCategory category) {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
+    final existing = state.templates
+        .where((t) => t.category == category && t.name.toLowerCase() == trimmed.toLowerCase())
+        .firstOrNull;
     final template = QuickTagTemplate(
-      id: const Uuid().v4(),
+      id: existing?.id ?? const Uuid().v4(),
       name: trimmed,
       category: category,
       buttons: state.buttons,
     );
-    _set(state.copyWith(templates: [...state.templates, template]));
+    _set(state.copyWith(
+      templates: existing == null
+          ? [...state.templates, template]
+          : [for (final t in state.templates) t.id == existing.id ? template : t],
+    ));
   }
 
-  void deleteTemplate(String id) => _set(state.copyWith(templates: [
-        for (final t in state.templates)
-          if (t.id != id) t,
-      ]));
+  void deleteTemplate(String id) => _set(state.copyWith(
+        templates: [
+          for (final t in state.templates)
+            if (t.id != id) t,
+        ],
+        activePads: [
+          for (final p in state.activePads)
+            if (p != id) p,
+        ],
+      ));
+
+  /// Switches a pad on or off. At most [maxActivePads] can be on, and one always stays on.
+  /// Returns false when nothing changed.
+  bool togglePad(String id) {
+    final active = [...state.activePads];
+    if (active.contains(id)) {
+      if (active.length == 1) return false;
+      active.remove(id);
+    } else {
+      if (active.length >= maxActivePads) return false;
+      active.add(id);
+    }
+    _set(state.copyWith(activePads: active));
+    return true;
+  }
+
+  void setRatingEnabled(bool value) => _set(state.copyWith(ratingEnabled: value));
+
+  void setPlayersEnabled(bool value) => _set(state.copyWith(playersEnabled: value));
 
   void _set(QuickTagState next) {
     state = next;
@@ -304,12 +409,7 @@ class QuickTagNotifier extends Notifier<QuickTagState> {
           .read(sharedPreferencesProvider)
           .setString(
             storageKey,
-            jsonEncode({
-              'buttons': [for (final b in next.buttons) b.toJson()],
-              'templates': [for (final t in next.templates) t.toJson()],
-              'defaultKey': next.defaultKey,
-              'keyboard': next.keyboardEnabled,
-            }),
+            encodeQuickTagState(next),
           )
           .catchError((Object e) {
         debugPrint('Could not save the quick-tag pad: $e');

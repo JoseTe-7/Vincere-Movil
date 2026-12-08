@@ -44,7 +44,7 @@ DossierPlan planDossier(
     final note = item.note.trim().isNotEmpty ? item.note.trim() : (clip.entry.clip.notes ?? '').trim();
     if (note.isNotEmpty) hasNotes = true;
     final before = <Map<String, Object?>>[];
-    if (index == 0) before.add(slideFor('DOSSIER\n${dossier.name}'));
+    if (index == 0) before.add(slideFor('RECOPILACIÓN\n${dossier.name}'));
     if (dossier.sectionIntros && clip.session.id != lastSession) before.add(slideFor(clip.session.name));
     lastSession = clip.session.id;
     if (before.isNotEmpty) slides[path] = before;

@@ -172,7 +172,7 @@ void main() {
       linkStateProvider.overrideWith(_ConnectedLink.new),
       viewerClipsProvider.overrideWith(() => _RecordingClips(saved)),
     ]));
-    expect(find.text('SAVE 20 s'), findsOneWidget);
+    expect(find.text('Guardar últimos 20s'), findsOneWidget);
     expect(find.text('10 s'), findsOneWidget);
     expect(find.text('30 s'), findsOneWidget);
     expect(find.text('60 s'), findsOneWidget);
@@ -182,7 +182,7 @@ void main() {
     await tester.tap(find.text('30 s'));
     await tester.tap(find.text('10 s'));
     await tester.tap(find.byKey(const ValueKey('viewer-save')));
-    expect(saved, [null, 30, 10, null]);
+    expect(saved, [20, 30, 10, 20]);
     await tester.pump(PostSaveTagBarNotifier.visibleFor);
   });
 
@@ -215,6 +215,8 @@ void main() {
     await tester.tap(find.text('30 s')); // r2
     await _settle(tester);
     await tester.tap(find.byKey(const ValueKey('tag-${TagsNotifier.bad}')));
+    await tester.ensureVisible(find.text('Aplicar etiquetas'));
+    await tester.tap(find.text('Aplicar etiquetas'));
     await _settle(tester);
     expect(ref.read(clipTagsProvider), {'r2': [TagsNotifier.bad]});
     expect(bar, findsNothing);
@@ -512,22 +514,22 @@ void main() {
       }
     }
 
-    await tester.drag(find.text('Clip · 12:02'), const Offset(-600, 0));
+    await tester.drag(find.text('Clip · 12:02').last, const Offset(-600, 0));
     await step();
-    expect(find.text('Clip · 12:02'), findsOneWidget, reason: 'still downloading');
+    expect(find.text('Clip · 12:02').last, findsOneWidget, reason: 'still downloading');
     expect(clips.calls, isEmpty);
 
-    await tester.drag(find.text('Clip · 12:01'), const Offset(-600, 0));
+    await tester.drag(find.text('Clip · 12:01').last, const Offset(-600, 0));
     await step();
     expect(find.text('Clip · 12:01'), findsNothing);
     expect(find.text('Clip · 12:01 deleted'), findsOneWidget);
     await tester.tap(find.text('Undo'));
     await step();
-    expect(find.text('Clip · 12:01'), findsOneWidget);
+    expect(find.text('Clip · 12:01'), findsWidgets);
     expect(clips.calls, ['delete:b', 'undo:b']);
 
     // A failed clip too; without Undo the deletion stands once the SnackBar goes.
-    await tester.drag(find.text('Clip · 12:00'), const Offset(-600, 0));
+    await tester.drag(find.text('Clip · 12:00').last, const Offset(-600, 0));
     await step();
     await tester.pump(const Duration(seconds: 10));
     await step();

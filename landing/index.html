@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VincereHandball: análisis táctico de balonmano en directo</title>
+<meta name="description" content="App para entrenadores de balonmano: etiqueta jugadas desde el banquillo, dibuja sobre el vídeo y comparte el análisis. Beta abierta.">
+<!-- PENDIENTE: sustituir el dominio de ejemplo por el definitivo (canonical, og:url, og:image, sitemap, robots) -->
+<link rel="canonical" href="https://vincerehandball.example/">
+<meta name="theme-color" content="#F8F9FB">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="VincereHandball">
+<meta property="og:title" content="VincereHandball: analiza el partido mientras se juega">
+<meta property="og:description" content="Etiquetado rápido, telestrator y gestión de club desde el móvil o la tablet. Sin hardware caro. Únete a la beta.">
+<meta property="og:url" content="https://vincerehandball.example/">
+<!-- PENDIENTE: og-image.svg es un marcador; exportar a PNG 1200x630 (los redes sociales no admiten SVG) y actualizar -->
+<meta property="og:image" content="https://vincerehandball.example/og-image.svg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pantalla de VincereHandball con una jugada de balonmano etiquetada y flechas dibujadas sobre el vídeo.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="VincereHandball: analiza el partido mientras se juega">
+<meta name="twitter:description" content="Etiquetado rápido, telestrator y gestión de club desde el móvil o la tablet. Sin hardware caro. Únete a la beta.">
+<meta name="twitter:image" content="https://vincerehandball.example/og-image.svg">
+<meta name="twitter:image:alt" content="Pantalla de VincereHandball con una jugada de balonmano etiquetada y flechas dibujadas sobre el vídeo.">
+
+<script>
+/* Tema sin parpadeo: se ejecuta antes del primer pintado */
+(function () {
+  var d = document.documentElement, t = null;
+  try { t = localStorage.getItem('vh-theme'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark' && t !== 'vincere') {
+    t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  d.setAttribute('data-theme', t);
+  d.classList.add('js');
+})();
+</script>
+<link rel="stylesheet" href="css/styles.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "VincereHandball",
+  "description": "App para entrenadores de balonmano: etiqueta jugadas desde el banquillo, dibuja sobre el vídeo y comparte el análisis.",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Android 8.1+, iOS",
+  "inLanguage": "es-ES",
+  "url": "https://vincerehandball.example/",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR", "description": "Acceso anticipado gratuito durante la beta" }
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="#inicio" aria-label="VincereHandball, ir al inicio">
+      <img src="favicon.svg" alt="" width="32" height="32"> VincereHandball
+    </a>
+    <nav class="nav" id="nav" aria-label="Principal">
+      <a href="#funciones">Funciones</a>
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#acceso">Acceso anticipado</a>
+      <a href="#faq">Preguntas</a>
+    </nav>
+    <div class="bar-end">
+      <div class="theme-switch" role="group" aria-label="Tema de color">
+        <button type="button" data-theme-btn="light" aria-pressed="false" aria-label="Tema claro" title="Claro">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+        <button type="button" data-theme-btn="dark" aria-pressed="false" aria-label="Tema oscuro" title="Oscuro">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        </button>
+        <button type="button" data-theme-btn="vincere" aria-pressed="false" aria-label="Tema Azul Vincere" title="Azul Vincere">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5l8 15 8-15"/></svg>
+        </button>
+      </div>
+      <a class="btn btn-primary btn-sm bar-cta" href="#acceso">Unirme a la beta</a>
+      <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="contenido">
+<!-- 1. HERO -->
+<section class="hero" id="inicio" aria-labelledby="h-hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Análisis táctico de balonmano · Beta abierta</p>
+      <h1 id="h-hero">Analiza el partido mientras se juega.</h1>
+      <p class="lead">VincereHandball convierte tu móvil o tablet en una estación de análisis desde el banquillo. Etiqueta jugadas en directo, dibuja sobre el vídeo con el telestrator y gestiona tu club. Sin hardware caro.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#acceso">Descargar / Probar Beta</a>
+        <a class="btn btn-ghost" href="#como-funciona">Ver cómo funciona</a>
+      </div>
+      <p class="trust">Acceso anticipado gratuito durante la beta. Para Android e iOS. Pensado para cuerpos técnicos de balonmano. <span class="pending" data-pending title="Pendiente: confirmar disponibilidad real en cada plataforma">(disponibilidad por plataforma por confirmar)</span></p>
+    </div>
+    <div class="hero-card reveal">
+      <div class="hero-screen" role="img" aria-label="Ilustración de la interfaz de VincereHandball: vídeo de una pista de balonmano en directo con un foco y una flecha dibujados.">
+        <svg class="court" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="hspot"><stop offset="0" stop-color="#FFE27A" stop-opacity=".5"/><stop offset="1" stop-color="#FFE27A" stop-opacity=".05"/></radialGradient>
+            <marker id="harrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0l10 5-10 5z" fill="#FFE27A"/></marker>
+          </defs>
+          <rect width="400" height="250" fill="#1E4A66"/>
+          <path d="M60 0A140 140 0 0 0 150 130h100A140 140 0 0 0 340 0" fill="none" stroke="#DCE8F2" stroke-width="2.500"/>
+          <path d="M-10 0A200 200 0 0 0 150 200h100A200 200 0 0 0 410 0" fill="none" stroke="#DCE8F2" stroke-width="2.500" stroke-dasharray="9 7" opacity=".7"/>
+          <g fill="#BD48CF" stroke="#F0C8F6" stroke-width="2"><circle cx="110" cy="100" r="9"/><circle cx="160" cy="112" r="9"/><circle cx="215" cy="112" r="9"/><circle cx="270" cy="100" r="9"/></g>
+          <g fill="#25C3E8" stroke="#fff" stroke-width="2"><circle cx="150" cy="170" r="9"/><circle cx="215" cy="190" r="9"/><circle cx="290" cy="160" r="9"/><circle cx="355" cy="70" r="9"/></g>
+          <circle cx="290" cy="160" r="30" fill="url(#hspot)" stroke="#FFE27A" stroke-width="2.500"/>
+          <path d="M215 190C250 200 300 170 345 85" fill="none" stroke="#FFE27A" stroke-width="3" stroke-linecap="round" stroke-dasharray="8 6" marker-end="url(#harrow)"/>
+        </svg>
+        <span class="live-badge"><i></i> EN DIRECTO</span>
+      </div>
+      <div class="hero-events" aria-hidden="true">
+        <span style="--d:200ms"><b>12:04</b>Contraataque</span>
+        <span style="--d:350ms"><b>12:31</b>Ataque posicional</span>
+        <span style="--d:500ms"><b>13:02</b>7 metros</span>
+        <span style="--d:650ms"><b>13:40</b>Gol</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. PROBLEMA vs SOLUCIÓN -->
+<section aria-labelledby="h-cambio">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="eyebrow">El cambio</p>
+      <h2 class="h2" id="h-cambio">Del corte de vídeo del lunes al análisis del descanso</h2>
+      <p class="lead">El método tradicional llega tarde. VincereHandball te da la jugada cuando todavía puedes corregirla.</p>
+    </div>
+    <div class="cmp-wrap reveal">
+      <table class="cmp" aria-label="Comparativa entre el método tradicional de análisis y VincereHandball">
+        <thead><tr><th scope="col">Qué ocurre</th><th scope="col">Método tradicional</th><th scope="col">Con VincereHandball</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Cuándo analizas</th><td data-label="Método tradicional">Horas o días después, con el partido ya cerrado.</td><td data-label="Con VincereHandball">Durante el partido y en el descanso.</td></tr>
+          <tr><th scope="row">Cómo marcas las jugadas</th><td data-label="Método tradicional">Rebobinando y cortando clips a mano en un editor.</td><td data-label="Con VincereHandball">Pulsas una botonera mientras ocurre la jugada.</td></tr>
+          <tr><th scope="row">Cómo lo explicas</th><td data-label="Método tradicional">Capturas de pantalla y dibujos aparte.</td><td data-label="Con VincereHandball">Dibujas encima del vídeo: foco, zonas y flechas.</td></tr>
+          <tr><th scope="row">Quién participa</th><td data-label="Método tradicional">Una sola persona carga con todo el trabajo.</td><td data-label="Con VincereHandball">Varios miembros del cuerpo técnico etiquetan a la vez.</td></tr>
+          <tr><th scope="row">Cómo lo compartes</th><td data-label="Método tradicional">Archivos sueltos enviados uno a uno.</td><td data-label="Con VincereHandball">Recopilaciones, presentación en vestuario y exportación CSV/XML.</td></tr>
+          <tr><th scope="row">Qué necesitas</th><td data-label="Método tradicional">Equipo de edición y mucho tiempo.</td><td data-label="Con VincereHandball">Un móvil o una tablet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 4. FUNCIONES (BENTO) -->
+<section id="funciones" aria-labelledby="h-func">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="eyebrow">Funciones</p>
+      <h2 class="h2" id="h-func">Todo el flujo de análisis en una sola app</h2>
+      <p class="lead">De la cámara a la charla de vestuario, sin saltar entre herramientas. Las demos de esta sección son interactivas: pruébalas.</p>
+    </div>
+    <div class="bento">
+
+      <!-- b) Botonera -->
+      <article class="card b-lg reveal" aria-labelledby="h-b">
+        <h3 id="h-b">Botonera táctica a tu medida</h3>
+        <p>Crea tu propia botonera al estilo de LongoMatch u Once, con tus acciones y tus nombres. Varias personas del banquillo etiquetan a la vez.</p>
+        <ul class="chips"><li>Botonera personalizable</li><li>Multi-etiquetador simultáneo</li><li>Etiquetado en un toque</li></ul>
+        <div class="mock" id="tagger" role="group" aria-label="Demo interactiva: botonera con acciones de balonmano como ataque posicional, contraataque y 7 metros">
+          <fieldset class="taggers">
+            <legend>¿Quién etiqueta?</legend>
+            <label><input type="radio" name="tagger" value="0" checked><span><i class="dot" style="--c:#25C3E8"></i>Entrenador</span></label>
+            <label><input type="radio" name="tagger" value="1"><span><i class="dot" style="--c:#BD48CF"></i>Ayudante</span></label>
+            <label><input type="radio" name="tagger" value="2"><span><i class="dot" style="--c:#FFB547"></i>Analista</span></label>
+          </fieldset>
+          <div class="tag-grid" data-tag-grid>
+            <button type="button" class="tag-btn" data-tag="Ataque posicional">Ataque posicional</button>
+            <button type="button" class="tag-btn" data-tag="Contraataque">Contraataque</button>
+            <button type="button" class="tag-btn" data-tag="7 metros">7 metros</button>
+            <button type="button" class="tag-btn" data-tag="Gol">Gol</button>
+            <button type="button" class="tag-btn" data-tag="Parada">Parada</button>
+            <button type="button" class="tag-btn" data-tag="Pérdida">Pérdida</button>
+            <button type="button" class="tag-btn" data-tag="Exclusión 2'">Exclusión 2'</button>
+            <button type="button" class="tag-btn" data-tag="Tiempo muerto">Tiempo muerto</button>
+          </div>
+          <div class="clockrow"><span>Reloj de partido (demo)</span><span class="clock" data-clock>00:00</span></div>
+          <div class="timeline" data-timeline aria-hidden="true"></div>
+          <ol class="evlist" aria-label="Eventos etiquetados" data-evlist><li class="empty">Pulsa una acción para etiquetarla.</li></ol>
+          <div class="mock-actions">
+            <button type="button" class="toggle" data-sim aria-pressed="false">Simular a todo el banquillo</button>
+            <button type="button" class="toggle" data-clear>Vaciar lista</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- c) Telestrator -->
+      <article class="card b-lg reveal" aria-labelledby="h-c" style="--d:80ms">
+        <h3 id="h-c">Telestrator para balonmano</h3>
+        <p>Dibuja sobre la jugada con foco que sigue al jugador en cámara lenta, zonas editables y flechas. Exporta el clip con las marcas y una intro.</p>
+        <ul class="chips"><li>Foco con seguimiento</li><li>Zonas editables y flechas</li><li>Exportación nativa con intros</li></ul>
+        <div class="mock" id="telestrator" role="group" aria-label="Demo interactiva: pista de balonmano con telestrator, foco, zona y flechas">
+          <div class="pitch-controls">
+            <div class="seg" role="group" aria-label="Sistema defensivo">
+              <button type="button" data-def="0" aria-pressed="true">6:0</button>
+              <button type="button" data-def="1" aria-pressed="false">5:1</button>
+              <button type="button" data-def="2" aria-pressed="false">3:2:1</button>
+            </div>
+            <button type="button" class="toggle" data-t="focus" aria-pressed="true">Foco</button>
+            <button type="button" class="toggle" data-t="arrows" aria-pressed="true">Flechas</button>
+            <button type="button" class="toggle" data-t="zone" aria-pressed="false">Zona</button>
+            <button type="button" class="toggle" data-t="follow" aria-pressed="false">Seguir balón</button>
+          </div>
+          <svg class="pitch" id="pitch" viewBox="0 0 400 270" role="group" aria-label="Pista de balonmano, media pista atacante">
+            <defs>
+              <radialGradient id="spot"><stop offset="0" stop-color="#FFE27A" stop-opacity=".5"/><stop offset="1" stop-color="#FFE27A" stop-opacity=".06"/></radialGradient>
+              <marker id="arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.500" markerHeight="4.500" orient="auto"><path d="M0 0l10 5-10 5z" fill="#FFE27A"/></marker>
+              <clipPath id="court"><rect width="400" height="270"/></clipPath>
+            </defs>
+            <rect class="floor" width="400" height="270"/>
+            <g clip-path="url(#court)">
+              <path class="ln" d="M-10 10A180 180 0 0 0 170 190h60A180 180 0 0 0 410 10" stroke-dasharray="10 8"/>
+              <path class="ln" d="M50 10A120 120 0 0 0 170 130h60A120 120 0 0 0 350 10"/>
+              <path class="area" d="M50 10A120 120 0 0 0 170 130h60A120 120 0 0 0 350 10z"/>
+              <path class="ln" d="M190 150h20"/>
+            </g>
+            <path class="ln" d="M0 10h400"/>
+            <rect x="170" y="0" width="60" height="10" fill="#DCE8F2" fill-opacity=".25" stroke="#DCE8F2" stroke-width="2.500"/>
+            <polygon id="zone" class="off" points="230,135 330,60 350,140 300,190 250,175"/>
+            <g id="arrows">
+              <path d="M212 222Q255 226 284 206" marker-end="url(#arr)"/>
+              <path d="M300 190Q356 156 364 84" marker-end="url(#arr)"/>
+            </g>
+            <g id="defs"></g>
+            <g id="atts"></g>
+            <g id="focus" tabindex="0" role="application" aria-label="Foco del telestrator. Arrastra o usa las flechas del teclado para moverlo." style="transform:translate(100px,175px)">
+              <circle class="ring" r="30"/>
+            </g>
+          </svg>
+          <p class="hint">Cambia la defensa, arrastra el foco o pulsa un jugador atacante para que el foco lo siga. Teclado: Tab, flechas e Intro.</p>
+          <p class="sr-only" role="status" aria-live="polite" data-pitch-status></p>
+        </div>
+      </article>
+
+      <!-- a) Cámara -->
+      <article class="card b-sm reveal" aria-labelledby="h-a">
+        <h3 id="h-a">Cámara conectada en directo</h3>
+        <p>Conecta un dispositivo como cámara y recibe el vídeo en el dispositivo del banquillo. El buffer continuo te permite recuperar la jugada que acaba de pasar.</p>
+        <ul class="chips"><li>Buffer continuo</li><li>Modo Ahorro de Energía</li><li>Roles Cámara y Visor</li></ul>
+        <div class="mock" id="camera" role="group" aria-label="Demo interactiva: dos dispositivos conectados, uno graba la pista y otro muestra el vídeo en el banquillo">
+          <div class="devices" aria-hidden="true">
+            <div class="dev"><span class="rec"></span>
+              <svg viewBox="0 0 90 140" preserveAspectRatio="xMidYMid slice"><rect width="90" height="140" fill="#1E4A66"/><path d="M0 30A60 60 0 0 0 45 90A60 60 0 0 0 90 30" fill="none" stroke="#DCE8F2" stroke-width="1.500"/><g fill="#25C3E8"><circle cx="30" cy="70" r="4"/><circle cx="55" cy="60" r="4"/></g><g fill="#BD48CF"><circle cx="40" cy="45" r="4"/><circle cx="62" cy="42" r="4"/></g></svg>
+              <span class="lbl">Cámara</span></div>
+            <div class="dev tablet">
+              <svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice"><rect width="160" height="120" fill="#1E4A66"/><path d="M20 0A60 60 0 0 0 80 60A60 60 0 0 0 140 0" fill="none" stroke="#DCE8F2" stroke-width="1.500"/><g fill="#25C3E8"><circle cx="60" cy="70" r="4"/><circle cx="105" cy="62" r="4"/></g><g fill="#BD48CF"><circle cx="70" cy="34" r="4"/><circle cx="100" cy="32" r="4"/></g></svg>
+              <span class="lbl">Visor · banquillo</span></div>
+          </div>
+          <div class="field">
+            <span class="lbl-t" id="buf-lbl">Buffer continuo (demo)</span>
+            <div class="buffer-bar" aria-hidden="true"><i></i></div>
+          </div>
+          <div class="field">
+            <label for="buf-range">Retroceder: <output id="buf-out" for="buf-range">10 s</output></label>
+            <input type="range" id="buf-range" min="3" max="30" step="1" value="10">
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="buf-btn" style="margin-top:.75rem">Recuperar jugada</button>
+          <div class="clip-pills" id="buf-clips" aria-live="polite"></div>
+          <p class="hint"><span class="pending" data-pending title="Pendiente: confirmar el método de conexión que se puede mencionar">Método de conexión por confirmar.</span></p>
+        </div>
+      </article>
+
+      <!-- d) Recopilaciones -->
+      <article class="card b-sm reveal" aria-labelledby="h-d" style="--d:80ms">
+        <h3 id="h-d">Del clip a la charla técnica</h3>
+        <p>Agrupa jugadas en recopilaciones y preséntalas en el vestuario con el Modo Presentación. Exporta los datos a CSV o XML para tu análisis.</p>
+        <ul class="chips"><li>Recopilaciones</li><li>Modo Presentación de Vestuario</li><li>Exportación CSV/XML</li></ul>
+        <div class="mock" id="collection" role="group" aria-label="Demo interactiva: recopilación de clips y modo presentación">
+          <ul class="clips" data-clips>
+            <li><button type="button" class="clip" aria-pressed="true" data-name="Contraataque"><span class="chk" aria-hidden="true">✓</span>Contraataque<small>12:04</small></button></li>
+            <li><button type="button" class="clip" aria-pressed="true" data-name="7 metros"><span class="chk" aria-hidden="true">✓</span>7 metros<small>13:02</small></button></li>
+            <li><button type="button" class="clip" aria-pressed="false" data-name="Pérdida"><span class="chk" aria-hidden="true">✓</span>Pérdida<small>14:15</small></button></li>
+            <li><button type="button" class="clip" aria-pressed="false" data-name="Ataque posicional"><span class="chk" aria-hidden="true">✓</span>Ataque posicional<small>15:40</small></button></li>
+          </ul>
+          <div class="mock-actions"><button type="button" class="btn btn-primary btn-sm" data-present>Modo Presentación</button><span class="hint" data-count style="align-self:center;margin:0"></span></div>
+          <div class="present" hidden data-overlay role="dialog" aria-modal="true" aria-label="Modo Presentación (demo)">
+            <div class="row"><span data-pos>1 / 1</span><button type="button" class="btn btn-ghost btn-sm" data-close>Cerrar</button></div>
+            <p class="pt"><span data-pname>Clip</span><small>Vista de vestuario. Esc para salir.</small></p>
+            <div class="row"><button type="button" class="btn btn-ghost btn-sm" data-prev aria-label="Clip anterior">&larr; Anterior</button><button type="button" class="btn btn-ghost btn-sm" data-next aria-label="Clip siguiente">Siguiente &rarr;</button></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- e) Multi-equipo -->
+      <article class="card b-sm span-wide reveal" aria-labelledby="h-e" style="--d:160ms">
+        <h3 id="h-e">Club y cuerpo técnico</h3>
+        <p>Gestiona varios equipos desde la misma app y organiza quién hace qué en el cuerpo técnico.</p>
+        <ul class="chips"><li>Multi-equipo</li><li>Roles del cuerpo técnico</li><li>Biblioteca por equipo</li></ul>
+        <div class="mock" role="group" aria-label="Ejemplo ilustrativo: listado de equipos de un club con roles">
+          <ul class="teams">
+            <li><i class="dot" style="--c:#25C3E8"></i>Equipo A <span class="role">Rol de ejemplo</span></li>
+            <li><i class="dot" style="--c:#BD48CF"></i>Equipo B <span class="role">Rol de ejemplo</span></li>
+            <li><i class="dot" style="--c:#8878F8"></i>Equipo C <span class="role">Rol de ejemplo</span></li>
+          </ul>
+          <p class="hint">Ejemplo ilustrativo. <span class="pending" data-pending title="Pendiente: confirmar nombres exactos de los roles técnicos">Nombres de roles por confirmar.</span></p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 5. CÓMO FUNCIONA -->
+<section id="como-funciona" aria-labelledby="h-como">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="eyebrow">Cómo funciona</p>
+      <h2 class="h2" id="h-como">Tres pasos, del calentamiento al vestuario</h2>
+      <p class="lead">Sin instalaciones complicadas ni equipos especiales.</p>
+    </div>
+    <ol class="steps">
+      <li class="card step reveal"><h3>Conecta la cámara</h3><p>Coloca un dispositivo para grabar la pista y conéctalo al del banquillo. El vídeo llega en directo y el buffer continuo lo guarda.</p><p class="micro">Activa el Modo Ahorro de Energía en partidos largos.</p></li>
+      <li class="card step reveal" style="--d:80ms"><h3>Etiqueta mientras se juega</h3><p>Pulsa la botonera en cada jugada. Si sois varios en el banquillo, etiquetáis a la vez y todo queda ordenado.</p><p class="micro">Una jugada, un toque.</p></li>
+      <li class="card step reveal" style="--d:160ms"><h3>Dibuja, recopila y comparte</h3><p>Abre el clip, marca el foco, las zonas y las flechas. Crea recopilaciones, preséntalas en el vestuario o exporta CSV/XML.</p><p class="micro">Listo para el descanso o para el lunes.</p></li>
+    </ol>
+    <p class="center reveal"><a class="btn btn-primary" href="#acceso">Unirme a la beta</a></p>
+  </div>
+</section>
+
+<!-- 6. ACCESO -->
+<section id="acceso" aria-labelledby="h-acceso">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="eyebrow">Acceso anticipado</p>
+      <h2 class="h2" id="h-acceso">Entra en la beta</h2>
+      <p class="lead">VincereHandball está en beta. Acceso anticipado gratuito durante la beta. Los planes definitivos se comunicarán antes de cualquier cambio.</p>
+      <p class="price-note">Precio y condiciones posteriores a la beta: <span class="pending" data-pending title="Pendiente: precio post-beta">por confirmar</span>.</p>
+    </div>
+    <div class="plans">
+      <article class="card plan reveal" data-plan="Entrenador / analista">
+        <h3>Entrenador / analista</h3>
+        <p>Para quien analiza y etiqueta sus propios partidos.</p>
+        <ul><li>Etiquetado en directo y telestrator</li><li>Recopilaciones y exportación CSV/XML</li><li>Acceso anticipado gratuito durante la beta</li></ul>
+        <button type="button" class="btn btn-ghost" data-pick="Entrenador / analista">Apuntarme como entrenador</button>
+      </article>
+      <article class="card plan reveal" style="--d:80ms" data-plan="Club">
+        <h3>Club</h3>
+        <p>Para clubes con varios equipos y un cuerpo técnico que trabaja en común.</p>
+        <ul><li>Gestión multi-equipo</li><li>Roles de cuerpo técnico</li><li>Acceso anticipado gratuito durante la beta</li></ul>
+        <button type="button" class="btn btn-ghost" data-pick="Club">Apuntar a mi club</button>
+      </article>
+    </div>
+
+    <div class="card form-card reveal">
+      <h3 id="h-form">Solicita tu acceso</h3>
+      <p class="lead" style="margin-top:.5rem">Te avisaremos por email cuando tu acceso esté listo.</p>
+      <!-- ÚNICO PUNTO DE CONFIGURACIÓN: data-endpoint (Formspree/Netlify) y data-mailto (fallback). Ver README. -->
+      <form id="waitlist" name="waitlist" novalidate aria-labelledby="h-form"
+            data-endpoint="" data-mailto="" data-netlify="true">
+        <input type="hidden" name="form-name" value="waitlist">
+        <input type="hidden" name="perfil" id="perfil" value="">
+        <div class="form-grid">
+          <div class="fg">
+            <label for="f-nombre">Nombre</label>
+            <input type="text" id="f-nombre" name="nombre" autocomplete="name" placeholder="Tu nombre y apellidos" required aria-describedby="e-nombre">
+            <p class="err" id="e-nombre" aria-live="polite"></p>
+          </div>
+          <div class="fg">
+            <label for="f-email">Email</label>
+            <input type="email" id="f-email" name="email" autocomplete="email" inputmode="email" placeholder="nombre@club.es" required aria-describedby="e-email">
+            <p class="err" id="e-email" aria-live="polite"></p>
+          </div>
+          <div class="fg">
+            <label for="f-club">Club</label>
+            <input type="text" id="f-club" name="club" autocomplete="organization" placeholder="Nombre de tu club" required aria-describedby="e-club">
+            <p class="err" id="e-club" aria-live="polite"></p>
+          </div>
+          <div class="fg">
+            <label for="f-rol">Rol (opcional)</label>
+            <select id="f-rol" name="rol">
+              <option value="">Selecciona una opción</option>
+              <option>Entrenador principal</option><option>Entrenador ayudante</option><option>Analista de vídeo</option>
+              <option>Preparador físico</option><option>Dirección del club</option><option>Otro</option>
+            </select>
+          </div>
+          <div class="fg full">
+            <div class="check">
+              <input type="checkbox" id="f-ok" name="consentimiento" value="si" required aria-describedby="e-ok">
+              <label for="f-ok">Acepto la política de privacidad</label>
+            </div>
+            <p class="err" id="e-ok" aria-live="polite"></p>
+          </div>
+          <!-- Honeypot anti-spam: invisible para personas -->
+          <div class="hp" aria-hidden="true"><label>No rellenar este campo <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+          <div class="full"><button type="submit" class="btn btn-primary" id="f-submit">Solicitar acceso</button></div>
+        </div>
+        <noscript><p class="status info">Este formulario necesita JavaScript. Mientras tanto, la solicitud de acceso se gestionará cuando publiquemos el email de contacto.</p></noscript>
+        <div class="status" id="f-status" role="status" aria-live="polite" tabindex="-1" hidden></div>
+        <p class="note">Usaremos tu nombre, email y club solo para gestionar el acceso a la beta y avisarte del lanzamiento. Puedes pedir el acceso, la rectificación o la supresión de tus datos en cualquier momento. Consulta la política de privacidad <span class="pending" data-pending title="Pendiente: enlace y responsable del tratamiento">(enlace y responsable del tratamiento por confirmar)</span>.</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- 7. FAQ -->
+<section id="faq" aria-labelledby="h-faq">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="eyebrow">Preguntas frecuentes</p>
+      <h2 class="h2" id="h-faq">Lo que suelen preguntar los cuerpos técnicos</h2>
+    </div>
+    <div class="faq reveal">
+      <details><summary>¿En qué dispositivos funciona?</summary><div class="ans">La app está pensada para móviles y tablets Android e iOS. Android desde la versión 8.1 (API 27). Versión mínima de iOS: <span class="pending" data-pending title="Pendiente">por confirmar</span>.</div></details>
+      <details><summary>¿Necesito hardware especial?</summary><div class="ans">No. Basta con un dispositivo para grabar y otro para etiquetar. No hace falta cámara profesional ni equipo de edición. Para partidos en pabellones grandes, un trípode ayuda.</div></details>
+      <details><summary>¿Funciona sin conexión a internet?</summary><div class="ans">Pensamos la app para usarse en el pabellón. Qué funciona sin internet y si la conexión entre dispositivos requiere red local: <span class="pending" data-pending title="Pendiente">por confirmar</span>. Algunas funciones, como la copia en Google Drive, sí necesitan conexión.</div></details>
+      <details><summary>¿Qué puedo exportar?</summary><div class="ans">Clips con dibujos e intros, y datos de etiquetas en CSV y XML. Compatibilidad de los XML con otros programas: <span class="pending" data-pending title="Pendiente">por confirmar</span>.</div></details>
+      <details><summary>¿Quién ve mis vídeos?</summary><div class="ans">Tus vídeos se guardan en tu dispositivo. Solo salen de él si tú los exportas o los copias a tu cuenta. <span class="pending" data-pending title="Pendiente: revisión legal">(Texto pendiente de revisión legal.)</span></div></details>
+      <details><summary>¿Puedo usar Google Drive?</summary><div class="ans">Sí. Puedes conectar tu cuenta de Google Drive y elegir la carpeta donde guardar tus clips. Los archivos van a tu Drive, no a un servidor nuestro. <span class="pending" data-pending title="Pendiente">(Alcance exacto por confirmar.)</span></div></details>
+      <details><summary>¿Hay versión para ordenador o web?</summary><div class="ans">El producto está enfocado en móvil y tablet. Una versión de escritorio no está anunciada.</div></details>
+      <details><summary>¿En qué estado está la beta?</summary><div class="ans">Es una beta en desarrollo activo. Puede haber cambios y errores, y tu opinión nos ayuda a priorizar. Acceso anticipado gratuito durante la beta. Fecha de lanzamiento definitivo: <span class="pending" data-pending title="Pendiente">por confirmar</span>.</div></details>
+    </div>
+  </div>
+</section>
+
+<!-- 8. CTA FINAL -->
+<section class="final" aria-labelledby="h-final">
+  <div class="wrap">
+    <div class="final-card reveal">
+      <h2 class="h2" id="h-final">El próximo partido, analizado desde el banquillo</h2>
+      <p class="lead">Únete a la beta y prueba el análisis táctico en directo con tu equipo.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#acceso">Descargar / Probar Beta</a>
+        <a class="btn btn-ghost" href="#como-funciona">Ver cómo funciona</a>
+      </div>
+      <p class="micro">Acceso anticipado gratuito durante la beta. Sin tarjeta de crédito. <span class="pending" data-pending title="Pendiente: confirmar que no se pedirá tarjeta">(por confirmar)</span></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <p class="brand" style="margin:0"><img src="favicon.svg" alt="" width="32" height="32"> VincereHandball</p>
+        <p>Análisis táctico de balonmano</p>
+      </div>
+      <nav aria-label="Enlaces del pie de página">
+        <h2>Navegación</h2>
+        <ul><li><a href="#funciones">Funciones</a></li><li><a href="#como-funciona">Cómo funciona</a></li><li><a href="#acceso">Acceso anticipado</a></li><li><a href="#faq">Preguntas frecuentes</a></li></ul>
+      </nav>
+      <div>
+        <h2>Legal</h2>
+        <ul><li><span class="pending" data-pending title="Pendiente: URL">Aviso legal (pendiente)</span></li><li><span class="pending" data-pending title="Pendiente: URL">Política de privacidad (pendiente)</span></li><li><span class="pending" data-pending title="Pendiente: URL, si aplica">Política de cookies (pendiente)</span></li></ul>
+      </div>
+      <div>
+        <h2>Contacto y redes</h2>
+        <ul><li><span class="pending" data-pending title="Pendiente: email">Email (pendiente)</span></li><li><span class="pending" data-pending title="Pendiente">Instagram · TikTok · YouTube (pendientes)</span></li></ul>
+      </div>
+    </div>
+    <p class="copy">Los textos con subrayado punteado son datos pendientes de confirmar antes de publicar. © 2026 VincereHandball. Todos los derechos reservados. <span class="pending" data-pending title="Pendiente: titular legal">(Titular legal pendiente.)</span></p>
+  </div>
+</footer>
+
+<script src="js/main.js" defer></script>
+</body>
+</html>

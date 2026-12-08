@@ -6,6 +6,7 @@ library;
 export 'src/api.dart';
 export 'src/messages.dart';
 export 'src/models.dart';
+export 'src/multitag.dart';
 export 'src/tunnel.dart';
 
 /// Bumped on any breaking change to the REST API or WebSocket messages (SPEC §4).

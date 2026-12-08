@@ -3,20 +3,43 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../club/club_providers.dart';
+
 /// Read-only team identity shared with the library. The complete player/exercise catalogue
 /// remains managed by TeamsPage in SharedPreferences; sessions only store the stable team id.
 class TeamSummary {
   const TeamSummary({required this.id, required this.name});
   final String id;
   final String name;
+
+  @override
+  bool operator ==(Object other) => other is TeamSummary && other.id == id && other.name == name;
+
+  @override
+  int get hashCode => Object.hash(id, name);
 }
 
 
 class TeamPlayerSummary {
-  const TeamPlayerSummary({required this.id, required this.name, required this.number});
+  const TeamPlayerSummary({required this.id, required this.name, required this.number, this.position, this.teamId});
   final String id;
   final String name;
   final int number;
+
+  /// The player's category in TeamsPage, used as the position (Portero, Central, Pivote…).
+  final String? position;
+  final String? teamId;
+
+  /// "7 · Marcos" style label for dense lists.
+  String get shortLabel => '$number · ${name.split(' ').first}';
+}
+
+/// A team with its players, read-only.
+class TeamRoster {
+  const TeamRoster({required this.id, required this.name, required this.players});
+  final String id;
+  final String name;
+  final List<TeamPlayerSummary> players;
 }
 
 class TeamCatalog {
@@ -34,6 +57,40 @@ class TeamCatalog {
           if (value is Map && value['id'] is String && value['name'] is String)
             TeamSummary(id: value['id'] as String, name: value['name'] as String),
       ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Every team with its players sorted by number. Positions come from the player categories.
+  static Future<List<TeamRoster>> loadRosters() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(teamsKey);
+      if (raw == null) return const [];
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      final rosters = <TeamRoster>[];
+      for (final value in decoded) {
+        if (value is! Map || value['id'] is! String || value['name'] is! String) continue;
+        final teamId = value['id'] as String;
+        final categories = <String, String>{
+          for (final c in (value['categories'] as List<dynamic>? ?? const []))
+            if (c is Map && c['id'] is String && c['name'] is String) c['id'] as String: c['name'] as String,
+        };
+        final players = <TeamPlayerSummary>[
+          for (final p in (value['players'] as List<dynamic>? ?? const []))
+            if (p is Map && p['id'] is String && p['name'] is String && p['number'] is num)
+              TeamPlayerSummary(
+                id: p['id'] as String,
+                name: p['name'] as String,
+                number: (p['number'] as num).toInt(),
+                position: categories[p['categoryId']],
+                teamId: teamId,
+              ),
+        ]..sort((a, b) => a.number.compareTo(b.number));
+        rosters.add(TeamRoster(id: teamId, name: value['name'] as String, players: players));
+      }
+      return rosters;
     } catch (_) {
       return const [];
     }
@@ -96,5 +153,30 @@ class TeamCatalog {
   }
 }
 
-final teamCatalogProvider = FutureProvider.autoDispose<List<TeamSummary>>((ref) => TeamCatalog.load());
+/// Teams with their players. Re-read each time a screen that needs it opens.
+final teamRostersProvider = FutureProvider.autoDispose<List<TeamRoster>>((ref) async {
+  final rosters = await TeamCatalog.loadRosters();
+  final visible = ref.watch(visibleTeamIdsProvider);
+  return visible == null ? rosters : [for (final r in rosters) if (visible.contains(r.id)) r];
+});
+
+/// Every player of every team by id, to name the player of a clip.
+final playerDirectoryProvider = Provider.autoDispose<Map<String, TeamPlayerSummary>>((ref) {
+  final rosters = ref.watch(teamRostersProvider).value ?? const <TeamRoster>[];
+  return {
+    for (final team in rosters)
+      for (final player in team.players) player.id: player,
+  };
+});
+
+/// The teams the active coach may see (see [visibleTeamIdsProvider]).
+final teamCatalogProvider = FutureProvider.autoDispose<List<TeamSummary>>((ref) async {
+  final teams = await TeamCatalog.load();
+  final visible = ref.watch(visibleTeamIdsProvider);
+  return visible == null ? teams : [for (final t in teams) if (visible.contains(t.id)) t];
+});
 final sessionTeamAssignmentsProvider = FutureProvider<Map<String, String>>((ref) => TeamCatalog.assignments());
+
+/// Every team of the catalogue, unfiltered: for naming teams and for the club administration,
+/// which must see all of them. Screens that list teams for use read [teamCatalogProvider].
+final allTeamsProvider = FutureProvider.autoDispose<List<TeamSummary>>((ref) => TeamCatalog.load());

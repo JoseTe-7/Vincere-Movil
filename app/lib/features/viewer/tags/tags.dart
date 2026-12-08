@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/preferences.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../library/data/clip_meta.dart';
 import '../../library/labels.dart';
 import '../../library/library_providers.dart';
 
@@ -184,17 +185,48 @@ class ClipTagsNotifier extends Notifier<Map<String, List<String>>> {
     setMany(requestId, ids);
   }
 
+  /// Tags that came from the library (a resumed session), not from a tap: multi-tagger mode must
+  /// not announce them as new tagging actions.
+  final _seeded = <String, Set<String>>{};
+
+  /// True once for each tag [seed] put in; the multi-tagger bridge uses it to skip them.
+  bool consumeSeeded(String requestId, String tagId) => _seeded[requestId]?.remove(tagId) ?? false;
+
   /// Adds the tags of clips this screen did not tag itself, leaving any tag already set alone.
   void seed(Map<String, List<String>> tags) {
     final add = {
       for (final e in tags.entries)
         if (!state.containsKey(e.key)) e.key: List<String>.unmodifiable(e.value),
     };
+    for (final e in add.entries) {
+      _seeded[e.key] = {...e.value};
+    }
     if (add.isNotEmpty) state = {...state, ...add};
   }
 }
 
 final clipTagsProvider = NotifierProvider<ClipTagsNotifier, Map<String, List<String>>>(ClipTagsNotifier.new);
+
+/// Rating and player of each clip of this session, keyed by requestId like [clipTagsProvider].
+/// A key that is present is written to the library (even an empty value, which clears the clip's
+/// rating and player); a clip with no key is never touched.
+class ClipMetaNotifier extends Notifier<Map<String, ClipMeta>> {
+  @override
+  Map<String, ClipMeta> build() => const {};
+
+  void set(String requestId, ClipMeta meta) => state = {...state, requestId: meta};
+
+  /// Adds the meta of clips this screen did not rate itself, leaving any already set alone.
+  void seed(Map<String, ClipMeta> metas) {
+    final add = {
+      for (final e in metas.entries)
+        if (!state.containsKey(e.key)) e.key: e.value,
+    };
+    if (add.isNotEmpty) state = {...state, ...add};
+  }
+}
+
+final clipMetaProvider = NotifierProvider<ClipMetaNotifier, Map<String, ClipMeta>>(ClipMetaNotifier.new);
 
 /// All labels of clip [requestId], including archived labels from other library sessions.
 final clipLabelsProvider = Provider.family<List<ViewerTag>, String>((ref, requestId) {

@@ -11,6 +11,8 @@ import '../camera/camera_session.dart';
 import '../camera/capture_layer.dart';
 import '../discovery/discovered_camera.dart';
 import '../discovery/nsd.dart';
+import '../multitag/multitag_host_providers.dart';
+import '../multitag/tagger_ports.dart' show taggerSecretParam;
 import '../remote/native_ice.dart';
 import '../remote/relay_client.dart';
 import '../remote/relay_status.dart';
@@ -33,6 +35,7 @@ class CameraServerState {
     this.remoteViewers = 0,
     this.relayRoom,
     this.relayUrl,
+    this.taggerSecret,
   });
 
   /// The 6-digit pairing code.
@@ -55,6 +58,9 @@ class CameraServerState {
   final String? relayRoom;
   final Uri? relayUrl;
 
+  /// Secret of the multi-tagger mode, only in the QR (never sent to the relay). Null when off.
+  final String? taggerSecret;
+
   /// What the QR encodes: opens the web viewer already paired. With remote access on it also
   /// carries the relay room and server, so the Viewer can fall back to the internet when the
   /// Camera is not on its network. When there is no local address (mobile data only) the QR is
@@ -65,7 +71,8 @@ class CameraServerState {
         : '';
     final host = address ?? (remote.isEmpty ? null : '192.0.2.1');
     if (host == null) return null;
-    return 'http://$host:$port/?${Api.tokenParam}=$token$remote';
+    final tagger = taggerSecret == null ? '' : '&${taggerSecretParam}=$taggerSecret';
+    return 'http://$host:$port/?${Api.tokenParam}=$token$remote$tagger';
   }
 
   CameraServerState copyWith({
@@ -81,6 +88,7 @@ class CameraServerState {
   }) =>
       CameraServerState(
         code: code,
+        taggerSecret: taggerSecret,
         token: token,
         running: running ?? this.running,
         port: port ?? this.port,
@@ -119,6 +127,7 @@ class CameraServerNotifier extends Notifier<CameraServerState> {
   @override
   CameraServerState build() {
     final secrets = _secrets = PairingSecrets.generate();
+    final host = ref.watch(taggerHostProvider);
     // Remote access is switched on/off (or the relay address changes) while the server runs.
     ref.listen(remoteAccessEnabledProvider, (_, _) => unawaited(_syncRelay()));
     ref.listen(relayUrlProvider, (_, _) => unawaited(_syncRelay()));
@@ -146,7 +155,7 @@ class CameraServerNotifier extends Notifier<CameraServerState> {
       _server = null;
       if (server != null) unawaited(server.close().catchError((Object _) {}));
     });
-    return CameraServerState(code: secrets.code, token: secrets.token);
+    return CameraServerState(code: secrets.code, token: secrets.token, taggerSecret: host.secret);
   }
 
   Future<void> _start(PairingSecrets secrets) async {
@@ -160,6 +169,7 @@ class CameraServerNotifier extends Notifier<CameraServerState> {
       if (!ref.mounted) return;
       server = await platform.createServer(ApiServerConfig(
         capture: ref.read(captureLayerProvider),
+        taggerHub: ref.read(taggerHostProvider).hub,
         secrets: secrets,
         cameraInfo: () => CameraInfo(
           protocolVersion: protocolVersion,

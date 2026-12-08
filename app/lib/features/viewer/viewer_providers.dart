@@ -23,6 +23,7 @@ import 'live/live_ice.dart';
 import 'live/live_signaling.dart';
 import 'live/webrtc_live_peer.dart';
 import 'tags/tags.dart';
+import '../multitag/tagger_secret.dart';
 
 export '../settings/settings_providers.dart' show savePresetsProvider;
 
@@ -144,6 +145,8 @@ class ViewerSetupNotifier extends Notifier<ViewerSetup> {
   Future<void> connectTo(CameraLink link) async {
     final prefs = ref.read(sharedPreferencesProvider);
     final remote = ref.read(scannedRemoteInfoProvider);
+    final taggerSecret = ref.read(scannedTaggerSecretProvider);
+    ref.read(scannedTaggerSecretProvider.notifier).set(null);
     ref.read(scannedRemoteInfoProvider.notifier).set(null);
     var base = link.base;
     if (remote != null) {
@@ -154,6 +157,12 @@ class ViewerSetupNotifier extends Notifier<ViewerSetup> {
       if (!await _answersLocally(link.base)) base = remoteBase;
     }
     await prefs.setString(_lastCameraKey, cameraKey(base));
+    if (taggerSecret != null) {
+      // The same Camera run is reachable by both routes, so both keep the secret.
+      for (final b in {base, link.base, if (remote != null) remoteCameraBase(remote.room)}) {
+        await prefs.setString(taggerSecretPrefsKey(b), taggerSecret);
+      }
+    }
     if (link.token case final token?) await prefs.setString(_tokenKey(base), token);
     if (!ref.mounted) return;
     state = state.copyWith(

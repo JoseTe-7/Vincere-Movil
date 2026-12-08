@@ -55,6 +55,33 @@ abstract final class ClipDrawingsStorePlatform {
               : entry.value,
       };
 
+  /// Optional per-stroke fields written by newer editors. Older sidecars simply lack them.
+  static const _optionalStrokeKeys = ['width', 'opacity', 'style', 'shape', 'child', 'group', 'role', 'anchor', 'track'];
+
+  /// Deep, growable copy of a stroke: colour and points are mandatory, the optional fields
+  /// (thickness, opacity, editable-shape metadata) are preserved when present.
+  static Map<String, Object> _normalizeStroke(Map<String, Object> stroke) => <String, Object>{
+        'color': stroke['color'] as int,
+        'points': [
+          for (final point in stroke['points'] as List) List<double>.from(point as List),
+        ],
+        for (final key in _optionalStrokeKeys)
+          if (stroke[key] != null) key: _deepCopy(stroke[key]!),
+      };
+
+  static Object _deepCopy(Object value) {
+    if (value is Map) {
+      return <String, Object>{
+        for (final e in value.entries)
+          if (e.value != null) e.key.toString(): _deepCopy(e.value as Object),
+      };
+    }
+    if (value is List) {
+      return <Object>[for (final v in value) if (v != null) _deepCopy(v as Object)];
+    }
+    return value;
+  }
+
   /// Older releases stored one snapshot per tap, even when the coach drew again on the same
   /// paused frame. Combine those snapshots so export creates one pause and one set of labels.
   static List<Map<String, dynamic>> _mergeSameFrameSnapshots(
@@ -114,13 +141,7 @@ abstract final class ClipDrawingsStorePlatform {
     // growable list and deep-copy the incoming points before appending/persisting.
     final drawings = _mergeSameFrameSnapshots(await load(clipPath));
     final mutableStrokes = <Map<String, Object>>[
-      for (final stroke in strokes)
-        <String, Object>{
-          'color': stroke['color'] as int,
-          'points': [
-            for (final point in stroke['points'] as List) List<double>.from(point as List),
-          ],
-        },
+      for (final stroke in strokes) _normalizeStroke(stroke),
     ];
     final safeAtMs = atMs < 0 ? 0 : atMs;
     final safeEndMs = endMs != null && endMs > safeAtMs ? endMs : null;
@@ -178,13 +199,7 @@ abstract final class ClipDrawingsStorePlatform {
       if (matching >= 0) drawings.removeAt(matching);
     } else {
       final normalizedStrokes = <Map<String, Object>>[
-        for (final stroke in strokes)
-          <String, Object>{
-            'color': stroke['color'] as int,
-            'points': [
-              for (final point in stroke['points'] as List) List<double>.from(point as List),
-            ],
-          },
+        for (final stroke in strokes) _normalizeStroke(stroke),
       ];
       final snapshot = <String, dynamic>{
         'atMs': safeAtMs,

@@ -93,6 +93,8 @@ class SessionLink {
       Duration(seconds: 2),
       Duration(seconds: 4),
       Duration(seconds: 8),
+      Duration(seconds: 16),
+      Duration(seconds: 30),
     ],
   }) : _connect = connect ?? connectWebSocket;
 

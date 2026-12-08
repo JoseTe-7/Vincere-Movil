@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/preferences.dart';
+import '../../multitag/taggers_ui.dart';
 
 /// How much of the screen the live picture takes on the tagging console.
 enum LiveViewMode {
@@ -60,7 +61,12 @@ class LiveConsole extends ConsumerWidget {
     required this.controls,
     required this.clipCount,
     required this.onOpenClips,
+    this.recentClipsBuilder,
   });
+
+  /// Live list of the latest clips shown under the reduced picture in compact view
+  /// (`horizontal` is a single row of cards; otherwise a vertical list).
+  final Widget Function(bool horizontal)? recentClipsBuilder;
 
   /// The picture, without overlays.
   final Widget livePanel;
@@ -119,7 +125,18 @@ class LiveConsole extends ConsumerWidget {
                 SizedBox(
                   width: pictureWidth,
                   child: mode == LiveViewMode.compact
-                      ? Align(alignment: Alignment.topCenter, child: picture(pictureWidth - 16))
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            picture(pictureWidth - 16),
+                            const SizedBox(height: 10),
+                            _CompactActions(onExpand: () => notifier.set(LiveViewMode.standard)),
+                            if (recentClipsBuilder != null) ...[
+                              const SizedBox(height: 10),
+                              Expanded(child: recentClipsBuilder!(false)),
+                            ],
+                          ]),
+                        )
                       : picture(null),
                 ),
               Expanded(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 900), child: controlsArea()))),
@@ -136,8 +153,27 @@ class LiveConsole extends ConsumerWidget {
         if (mode == LiveViewMode.standard) SizedBox(height: standardHeight, child: picture(null)),
         if (mode == LiveViewMode.compact)
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-            child: Align(alignment: Alignment.centerLeft, child: picture((c.maxWidth * 0.40).clamp(120.0, 220.0).toDouble())),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+            child: Builder(builder: (_) {
+              final thumb = (c.maxWidth * 0.44).clamp(120.0, 240.0).toDouble();
+              // The thumbnail and the expand button side by side, the latest clips right below.
+              return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                SizedBox(
+                  height: (thumb * 9 / 16) < 56 ? 56 : thumb * 9 / 16,
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Align(alignment: Alignment.topLeft, child: picture(thumb)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _CompactActions(onExpand: () => notifier.set(LiveViewMode.standard)),
+                    ),
+                  ]),
+                ),
+                if (recentClipsBuilder != null) ...[
+                  const SizedBox(height: 8),
+                  recentClipsBuilder!(true),
+                ],
+              ]);
+            }),
           ),
         Expanded(child: controlsArea()),
       ]);
@@ -203,7 +239,11 @@ class _Picture extends StatelessWidget {
             alignment: AlignmentDirectional.topStart,
             child: SizedBox(
               width: c.maxWidth < 600 ? c.maxWidth : (c.maxWidth * 0.6).clamp(420.0, 640.0),
-              child: tagPanel,
+              // A small picture scrolls the panel instead of overflowing it.
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: c.maxHeight),
+                child: SingleChildScrollView(child: tagPanel),
+              ),
             ),
           ),
         ),
@@ -253,6 +293,22 @@ class _ConsoleHeader extends StatelessWidget {
           ),
         ),
         const Spacer(),
+        TaggersButton(color: palette.onHero),
+        if (MediaQuery.sizeOf(context).width < 460)
+          IconButton(
+            key: const ValueKey('live-console-clips'),
+            tooltip: 'Clips',
+            onPressed: onOpenClips,
+            color: palette.onHero,
+            icon: Badge(
+              isLabelVisible: clipCount > 0,
+              label: Text('$clipCount'),
+              backgroundColor: scheme.primary,
+              textColor: scheme.onPrimary,
+              child: const Icon(Icons.video_library_outlined),
+            ),
+          )
+        else
         TextButton.icon(
           key: const ValueKey('live-console-clips'),
           onPressed: onOpenClips,
@@ -321,6 +377,30 @@ class _ModeSegment extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The "expand video" button next to (or under) the reduced picture. The clips shortcut lives in
+/// the header, so the latest clips are listed below instead of a second button.
+class _CompactActions extends StatelessWidget {
+  const _CompactActions({required this.onExpand});
+
+  final VoidCallback onExpand;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: FilledButton.tonalIcon(
+        key: const ValueKey('live-compact-expand'),
+        onPressed: onExpand,
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(52),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        icon: const Icon(Icons.open_in_full_rounded),
+        label: const Text('Ampliar vídeo'),
       ),
     );
   }

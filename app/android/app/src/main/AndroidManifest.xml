@@ -11,6 +11,7 @@
     <!-- Coach (Viewer) link kept alive with the screen off: foreground service + WakeLock/WifiLock.
          FOREGROUND_SERVICE_* are also declared by the capture plugin; repeated here on purpose. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

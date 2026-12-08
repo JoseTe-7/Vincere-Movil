@@ -368,7 +368,7 @@ class _SectionBody extends ConsumerWidget {
         SettingsPanel(
           icon: Icons.groups_2_outlined,
           title: 'Equipos y jugadores',
-          subtitle: 'Plantillas de jugadores, escudos y colores que se usan en las intros y en los dossiers.',
+          subtitle: 'Plantillas de jugadores, escudos y colores que se usan en las intros y en las recopilaciones.',
           child: OutlinedButton.icon(
             key: const ValueKey('settings-open-teams'),
             icon: const Icon(Icons.open_in_new_rounded),

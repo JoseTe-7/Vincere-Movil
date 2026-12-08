@@ -275,7 +275,6 @@ class _PadTile extends StatelessWidget {
               child: Stack(children: [
                 Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.bolt_rounded, size: 18, color: fg.withValues(alpha: .8)),
                     Text('$seconds s', style: TextStyle(color: fg, fontWeight: FontWeight.w900, fontSize: 17)),
                   ]),
                 ),

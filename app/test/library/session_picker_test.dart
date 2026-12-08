@@ -116,6 +116,8 @@ void main() {
     expect(find.text('Set piece'), findsOneWidget);
     expect(find.text('Category'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('tag-handball.cat.attack')));
+    await tester.ensureVisible(find.text('Aplicar etiquetas'));
+    await tester.tap(find.text('Aplicar etiquetas'));
     await settle(tester);
     expect(find.byKey(const ValueKey('viewer-tag-panel')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('viewer-save')));
@@ -126,6 +128,8 @@ void main() {
       const Offset(0, -200),
     );
     await tester.tap(find.byKey(const ValueKey('tag-handball.tag.goal')));
+    await tester.ensureVisible(find.text('Aplicar etiquetas'));
+    await tester.tap(find.text('Aplicar etiquetas'));
     await settle(tester);
     expect(find.byKey(const ValueKey('viewer-tag-panel')), findsNothing);
     final container = ProviderScope.containerOf(tester.element(find.byType(ViewerPage)));

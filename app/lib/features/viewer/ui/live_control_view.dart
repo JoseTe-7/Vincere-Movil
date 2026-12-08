@@ -5,12 +5,16 @@ import '../../../l10n/app_localizations.dart';
 import '../../recording/recording_widgets.dart';
 import '../../recording/clip_capture_controls.dart';
 import '../../quicktag/quick_tag_pad.dart';
+import '../../quicktag/quick_tag_selection.dart';
+import '../../multitag/multitag_providers.dart';
+import '../../multitag/taggers_ui.dart';
 import '../data/session_link.dart';
 import '../tags/tag_widgets.dart';
 import '../tags/tags.dart';
 import '../viewer_providers.dart';
 import 'clip_list.dart';
 import 'live_console.dart';
+import 'recent_clips.dart';
 
 /// Main Viewer screen, "balanced" layout (UX §3.2): a large live view and a large Save button.
 ///
@@ -51,17 +55,23 @@ class _Console extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final clipCount = ref.watch(viewerClipsProvider.select((clips) => clips.length));
-    return Column(children: [
-      const ViewerRecordingBar(),
-      Expanded(
-        child: LiveConsole(
-          livePanel: const LivePanel(),
-          tagPanel: const PostSaveTagPanel(),
-          controls: const ConsoleControls(),
-          clipCount: clipCount,
-          onOpenClips: () => _openClips(context),
+    // Keeps the tagging-team session alive while the console is open (nothing happens without the QR key).
+    ref.watch(taggerSessionProvider.select((s) => s.hasKey));
+    return Stack(children: [
+      Column(children: [
+        const ViewerRecordingBar(),
+        Expanded(
+          child: LiveConsole(
+            livePanel: const LivePanel(),
+            tagPanel: const PostSaveTagPanel(),
+            controls: const ConsoleControls(),
+            clipCount: clipCount,
+            onOpenClips: () => _openClips(context),
+            recentClipsBuilder: (horizontal) => RecentClips(horizontal: horizontal),
+          ),
         ),
-      ),
+      ]),
+      const Positioned(top: 60, left: 16, right: 16, child: RemoteTagNotice()),
     ]);
   }
 
@@ -168,7 +178,11 @@ class SaveControls extends ConsumerWidget {
         seconds: seconds,
         postSeconds: manual ? 0 : null,
       );
-      if (requestId != null && tagBar) ref.read(postSaveTagBarProvider.notifier).show(requestId);
+      if (requestId != null) {
+        // The player and rating lined up on the console go to every clip, whichever button saved it.
+        applyQuickTagSelection(ref, requestId);
+        if (tagBar) ref.read(postSaveTagBarProvider.notifier).show(requestId);
+      }
       return requestId;
     }
 
@@ -210,7 +224,11 @@ class ConsoleControls extends ConsumerWidget {
         seconds: seconds,
         postSeconds: manual ? 0 : null,
       );
-      if (requestId != null && tagBar) ref.read(postSaveTagBarProvider.notifier).show(requestId);
+      if (requestId != null) {
+        // The player and rating lined up on the console go to every clip, whichever button saved it.
+        applyQuickTagSelection(ref, requestId);
+        if (tagBar) ref.read(postSaveTagBarProvider.notifier).show(requestId);
+      }
       return requestId;
     }
 
@@ -231,9 +249,9 @@ class ConsoleControls extends ConsumerWidget {
         );
 
     return LayoutBuilder(builder: (context, c) {
-      // The strip needs about 150 px and the grid at least a header plus one row of buttons. Only a
+      // The strip needs about 150 px and the pad at least its header, the player row and one row of buttons. Only a
       // screen shorter than that (a phone in landscape with large text) falls back to scrolling.
-      if (c.maxHeight < 230) {
+      if (c.maxHeight < 290) {
         return SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [strip, pad(grid: false)]),
         );

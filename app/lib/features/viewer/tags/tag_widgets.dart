@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../library/data/clip_meta.dart';
+import '../../quicktag/quick_tag_pad.dart' show ratingColor, ratingIcon;
 import 'tag_editor_page.dart';
 import 'tags.dart';
 
@@ -230,6 +232,31 @@ class _PanelState extends ConsumerState<_Panel> {
                     ),
                 ],
               ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            child: Wrap(
+              key: const ValueKey('viewer-tag-panel-rating'),
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final rating in ClipRating.values)
+                  ChoiceChip(
+                    key: ValueKey('tag-panel-rating-${rating.name}'),
+                    avatar: Icon(ratingIcon(rating), size: 17, color: ratingColor(context, rating)),
+                    label: Text(rating.label),
+                    selected: ref.watch(clipMetaProvider.select((m) => m[widget.requestId]?.rating)) == rating,
+                    onSelected: (value) {
+                      final meta = ref.read(clipMetaProvider)[widget.requestId] ?? ClipMeta.none;
+                      ref.read(clipMetaProvider.notifier).set(
+                            widget.requestId,
+                            value ? meta.copyWith(rating: rating) : meta.copyWith(clearRating: true),
+                          );
+                    },
+                  ),
+              ],
             ),
           ),
           Padding(

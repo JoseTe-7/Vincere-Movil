@@ -3,6 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:vincere_handball/app/theme.dart';
 
+/// Shared height of every button in the one-screen strip: the main Save button and the secondary
+/// ones (quick durations, manual clip) are exactly this tall.
+const double kClipStripButtonHeight = 58;
+
 /// Identical retrospective/manual clip controls shared by the remote-camera and YouTube modes.
 class ClipCaptureControls extends StatefulWidget {
   const ClipCaptureControls({
@@ -48,8 +52,25 @@ class _ClipCaptureControlsState extends State<ClipCaptureControls> {
   @override
   void dispose() {
     _clock?.cancel();
-    if (_manualActive) widget.onManualStateChanged?.call(false);
+    final notify = widget.onManualStateChanged;
+    if (_manualActive && notify != null) {
+      // Deferred so the parent never calls setState while the tree is being unmounted.
+      WidgetsBinding.instance.addPostFrameCallback((_) => notify(false));
+    }
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(ClipCaptureControls oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.enabled && !widget.enabled && _manualActive) {
+      _clock?.cancel();
+      _clock = null;
+      _manualStartedAt = null;
+      _manualElapsed = Duration.zero;
+      final notify = widget.onManualStateChanged;
+      if (notify != null) WidgetsBinding.instance.addPostFrameCallback((_) => notify(false));
+    }
   }
 
   void _startManual() {
@@ -74,13 +95,14 @@ class _ClipCaptureControlsState extends State<ClipCaptureControls> {
 
   void _stopManual() {
     final started = _manualStartedAt;
-    if (started == null || widget.busy) return;
+    if (started == null) return;
     _clock?.cancel();
     _clock = null;
     final seconds = DateTime.now().difference(started).inSeconds.clamp(1, _maxManualSeconds);
+    final canSave = widget.enabled && !widget.busy;
     setState(() => _manualStartedAt = null);
     widget.onManualStateChanged?.call(false);
-    widget.onManualSave(seconds);
+    if (canSave) widget.onManualSave(seconds);
   }
 
   String _formatDuration(Duration d) {
@@ -109,7 +131,7 @@ class _ClipCaptureControlsState extends State<ClipCaptureControls> {
         ),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SizedBox(
-            height: 58,
+            height: kClipStripButtonHeight,
             child: FilledButton.icon(
               key: const ValueKey('viewer-save'),
               onPressed: canSave ? () => widget.onSave(widget.defaultSeconds) : null,
@@ -130,15 +152,16 @@ class _ClipCaptureControlsState extends State<ClipCaptureControls> {
           ),
           const SizedBox(height: 8),
           SizedBox(
-            height: 46,
-            child: Row(children: [
+            height: kClipStripButtonHeight,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               for (final seconds in widget.quickSeconds) ...[
                 Expanded(
                   child: OutlinedButton(
                     key: ValueKey('viewer-save-$seconds'),
                     onPressed: canSave ? () => widget.onSave(seconds) : null,
                     style: OutlinedButton.styleFrom(
-                      minimumSize: Size.zero,
+                      minimumSize: const Size(0, kClipStripButtonHeight),
+                      fixedSize: const Size.fromHeight(kClipStripButtonHeight),
                       padding: EdgeInsets.zero,
                       foregroundColor: palette.onHero,
                       backgroundColor: Colors.white.withValues(alpha: .08),
@@ -155,7 +178,8 @@ class _ClipCaptureControlsState extends State<ClipCaptureControls> {
                 child: FilledButton.icon(
                   key: const ValueKey('viewer-manual-clip'),
                   style: FilledButton.styleFrom(
-                    minimumSize: Size.zero,
+                    minimumSize: const Size(0, kClipStripButtonHeight),
+                    fixedSize: const Size.fromHeight(kClipStripButtonHeight),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     backgroundColor: _manualActive ? theme.colorScheme.error : theme.colorScheme.secondary,
                     foregroundColor: _manualActive ? theme.colorScheme.onError : theme.colorScheme.onSecondary,

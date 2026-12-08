@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' show Value;
@@ -7,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/capabilities.dart';
 import '../../core/preferences.dart';
@@ -14,23 +16,56 @@ import '../viewer/clips/clip_store.dart';
 import '../viewer/clips/clip_transfers.dart';
 import '../viewer/tags/tags.dart';
 import '../viewer/viewer_providers.dart';
+import 'data/clip_meta.dart';
 import 'data/library_connection.dart';
 import 'data/library_database.dart';
 import 'data/library_files.dart';
 import 'data/templates.dart';
+import '../../core/initial_data.dart';
+import '../club/club_providers.dart';
 import '../teams/team_catalog.dart';
+import '../profile/analyst_profile.dart';
 
 // region Injection points (overridden in tests)
 
 /// Android only: the web Viewer keeps the current session in memory (D15).
 final libraryDatabaseProvider = Provider<LibraryDatabase>((ref) {
+  final prefs = ref.read(sharedPreferencesProvider);
   final db = LibraryDatabase(
     openLibraryConnection(),
-    legacyTagsJson: ref.read(sharedPreferencesProvider).getString(TagsNotifier.storageKey),
+    legacyTagsJson: prefs.getString(TagsNotifier.storageKey),
+    clubSeed: _clubSeedFrom(prefs),
   );
   ref.onDispose(db.close);
+  unawaited(seedInitialLibraryData(db, prefs));
+  // The removed voice quick notes kept their audio under <library>/notes/.
+  unawaited(() async {
+    try {
+      await deleteLegacyNotesDir(await ref.read(libraryRootProvider)());
+    } catch (_) {}
+  }());
   return db;
 });
+
+/// The device profile and the session teams the v6 migration turns into the default club.
+ClubSeed _clubSeedFrom(SharedPreferences prefs) {
+  var teams = const <String, String>{};
+  try {
+    final decoded = jsonDecode(prefs.getString(TeamCatalog.sessionTeamsKey) ?? '{}');
+    if (decoded is Map) {
+      teams = {
+        for (final e in decoded.entries)
+          if (e.key is String && e.value is String) e.key as String: e.value as String,
+      };
+    }
+  } catch (_) {}
+  return ClubSeed(
+    clubName: prefs.getString(AnalystProfileNotifier.clubKey) ?? '',
+    ownerName: prefs.getString(AnalystProfileNotifier.nameKey) ?? '',
+    ownerAnalystId: prefs.getString(AnalystProfileNotifier.idKey),
+    teamBySession: teams,
+  );
+}
 
 /// `<app files>`: the library keeps clips under `clips/<sessionId>/<clipId>.mp4` there.
 final libraryRootProvider = Provider<Future<String> Function()>(
@@ -82,7 +117,16 @@ class ActiveSessionNotifier extends Notifier<ActiveSession?> {
     required String? templateId,
     String? teamId,
   }) async {
-    final row = await _db.createSession(name: name, type: type, templateId: templateId);
+    final author = ref.read(analystProfileProvider);
+    final row = await _db.createSession(
+      name: name,
+      type: type,
+      templateId: templateId,
+      author: author.authorLabel,
+      authorId: author.analystId,
+      clubId: ref.read(clubScopeProvider).clubId,
+      teamId: teamId,
+    );
     if (teamId != null && teamId.isNotEmpty) {
       // Persist the team before publishing the active session: the parent page may replace
       // SessionPickerView as soon as the notifier changes state.
@@ -167,6 +211,7 @@ class LibraryCatalog implements ClipCatalog {
     final db = _ref.read(libraryDatabaseProvider);
     final sessionId = _sessionOf.remove(clipId) ?? (await _ref.read(activeSessionProvider.notifier).ensure()).id;
     final now = DateTime.now();
+    final author = _ref.read(authorStampProvider);
     await db.addClip(ClipsCompanion.insert(
       id: clipId,
       sessionId: sessionId,
@@ -175,6 +220,9 @@ class LibraryCatalog implements ClipCatalog {
       sizeBytes: bytes.length,
       createdAt: now,
       updatedAt: now,
+      authorName: Value(author?.name),
+      authorRole: Value(author?.role),
+      authorDeviceId: Value(author?.deviceId),
     ));
     // The transfer already checked the hash; this records it without holding up the ack.
     unawaited(() async {
@@ -201,6 +249,7 @@ final libraryCatalogProvider = Provider<LibraryCatalog>((ref) => LibraryCatalog(
 final liveLibrarySyncProvider = Provider.autoDispose<void>((ref) {
   if (!ref.watch(libraryEnabledProvider)) return;
   final inLibrary = ref.watch(_libraryClipTagsProvider);
+  final inLibraryMeta = ref.watch(_libraryClipMetaProvider);
   final seeded = <String>{};
   ref.listen<String?>(activeSessionProvider.select((s) => s?.id), (_, sessionId) {
     if (sessionId == null || !seeded.add(sessionId)) return;
@@ -211,6 +260,12 @@ final liveLibrarySyncProvider = Provider.autoDispose<void>((ref) {
         final tags = {for (final e in entries) e.clip.requestId ?? e.clip.id: List<String>.unmodifiable(e.tagIds)};
         inLibrary.addAll(tags);
         ref.read(clipTagsProvider.notifier).seed(tags);
+        final metas = {
+          for (final e in entries)
+            if (!e.meta.isEmpty) e.clip.requestId ?? e.clip.id: e.meta,
+        };
+        inLibraryMeta.addAll(metas);
+        ref.read(clipMetaProvider.notifier).seed(metas);
       } catch (e) {
         debugPrint('Could not read the tags of session $sessionId: $e');
       }
@@ -257,10 +312,22 @@ final clipLabelWriterProvider = Provider.autoDispose<void>((ref) {
       }());
     }
   });
+  final inLibraryMeta = ref.watch(_libraryClipMetaProvider);
+  ref.listen<Map<String, ClipMeta>>(clipMetaProvider, (before, after) {
+    for (final entry in after.entries) {
+      if (before?[entry.key] == entry.value || inLibraryMeta[entry.key] == entry.value) continue;
+      unawaited(() async {
+        if (await writeClipMeta(ref.read, entry.key)) inLibraryMeta[entry.key] = entry.value;
+      }());
+    }
+  });
 });
 
 /// The tag ids each clip has in the library as far as this screen knows (read from it or written to it).
 final _libraryClipTagsProvider = Provider.autoDispose<Map<String, List<String>>>((_) => {});
+
+/// The rating and player each clip has in the library as far as this screen knows.
+final _libraryClipMetaProvider = Provider.autoDispose<Map<String, ClipMeta>>((_) => {});
 
 /// Copies all in-memory tags of request [requestId] to its library clip, if stored. True when written.
 Future<bool> writeClipTag(Reader read, String requestId, {String? clipId}) async {
@@ -269,10 +336,28 @@ Future<bool> writeClipTag(Reader read, String requestId, {String? clipId}) async
   try {
     final id = clipId ?? await db.clipIdForRequest(requestId);
     if (id == null) return false;
-    await db.setClipTags(id, tagIds);
+    await db.setClipTags(id, tagIds, author: read(authorStampProvider));
+    // Only a clip this screen rated has an entry: the others keep what the library holds.
+    if (read(clipMetaProvider)[requestId] case final meta?) await db.setClipMeta(id, meta);
     return true;
   } catch (e) {
     debugPrint('Could not save tags of $requestId: $e');
+    return false;
+  }
+}
+
+/// Copies the in-memory rating and player of request [requestId] to its library clip, if stored.
+Future<bool> writeClipMeta(Reader read, String requestId, {String? clipId}) async {
+  final meta = read(clipMetaProvider)[requestId];
+  if (meta == null) return false;
+  final db = read(libraryDatabaseProvider);
+  try {
+    final id = clipId ?? await db.clipIdForRequest(requestId);
+    if (id == null) return false;
+    await db.setClipMeta(id, meta);
+    return true;
+  } catch (e) {
+    debugPrint('Could not save the rating of $requestId: $e');
     return false;
   }
 }
@@ -352,9 +437,20 @@ final liveClipsProvider = Provider.autoDispose<List<SessionClip>>((ref) {
 
 // region Library screens
 
-final librarySessionsProvider = StreamProvider.autoDispose<List<SessionSummary>>(
-  (ref) => ref.watch(libraryDatabaseProvider).watchSessions(),
-);
+/// The sessions the active coach may see (see [visibleTeamIdsProvider]): club administrators all of
+/// them, other roles only those of their teams. Interface visibility, not security.
+final librarySessionsProvider = StreamProvider.autoDispose<List<SessionSummary>>((ref) async* {
+  final db = ref.watch(libraryDatabaseProvider);
+  final teamIds = ref.watch(visibleTeamIdsProvider);
+  final unassigned = ref.watch(seesUnassignedSessionsProvider);
+  // Teams assigned through the team catalogue (e.g. from other screens) reach the database here.
+  try {
+    await db.adoptSessionTeams(await ref.watch(sessionTeamAssignmentsProvider.future));
+  } catch (e) {
+    debugPrint('Could not adopt session teams: $e');
+  }
+  yield* db.watchSessions(teamIds: teamIds, includeUnassigned: unassigned);
+});
 
 final sessionClipsProvider = StreamProvider.autoDispose.family<List<ClipEntry>, String>(
   (ref, sessionId) => ref.watch(libraryDatabaseProvider).watchSessionClips(sessionId),

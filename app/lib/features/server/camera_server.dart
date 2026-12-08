@@ -28,6 +28,7 @@ class CameraServer implements ApiServer {
     required this.secrets,
     required this.cameraInfo,
     this.webRoot,
+    this.taggerHub,
     this.saveTimeout = const Duration(seconds: 5),
     this.silenceTimeout = const Duration(seconds: 15),
     AttemptLimiter? pairLimiter,
@@ -38,6 +39,9 @@ class CameraServer implements ApiServer {
 
   /// Read on every `/info` and `welcome`, so the profile is current.
   final CameraInfo Function() cameraInfo;
+
+  /// Multi-tagger hub (orders and relays tag events); null when the mode is off.
+  final TaggerHub? taggerHub;
 
   /// Directory with the web viewer's `index.html`; null when this build has none.
   final String? webRoot;
@@ -387,6 +391,15 @@ compilación que incluya el visor web.</p>
           _onRecording(await capture.recordPause());
         case RecStop():
           await capture.recordStop();
+        // Multi-tagger mode (see TaggerHub): only a greeted socket can join.
+        case TaggerJoin():
+          _onTaggerJoin(s, message);
+        case TagEventMsg(:final event):
+          taggerHub?.ingest(s.connId, event);
+        case TaggerLeave():
+          taggerHub?.leave(s.connId);
+        case TaggerJoinAck() || TagSnapshot() || TagAck() || TagBroadcast() || TaggerRoster():
+          break; // Camera → tagger messages.
         case Welcome() || RtcOffer() || ClipChanged() || StatusUpdate() || RecordingFinished() || ErrorMessage() || Pong():
           break; // Camera → Viewer messages; nothing to do.
       }
@@ -417,6 +430,19 @@ compilación que incluya el visor web.</p>
     final status = _lastStatus;
     if (status != null) s.send(StatusUpdate(status: status));
     if (!wasGreeted) _emitViewerCount();
+  }
+
+  void _onTaggerJoin(_ViewerSocket s, TaggerJoin join) {
+    final hub = taggerHub;
+    if (hub == null) {
+      s.send(const TaggerJoinAck(accepted: false, reason: 'unsupported'));
+      return;
+    }
+    hub.join(
+      s.connId,
+      TaggerPeerLink(send: s.send, close: () => _closeSocket(s, WsCloseCodes.kicked)),
+      join,
+    );
   }
 
   Future<void> _startLive(_ViewerSocket s, String codec) async {
@@ -520,6 +546,7 @@ compilación que incluya el visor web.</p>
 
   void _onSocketGone(_ViewerSocket s) {
     if (!_sockets.remove(s)) return;
+    taggerHub?.disconnected(s.connId);
     final id = s.viewerId;
     if (id != null && _liveOwners[id] == s) {
       _liveOwners.remove(id);
@@ -565,7 +592,12 @@ compilación que incluya el visor web.</p>
 }
 
 class _ViewerSocket {
-  _ViewerSocket(this.channel, this.lastSeen);
+  _ViewerSocket(this.channel, this.lastSeen) : connId = '${_nextConn++}';
+
+  static int _nextConn = 0;
+
+  /// Identifies this socket to the tagger hub.
+  final String connId;
 
   final WebSocketChannel channel;
   DateTime lastSeen;
@@ -597,4 +629,7 @@ abstract final class WsCloseCodes {
   /// No message (not even a ping) for the silence timeout.
   static const silent = 4001;
   static const unsupportedProtocol = 4002;
+
+  /// The host removed this tagger.
+  static const kicked = 4003;
 }
