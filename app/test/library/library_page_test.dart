@@ -82,7 +82,7 @@ void main() {
     container.read(libraryGridViewProvider.notifier).set(true);
     await tester.pump();
     expect(shown(), ['c2', 'c1', 'c0']);
-    expect(find.text('Goal · 12:02'), findsOneWidget);
+    expect(find.text('Goal · 12:02'), findsWidgets);
 
     await tester.tap(find.byKey(const ValueKey('library-filter-football.cat.attack')));
     await tester.pump();

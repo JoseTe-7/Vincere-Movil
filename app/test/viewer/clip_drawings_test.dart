@@ -220,4 +220,42 @@ void main() {
     expect(await backup.exists(), isFalse);
   });
 
+  test('sidecar keeps the motion fields of a moving element and still reads older files', () async {
+    final root = await Directory.systemTemp.createTemp('vincere-clip-drawings-motion-');
+    addTearDown(() async {
+      if (await root.exists()) await root.delete(recursive: true);
+    });
+    final clipPath = '${root.path}/moving.mp4';
+    await ClipDrawingsStore.append(
+      clipPath,
+      atMs: 1500,
+      strokes: [
+        {
+          'color': 0xFFFF0000,
+          'points': [<double>[0.1, 0.2], <double>[0.3, 0.2]],
+          'group': 'g1',
+          'role': 'master',
+          'anchor': <double>[0.1, 0.2],
+          'track': [<num>[0, 0.1, 0.2], <num>[800, 0.5, 0.6]],
+        },
+      ],
+    );
+    final stroke = ((await ClipDrawingsStore.load(clipPath)).single['strokes'] as List).single as Map;
+    expect(stroke['group'], 'g1');
+    expect(stroke['role'], 'master');
+    expect(stroke['anchor'], [0.1, 0.2]);
+    expect(stroke['track'], [[0, 0.1, 0.2], [800, 0.5, 0.6]]);
+
+    // A file written before tracks existed opens and yields a static drawing.
+    final legacy = '${root.path}/legacy.mp4';
+    await File('$legacy.drawings.json').writeAsString(
+      '{"version":1,"drawings":[{"atMs":1000,"strokes":[{"color":4294901760,"points":[[0.1,0.2],[0.4,0.4]],"width":5.0}]}]}',
+    );
+    final controller = TelestratorController();
+    controller.replaceFromJson([
+      for (final s in (await ClipDrawingsStore.load(legacy)).single['strokes'] as List) Map<String, dynamic>.from(s as Map),
+    ]);
+    expect(controller.strokes, hasLength(1));
+    expect(controller.hasMotion, isFalse);
+  });
 }

@@ -209,13 +209,13 @@ abstract class AppLocalizations {
   /// No description provided for @cameraStartOperating.
   ///
   /// In en, this message translates to:
-  /// **'Start match mode'**
+  /// **'Turn on power-saving mode'**
   String get cameraStartOperating;
 
   /// No description provided for @cameraOperatingHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap anywhere to return to setup'**
+  /// **'Power-saving mode: tap the screen to light it up again'**
   String get cameraOperatingHint;
 
   /// No description provided for @cameraOperatingStatus.
@@ -721,6 +721,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get viewerDrawDone;
+
+  /// No description provided for @viewerDrawRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get viewerDrawRedo;
+
+  /// No description provided for @viewerDrawFold.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse tools'**
+  String get viewerDrawFold;
+
+  /// No description provided for @viewerDrawExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Show tools'**
+  String get viewerDrawExpand;
+
+  /// No description provided for @viewerDrawCustomColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom colour'**
+  String get viewerDrawCustomColor;
+
+  /// No description provided for @viewerDrawHex.
+  ///
+  /// In en, this message translates to:
+  /// **'Hex'**
+  String get viewerDrawHex;
+
+  /// No description provided for @viewerDrawApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get viewerDrawApply;
+
+  /// No description provided for @viewerDrawWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Thickness'**
+  String get viewerDrawWidth;
+
+  /// No description provided for @viewerDrawToolEraser.
+  ///
+  /// In en, this message translates to:
+  /// **'Eraser'**
+  String get viewerDrawToolEraser;
+
+  /// No description provided for @viewerDrawHintEraser.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap or swipe over a stroke, zone, spotlight or arrow to erase it.'**
+  String get viewerDrawHintEraser;
+
+  /// No description provided for @viewerDrawOpacityValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Opacity {percent}%'**
+  String viewerDrawOpacityValue(int percent);
+
+  /// No description provided for @viewerDrawFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow motion (0.5x)'**
+  String get viewerDrawFollow;
+
+  /// No description provided for @viewerDrawFollowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a spotlight or an arrow, press Play and drag your finger while the video runs.'**
+  String get viewerDrawFollowHint;
+
+  /// No description provided for @viewerDrawRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get viewerDrawRecording;
+
+  /// No description provided for @viewerDrawFollowPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play at 0.5x'**
+  String get viewerDrawFollowPlay;
+
+  /// No description provided for @viewerDrawFollowPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get viewerDrawFollowPause;
+
+  /// No description provided for @viewerDrawFollowRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the start of the drawing'**
+  String get viewerDrawFollowRestart;
+
+  /// No description provided for @viewerDrawOpacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Opacity'**
+  String get viewerDrawOpacity;
+
+  /// No description provided for @viewerDrawArrowStraight.
+  ///
+  /// In en, this message translates to:
+  /// **'Straight'**
+  String get viewerDrawArrowStraight;
+
+  /// No description provided for @viewerDrawArrowCurved.
+  ///
+  /// In en, this message translates to:
+  /// **'Curved'**
+  String get viewerDrawArrowCurved;
+
+  /// No description provided for @viewerDrawArrowDashed.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashed'**
+  String get viewerDrawArrowDashed;
+
+  /// No description provided for @viewerDrawCurveFlip.
+  ///
+  /// In en, this message translates to:
+  /// **'Bend the other way'**
+  String get viewerDrawCurveFlip;
+
+  /// No description provided for @viewerDrawToolPen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen'**
+  String get viewerDrawToolPen;
+
+  /// No description provided for @viewerDrawToolArrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow'**
+  String get viewerDrawToolArrow;
+
+  /// No description provided for @viewerDrawToolZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Shaded zone'**
+  String get viewerDrawToolZone;
+
+  /// No description provided for @viewerDrawToolSpotlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Spotlight'**
+  String get viewerDrawToolSpotlight;
+
+  /// No description provided for @viewerDrawToolCourt.
+  ///
+  /// In en, this message translates to:
+  /// **'Court'**
+  String get viewerDrawToolCourt;
+
+  /// No description provided for @viewerDrawHintPen.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw freehand.'**
+  String get viewerDrawHintPen;
+
+  /// No description provided for @viewerDrawHintArrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag from start to end.'**
+  String get viewerDrawHintArrow;
+
+  /// No description provided for @viewerDrawHintZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to create the zone. Tap a side to add a vertex; long-press a vertex to delete it.'**
+  String get viewerDrawHintZone;
+
+  /// No description provided for @viewerDrawHintSpotlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to place a spotlight; drag it to move it.'**
+  String get viewerDrawHintSpotlight;
+
+  /// No description provided for @viewerDrawHintCourt.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag from one corner of the visible court to the other.'**
+  String get viewerDrawHintCourt;
+
+  /// No description provided for @clipEditModeTrim.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim'**
+  String get clipEditModeTrim;
+
+  /// No description provided for @clipEditModePaint.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get clipEditModePaint;
+
+  /// No description provided for @clipEditModeSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get clipEditModeSpeed;
+
+  /// No description provided for @clipEditTrimHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the part you want to keep'**
+  String get clipEditTrimHint;
+
+  /// No description provided for @clipEditDrawingsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawings are applied to every frame of the saved clip.'**
+  String get clipEditDrawingsNote;
+
+  /// No description provided for @clipEditSpeedAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'New segment'**
+  String get clipEditSpeedAdd;
+
+  /// No description provided for @clipEditFreezeAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Freeze here'**
+  String get clipEditFreezeAdd;
+
+  /// No description provided for @clipEditSpeedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a segment to change the speed, or freeze the picture at the current moment.'**
+  String get clipEditSpeedEmpty;
+
+  /// No description provided for @clipEditSpeedPreviewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed and freezes are previewed here; they will be applied to the exported video in a future version.'**
+  String get clipEditSpeedPreviewNote;
 
   /// No description provided for @viewerReviewPlay.
   ///
@@ -1974,6 +2214,516 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connect over the internet with a code'**
   String get viewerRemoteCodeButton;
+
+  /// No description provided for @dossierPickerSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip, notes, player or number'**
+  String get dossierPickerSearchHint;
+
+  /// No description provided for @dossierFilterTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get dossierFilterTeam;
+
+  /// No description provided for @dossierFilterSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session / match'**
+  String get dossierFilterSession;
+
+  /// No description provided for @dossierFilterFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag folder'**
+  String get dossierFilterFolder;
+
+  /// No description provided for @dossierFilterRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get dossierFilterRating;
+
+  /// No description provided for @dossierFilterPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Player'**
+  String get dossierFilterPlayer;
+
+  /// No description provided for @dossierFilterTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get dossierFilterTags;
+
+  /// No description provided for @dossierFilterClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get dossierFilterClear;
+
+  /// No description provided for @dossierFilterDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get dossierFilterDone;
+
+  /// No description provided for @dataExportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export data (CSV)'**
+  String get dataExportCsv;
+
+  /// No description provided for @dataExportXml.
+  ///
+  /// In en, this message translates to:
+  /// **'Export XML (Sportscode)'**
+  String get dataExportXml;
+
+  /// No description provided for @dataExportPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing export…'**
+  String get dataExportPreparing;
+
+  /// No description provided for @dataExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export the data.'**
+  String get dataExportFailed;
+
+  /// No description provided for @dataExportUntagged.
+  ///
+  /// In en, this message translates to:
+  /// **'Untagged'**
+  String get dataExportUntagged;
+
+  /// No description provided for @dataExportGroupPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Player'**
+  String get dataExportGroupPlayer;
+
+  /// No description provided for @dataExportGroupRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get dataExportGroupRating;
+
+  /// No description provided for @dataExportGroupNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get dataExportGroupNote;
+
+  /// No description provided for @dataExportGroupSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get dataExportGroupSession;
+
+  /// No description provided for @dataExportGroupTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get dataExportGroupTeam;
+
+  /// No description provided for @presentationAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Present'**
+  String get presentationAction;
+
+  /// No description provided for @presentationPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get presentationPause;
+
+  /// No description provided for @presentationPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get presentationPlay;
+
+  /// No description provided for @presentationDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get presentationDraw;
+
+  /// No description provided for @presentationDrawDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get presentationDrawDone;
+
+  /// No description provided for @presentationPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous clip'**
+  String get presentationPrevious;
+
+  /// No description provided for @presentationNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next clip'**
+  String get presentationNext;
+
+  /// No description provided for @presentationClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close presentation'**
+  String get presentationClose;
+
+  /// No description provided for @presentationSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow speed 0.5x'**
+  String get presentationSlow;
+
+  /// No description provided for @presentationNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal speed 1x'**
+  String get presentationNormal;
+
+  /// No description provided for @presentationSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped {count} clips no longer in the library.'**
+  String presentationSkipped(int count);
+
+  /// No description provided for @presentationEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No clips to present.'**
+  String get presentationEmpty;
+
+  /// No description provided for @presentationError.
+  ///
+  /// In en, this message translates to:
+  /// **'This clip could not be played.'**
+  String get presentationError;
+
+  /// No description provided for @clubRoleClubAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Club administrator'**
+  String get clubRoleClubAdmin;
+
+  /// No description provided for @clubRoleHeadCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Head coach'**
+  String get clubRoleHeadCoach;
+
+  /// No description provided for @clubRoleAssistantCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant coach'**
+  String get clubRoleAssistantCoach;
+
+  /// No description provided for @clubRoleAnalyst.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyst'**
+  String get clubRoleAnalyst;
+
+  /// No description provided for @clubRoleGoalkeeperCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Goalkeeper coach'**
+  String get clubRoleGoalkeeperCoach;
+
+  /// No description provided for @clubSectionHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Club'**
+  String get clubSectionHeader;
+
+  /// No description provided for @clubSectionFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets which teams, sessions and clips you see on this device. This is interface visibility, not security.'**
+  String get clubSectionFooter;
+
+  /// No description provided for @clubNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Club name'**
+  String get clubNameLabel;
+
+  /// No description provided for @clubNameDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'My club'**
+  String get clubNameDefault;
+
+  /// No description provided for @clubActiveProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Active profile'**
+  String get clubActiveProfile;
+
+  /// No description provided for @clubActiveProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is using the app?'**
+  String get clubActiveProfileTitle;
+
+  /// No description provided for @clubMyTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'My teams and roles'**
+  String get clubMyTeams;
+
+  /// No description provided for @clubNoAssignments.
+  ///
+  /// In en, this message translates to:
+  /// **'No teams assigned'**
+  String get clubNoAssignments;
+
+  /// No description provided for @clubManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage assignments'**
+  String get clubManage;
+
+  /// No description provided for @clubManageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Club management'**
+  String get clubManageTitle;
+
+  /// No description provided for @clubCoachesHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Coaches'**
+  String get clubCoachesHeader;
+
+  /// No description provided for @clubAddCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Add coach'**
+  String get clubAddCoach;
+
+  /// No description provided for @clubCoachNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get clubCoachNameLabel;
+
+  /// No description provided for @clubAssignRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign team and role'**
+  String get clubAssignRole;
+
+  /// No description provided for @clubWholeClub.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole club'**
+  String get clubWholeClub;
+
+  /// No description provided for @clubTeamLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get clubTeamLabel;
+
+  /// No description provided for @clubRoleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get clubRoleLabel;
+
+  /// No description provided for @clubNoTeamsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no teams yet. Create them in the Teams section.'**
+  String get clubNoTeamsYet;
+
+  /// No description provided for @clubRemoveCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove coach'**
+  String get clubRemoveCoach;
+
+  /// No description provided for @clubRemoveCoachConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} and their assignments?'**
+  String clubRemoveCoachConfirm(String name);
+
+  /// No description provided for @clubUnnamedCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'No name'**
+  String get clubUnnamedCoach;
+
+  /// No description provided for @clubAuthorFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Author'**
+  String get clubAuthorFilter;
+
+  /// No description provided for @clubAuthorUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'No author'**
+  String get clubAuthorUnknown;
+
+  /// No description provided for @taggersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Taggers'**
+  String get taggersTitle;
+
+  /// No description provided for @taggersHostHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone who scans the camera\'s QR and uses their own pad tags in this session. It proves they know the QR; it is not strong security.'**
+  String get taggersHostHint;
+
+  /// No description provided for @taggersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has joined yet'**
+  String get taggersEmpty;
+
+  /// No description provided for @taggersOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get taggersOnline;
+
+  /// No description provided for @taggersOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get taggersOffline;
+
+  /// No description provided for @taggersKick.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get taggersKick;
+
+  /// No description provided for @taggersKicked.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was removed from the session'**
+  String taggersKicked(String name);
+
+  /// No description provided for @taggersShowQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Show QR to join'**
+  String get taggersShowQr;
+
+  /// No description provided for @taggersDiscarded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 message dropped (bad signature or time)} other{{count} messages dropped (bad signature or time)}}'**
+  String taggersDiscarded(num count);
+
+  /// No description provided for @taggersJoinScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Join with the QR'**
+  String get taggersJoinScan;
+
+  /// No description provided for @taggersNeedKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the camera\'s QR to tag as a team.'**
+  String get taggersNeedKey;
+
+  /// No description provided for @taggersPasteLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste link'**
+  String get taggersPasteLink;
+
+  /// No description provided for @taggersLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'QR link'**
+  String get taggersLinkLabel;
+
+  /// No description provided for @taggersLinkInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That link does not carry the team key.'**
+  String get taggersLinkInvalid;
+
+  /// No description provided for @taggersJoining.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining the team…'**
+  String get taggersJoining;
+
+  /// No description provided for @taggersJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{In the team · 1 tagger} other{In the team · {count} taggers}}'**
+  String taggersJoined(num count);
+
+  /// No description provided for @taggersWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to the camera: your tags are kept and will be sent when it is back.'**
+  String get taggersWaiting;
+
+  /// No description provided for @taggersPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 tag not sent yet} other{{count} tags not sent yet}}'**
+  String taggersPending(num count);
+
+  /// No description provided for @taggersRejectedKey.
+  ///
+  /// In en, this message translates to:
+  /// **'The QR key is not valid. Scan the camera\'s current QR.'**
+  String get taggersRejectedKey;
+
+  /// No description provided for @taggersRejectedClock.
+  ///
+  /// In en, this message translates to:
+  /// **'This device\'s clock does not match the camera\'s.'**
+  String get taggersRejectedClock;
+
+  /// No description provided for @taggersRejectedOther.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera did not accept the join.'**
+  String get taggersRejectedOther;
+
+  /// No description provided for @taggersKickedYou.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera removed you from the tagging team.'**
+  String get taggersKickedYou;
+
+  /// No description provided for @taggerRemoteNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} tagged «{tag}»'**
+  String taggerRemoteNotice(String name, String tag);
+
+  /// No description provided for @taggerRemoteUntag.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed «{tag}»'**
+  String taggerRemoteUntag(String name, String tag);
+
+  /// No description provided for @taggerUnknownTag.
+  ///
+  /// In en, this message translates to:
+  /// **'a tag'**
+  String get taggerUnknownTag;
 }
 
 class _AppLocalizationsDelegate

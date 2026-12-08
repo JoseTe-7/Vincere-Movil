@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vincere_handball/app/app.dart';
 import 'package:vincere_handball/core/capabilities.dart';
@@ -28,7 +29,7 @@ Future<SharedPreferences> _pumpCamera(
   tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 2.5;
   addTearDown(tester.view.reset);
-  SharedPreferences.setMockInitialValues({'role': 'camera', ...saved});
+  SharedPreferences.setMockInitialValues({'role': 'camera', 'app.locale': 'system', ...saved});
   final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -39,6 +40,9 @@ Future<SharedPreferences> _pumpCamera(
     ],
     child: const VincereHandballApp(),
   ));
+  await tester.pumpAndSettle();
+  // A saved role no longer skips the menu: open the Camera the way the menu does.
+  GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/camera');
   await tester.pumpAndSettle();
   return prefs;
 }
@@ -85,8 +89,8 @@ void main() {
 
   testWidgets('setup has a back arrow that returns to the main menu', (tester) async {
     await _pumpCamera(tester, FakeCaptureLayer());
-    expect(find.byTooltip('Volver al menú'), findsOneWidget);
-    await tester.tap(find.byTooltip('Volver al menú'));
+    expect(find.byTooltip('Volver'), findsOneWidget);
+    await tester.tap(find.byTooltip('Volver'));
     await tester.pumpAndSettle();
     expect(find.text('How would you like to use it?'), findsOneWidget);
   });
@@ -117,7 +121,7 @@ void main() {
     final fake = FakeCaptureLayer(cameraGranted: false);
     await _pumpCamera(tester, fake);
     expect(fake.starts, isEmpty);
-    expect(find.text('VincereHandball needs camera permission to record.'), findsOneWidget);
+    expect(find.text('VincereHandball needs camera and storage permissions to record. On Android 8.1 and 9, also allow storage access.'), findsOneWidget);
 
     fake.cameraGranted = true;
     await tester.tap(find.text('Try again'));
@@ -175,14 +179,14 @@ void main() {
     expect(find.text('Not charging. Connect power for long sessions.'), findsOneWidget);
   });
 
-  testWidgets('operating mode turns the preview off and a tap brings it back', (tester) async {
+  testWidgets('power-saving mode turns the preview off and a tap brings it back', (tester) async {
     final fake = FakeCaptureLayer();
     await _pumpCamera(tester, fake);
     fake.statsController.add(stats());
     await tester.pumpAndSettle();
 
-    // Match mode is armed by dragging the thumb across the pill.
-    await tester.drag(find.byKey(const Key('camera-match-mode')), const Offset(400, 0));
+    // Power-saving mode is a single button: one tap darkens the screen.
+    await tester.tap(find.byKey(const Key('camera-power-saver')));
     await tester.pumpAndSettle();
     expect(fake.calls.last, 'preview:false');
     expect(find.byType(Texture), findsNothing);
@@ -193,6 +197,27 @@ void main() {
     expect(fake.calls.last, 'preview:true');
     expect(find.byType(Texture), findsOneWidget);
     expect(fake.starts, ['1080p30'], reason: 'operating mode must not restart capture');
+  });
+
+  testWidgets('the Camera has no manual recording controls and no Entreno/Partido slider', (tester) async {
+    final server = FakeServerPlatform();
+    final fake = FakeCaptureLayer();
+    await _pumpCamera(tester, fake, server: server);
+    fake.statsController.add(stats());
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('camera-power-saver')), findsOneWidget);
+    expect(find.byKey(const Key('camera-match-mode')), findsNothing);
+    expect(find.byKey(const Key('camera-recording')), findsNothing);
+    expect(_rec('record'), findsNothing);
+    expect(find.text('ENTRENO'), findsNothing);
+
+    // The same in the power-saving screen the first viewer switches on.
+    server.last!.viewers.add(1);
+    await tester.pumpAndSettle();
+    expect(_operating(tester), isTrue);
+    expect(find.byKey(const Key('camera-recording')), findsNothing);
+    expect(_rec('record'), findsNothing);
   });
 
   testWidgets('camera errors are shown until dismissed', (tester) async {
@@ -226,7 +251,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Switch role'));
     await tester.pumpAndSettle();
-    expect(find.text('Choose a role'), findsOneWidget);
+    expect(find.text('How would you like to use it?'), findsOneWidget);
     expect(fake.calls.last, 'stop');
     expect(prefs.getString('role'), isNull);
   });
@@ -306,131 +331,14 @@ void main() {
       expect(find.text('Recovered a 47 min recording'), findsNothing);
     });
 
-    testWidgets('starts idle; Record, Pause and Finish with a confirmation', (tester) async {
+    testWidgets('tells when a recording asked for by a viewer stopped because the Camera ran out of space',
+        (tester) async {
       final fake = FakeCaptureLayer();
       await _pumpCamera(tester, fake, height: 2400);
-      // Idle: just the Record button over the picture, no black caption bar.
-      expect(find.text('Full recording'), findsNothing);
-      expect(_rec('record'), findsOneWidget);
-      expect(_rec('pause'), findsNothing);
-      expect(_rec('finish'), findsNothing);
-      expect(fake.calls.where((c) => c.startsWith('record')), isEmpty, reason: 'the session starts paused');
-
-      await _tapNow(tester, _rec('record'));
-      expect(fake.calls.last, 'recordStart:0');
-      expect(_rec('pause'), findsOneWidget);
-
-      fake.statsController.add(stats(recording: recStatus(state: RecordingState.recording, elapsedMs: 754000, parts: 2)));
-      await tester.pumpAndSettle();
-      expect(find.text('12:34 · part 2'), findsOneWidget);
-      expect(find.text('10 h left'), findsOneWidget);
-
-      await _tapNow(tester, _rec('pause'));
-      expect(fake.calls.last, 'recordPause');
-      expect(find.textContaining('Paused'), findsOneWidget);
-
-      // Finish asks first; "Keep recording" changes nothing.
-      await _tapNow(tester, _rec('finish'));
-      expect(find.text('Finish the recording?'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('rec-finish-keep')));
-      await tester.pumpAndSettle();
-      expect(fake.calls.where((c) => c == 'recordStop'), isEmpty);
-
-      await _tapNow(tester, _rec('finish'));
-      await tester.tap(find.byKey(const ValueKey('rec-finish-confirm')));
-      await tester.pumpAndSettle();
-      expect(fake.calls.last, 'recordStop');
-      expect(find.textContaining('Recording saved to the camera'), findsOneWidget);
-      expect(_rec('finish'), findsNothing);
-    });
-
-    testWidgets('Record and Resume can include the last 30 s from the menu or a long-press', (tester) async {
-      final fake = FakeCaptureLayer();
-      await _pumpCamera(tester, fake, height: 2400);
-
-      await _tapNow(tester, _rec('record-menu'));
-      expect(find.text('Record including the last 30 s'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('rec-include-30')));
-      await tester.pumpAndSettle();
-      expect(fake.calls.last, 'recordStart:30');
-
-      await _tapNow(tester, _rec('pause'));
-      await tester.longPress(_rec('record'));
-      await tester.pumpAndSettle();
-      expect(find.text('Resume including the last 30 s'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('rec-include-30')));
-      await tester.pumpAndSettle();
-      expect(fake.calls.last, 'recordStart:30');
-    });
-
-    testWidgets('no space to start is explained', (tester) async {
-      final fake = FakeCaptureLayer()..recordStartError = PlatformException(code: 'no_space');
-      await _pumpCamera(tester, fake, height: 2400);
-      await _tapNow(tester, _rec('record'));
-      expect(find.text('Not enough space on the camera to record (it needs 1 GB free)'), findsOneWidget);
-    });
-
-    testWidgets('warns on low space and tells when the Camera stopped for it', (tester) async {
-      final fake = FakeCaptureLayer();
-      await _pumpCamera(tester, fake, height: 2400);
-      fake.recordingController
-          .add(recStatus(state: RecordingState.recording, elapsedMs: 60000, remainingMs: 8 * 60000, lowSpace: true));
-      await tester.pumpAndSettle();
-      expect(find.text('Low space: 8 min left'), findsOneWidget);
-
       fake.recordingSavedController
           .add(RecordingSaved(name: 'a.mp4', parts: 1, durationMs: 3600000, bytes: 1, reason: RecordingEnd.lowSpace));
       await tester.pumpAndSettle();
       expect(find.text('The camera ran out of space: the recording stopped and was saved (1 h)'), findsOneWidget);
-    });
-
-    testWidgets('works from the operating screen without waking it', (tester) async {
-      final server = FakeServerPlatform();
-      final fake = FakeCaptureLayer();
-      await _pumpCamera(tester, fake, server: server);
-      server.last!.viewers.add(1);
-      await tester.pumpAndSettle();
-      expect(_operating(tester), isTrue);
-
-      await tester.tap(_rec('record'));
-      await tester.pumpAndSettle();
-      expect(fake.calls.last, 'recordStart:0');
-      expect(_operating(tester), isTrue);
-
-      await tester.tap(_rec('pause'));
-      await tester.pumpAndSettle();
-      expect(fake.calls.last, 'recordPause');
-
-      await tester.tap(_rec('finish'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('rec-finish-confirm')));
-      await tester.pumpAndSettle();
-      expect(fake.calls.last, 'recordStop');
-      expect(_operating(tester), isTrue);
-    });
-
-    testWidgets('a profile change keeps the recording going', (tester) async {
-      final fake = FakeCaptureLayer();
-      await _pumpCamera(tester, fake);
-      await _tapNow(tester, _rec('record'));
-      await _openAdvanced(tester);
-      await _tapVisible(tester, find.byKey(const Key('camera-profile')));
-      await tester.tap(find.text('1080p60 · 20 Mbps · 9.0 GB/h').last);
-      await tester.pumpAndSettle();
-
-      expect(fake.starts, ['1080p30', '1080p60']);
-      expect(fake.calls.where((c) => c == 'recordStop' || c == 'recordPause'), isEmpty);
-      expect(_rec('pause'), findsOneWidget);
-    });
-
-    testWidgets('leaving the Camera finishes the recording, then stops capture', (tester) async {
-      final fake = FakeCaptureLayer();
-      await _pumpCamera(tester, fake, height: 2400);
-      await _tapNow(tester, _rec('record'));
-
-      await tester.tap(find.byTooltip('Switch role'));
-      await tester.pumpAndSettle();
-      expect(fake.calls.skipWhile((c) => c != 'recordStop').toList(), ['recordStop', 'stop']);
     });
   });
 
@@ -500,7 +408,7 @@ void main() {
       expect(secrets.code, matches(RegExp(r'^\d{6}$')));
       expect(secrets.token, matches(RegExp(r'^[0-9a-f]{32}$')));
 
-      final url = 'http://192.168.43.1:8080/?k=${secrets.token}';
+      final url = 'http://192.168.43.1:8080/?k=${secrets.token}&m=${api.config.taggerHub!.signer.secret}';
       await _openInvite(tester);
       expect(find.text('${secrets.code.substring(0, 3)} ${secrets.code.substring(3)}'), findsOneWidget);
       expect(find.text(url), findsOneWidget);
@@ -531,6 +439,7 @@ void main() {
 
     testWidgets('says so when there is no Wi-Fi or hotspot', (tester) async {
       await _pumpCamera(tester, FakeCaptureLayer(), server: FakeServerPlatform(address: null), height: 2400);
+      await _openInvite(tester);
       expect(find.byType(QrImageView), findsNothing);
       expect(find.textContaining('No Wi-Fi or hotspot found'), findsOneWidget);
     });

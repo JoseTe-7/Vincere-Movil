@@ -30,10 +30,9 @@ void main() {
         ),
       );
 
-  testWidgets('Android shows Save to gallery and Share', (tester) async {
+  testWidgets('Android shows one Export button (gallery or Drive)', (tester) async {
     await pump(tester, Capabilities.nativeAndroid, _FileClip());
-    expect(find.byKey(const ValueKey('review-gallery')), findsOneWidget);
-    expect(find.byKey(const ValueKey('review-share')), findsOneWidget);
+    expect(find.byKey(const ValueKey('review-export')), findsOneWidget);
   });
 
   testWidgets('web shows neither', (tester) async {

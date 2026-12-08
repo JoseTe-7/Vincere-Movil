@@ -67,7 +67,7 @@ class Dossier {
       };
 }
 
-/// Dossiers live in shared_preferences (the library schema is untouched); they only hold clip ids.
+/// Recopilaciones (formerly «dossiers», hence the names in code) live in shared_preferences (the library schema is untouched); they only hold clip ids.
 class DossiersNotifier extends Notifier<List<Dossier>> {
   static const storageKey = 'playlists.dossiers.v1';
 
@@ -83,7 +83,7 @@ class DossiersNotifier extends Notifier<List<Dossier>> {
   }
 
   Dossier create(String name) {
-    final d = Dossier(id: const Uuid().v4(), name: name.trim().isEmpty ? 'Dossier' : name.trim(), createdAt: DateTime.now());
+    final d = Dossier(id: const Uuid().v4(), name: name.trim().isEmpty ? 'Recopilación' : name.trim(), createdAt: DateTime.now());
     _set([d, ...state]);
     return d;
   }

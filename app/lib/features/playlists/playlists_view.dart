@@ -6,17 +6,19 @@ import '../../core/gallery_permissions.dart';
 import '../../core/widgets/text_input_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/library_providers.dart';
-import '../teams/team_catalog.dart';
 import '../viewer/clips/clip_export.dart';
 import '../viewer/clips/export_preferences.dart';
 import '../viewer/tags/tags.dart';
 import '../viewer/ui/clip_list.dart';
+import '../data_export/data_export_actions.dart';
 import 'clip_filter.dart';
 import 'dossier.dart';
+import 'dossier_clip_picker.dart';
 import 'dossier_export.dart';
 import 'library_clips_provider.dart';
+import 'presentation_page.dart';
 
-/// "Dossiers" tab of the library: playlists of clips from any session.
+/// "Recopilaciones" tab of the library: playlists of clips from any session.
 class PlaylistsView extends ConsumerWidget {
   const PlaylistsView({super.key});
 
@@ -32,7 +34,7 @@ class PlaylistsView extends ConsumerWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.playlist_play_rounded, size: 64, color: theme.colorScheme.primary),
               const SizedBox(height: 12),
-              Text('Crea tu primer dossier', style: theme.textTheme.titleLarge),
+              Text('Crea tu primera recopilación', style: theme.textTheme.titleLarge),
               const SizedBox(height: 6),
               Text(
                 'Reúne clips de cualquier sesión, ordénalos, añade notas tácticas y expórtalos como un solo vídeo.',
@@ -57,11 +59,19 @@ class PlaylistsView extends ConsumerWidget {
                 ),
                 title: Text(d.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text('${d.items.length} clips · ${DateFormat.yMMMd().format(d.createdAt)}'),
-                trailing: IconButton(
-                  tooltip: 'Eliminar dossier',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => _confirmDelete(context, ref, d),
-                ),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  IconButton(
+                    key: ValueKey('dossier-present-${d.id}'),
+                    tooltip: AppLocalizations.of(context).presentationAction,
+                    icon: const Icon(Icons.play_circle_outline_rounded),
+                    onPressed: d.items.isEmpty ? null : () => Navigator.of(context).push(PresentationPage.route(d.id)),
+                  ),
+                  IconButton(
+                    tooltip: 'Eliminar recopilación',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => _confirmDelete(context, ref, d),
+                  ),
+                ]),
                 onTap: () => Navigator.of(context).push(DossierPage.route(d.id)),
               ),
             );
@@ -75,7 +85,7 @@ class PlaylistsView extends ConsumerWidget {
           onPressed: () async {
             final name = await showTextInputDialog(
               context: context,
-              title: 'Nuevo dossier',
+              title: 'Nueva recopilación',
               label: 'Nombre (rival, jornada, tema…)',
               initialValue: '',
             );
@@ -84,7 +94,7 @@ class PlaylistsView extends ConsumerWidget {
             await Navigator.of(context).push(DossierPage.route(d.id));
           },
           icon: const Icon(Icons.add),
-          label: const Text('Nuevo dossier'),
+          label: const Text('Nueva recopilación'),
         ),
       ),
     ]);
@@ -126,7 +136,7 @@ class _DossierPageState extends ConsumerState<DossierPage> {
   @override
   Widget build(BuildContext context) {
     final dossier = _dossier;
-    if (dossier == null) return Scaffold(appBar: AppBar(), body: const Center(child: Text('Dossier no encontrado')));
+    if (dossier == null) return Scaffold(appBar: AppBar(), body: const Center(child: Text('Recopilación no encontrada')));
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final notifier = ref.read(dossiersProvider.notifier);
@@ -136,13 +146,26 @@ class _DossierPageState extends ConsumerState<DossierPage> {
       appBar: AppBar(
         title: Text(dossier.name, overflow: TextOverflow.ellipsis),
         actions: [
+          DataExportMenuButton(
+            name: dossier.name,
+            collection: dossier.name,
+            enabled: dossier.items.any((i) => byId.containsKey(i.clipId)),
+            loadClips: (ref) async {
+              final all = {for (final c in await ref.read(libraryClipsProvider.future)) c.id: c};
+              final current = ref.read(dossiersProvider).where((d) => d.id == dossier.id).firstOrNull ?? dossier;
+              return [
+                for (final i in current.items)
+                  ?all[i.clipId],
+              ];
+            },
+          ),
           IconButton(
             tooltip: 'Renombrar',
             icon: const Icon(Icons.edit_outlined),
             onPressed: () async {
               final name = await showTextInputDialog(
                 context: context,
-                title: 'Renombrar dossier',
+                title: 'Renombrar recopilación',
                 label: 'Nombre',
                 initialValue: dossier.name,
               );
@@ -166,7 +189,7 @@ class _DossierPageState extends ConsumerState<DossierPage> {
             key: const ValueKey('dossier-section-intros'),
             dense: true,
             title: const Text('Intro por sesión / rival'),
-            subtitle: const Text('Portada del dossier y una diapositiva antes de cada sesión'),
+            subtitle: const Text('Portada de la recopilación y una diapositiva antes de cada sesión'),
             value: dossier.sectionIntros,
             onChanged: (v) => notifier.setSectionIntros(dossier.id, v),
           ),
@@ -329,156 +352,17 @@ class _DossierPageState extends ConsumerState<DossierPage> {
       slideFor: (title) => titleSlide(title, options),
     );
     if (plan.clips.isEmpty) {
-      messenger.showSnackBar(const SnackBar(content: Text('Los clips del dossier ya no están en la biblioteca.')));
+      messenger.showSnackBar(const SnackBar(content: Text('Los clips de la recopilación ya no están en la biblioteca.')));
       return;
     }
     setState(() => _exporting = true);
-    messenger.showSnackBar(const SnackBar(content: Text('Creando el vídeo del dossier…'), duration: Duration(minutes: 10)));
+    messenger.showSnackBar(const SnackBar(content: Text('Creando el vídeo de la recopilación…'), duration: Duration(minutes: 10)));
     final result = await exportDossier(plan, dossier.name, options, share: destination);
     messenger.hideCurrentSnackBar();
     if (mounted) setState(() => _exporting = false);
     messenger.showSnackBar(SnackBar(
-      content: Text(result == ClipExportResult.done ? 'Dossier exportado.' : 'No se pudo exportar el dossier.'),
+      content: Text(result == ClipExportResult.done ? 'Recopilación exportada.' : 'No se pudo exportar la recopilación.'),
     ));
   }
 }
 
-/// Picks clips from the whole library with combinable filters (team, player, tags, rival/session).
-class DossierClipPicker extends ConsumerStatefulWidget {
-  const DossierClipPicker({super.key, required this.dossier});
-
-  final Dossier dossier;
-
-  static Route<List<String>> route(Dossier dossier) =>
-      MaterialPageRoute<List<String>>(builder: (_) => DossierClipPicker(dossier: dossier));
-
-  @override
-  ConsumerState<DossierClipPicker> createState() => _DossierClipPickerState();
-}
-
-class _DossierClipPickerState extends ConsumerState<DossierClipPicker> {
-  ClipFilter _filter = const ClipFilter();
-  final _selected = <String>[];
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final all = ref.watch(libraryClipsProvider);
-    final teams = ref.watch(teamCatalogProvider).value ?? const <TeamSummary>[];
-    final playersByTeam = ref.watch(teamPlayersProvider).value ?? const <String, List<TeamPlayerSummary>>{};
-    final already = {for (final i in widget.dossier.items) i.clipId};
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Añadir clips'),
-        actions: [
-          if (!_filter.isEmpty)
-            TextButton(onPressed: () => setState(() => _filter = const ClipFilter()), child: const Text('Limpiar')),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: FilledButton(
-            key: const ValueKey('dossier-picker-add'),
-            onPressed: _selected.isEmpty ? null : () => Navigator.pop(context, _selected),
-            child: Text(_selected.isEmpty ? 'Selecciona clips' : 'Añadir ${_selected.length} clips'),
-          ),
-        ),
-      ),
-      body: all.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => Center(child: Text(l10n.libraryLoadError)),
-        data: (clips) {
-          final tagNames = ({for (final c in clips) ...c.labels}.toList()..sort());
-          final shownPlayers = [
-            for (final e in playersByTeam.entries)
-              if (_filter.teamIds.isEmpty || _filter.teamIds.contains(e.key)) ...e.value,
-          ];
-          final visible = _filter.apply(clips);
-          Widget group(String title, List<Widget> chips) => chips.isEmpty
-              ? const SizedBox.shrink()
-              : Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                    const SizedBox(height: 4),
-                    Wrap(spacing: 8, runSpacing: 0, children: chips),
-                  ]),
-                );
-          return Column(children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-              child: TextField(
-                key: const ValueKey('dossier-picker-text'),
-                decoration: const InputDecoration(
-                  hintText: 'Rival o sesión',
-                  prefixIcon: Icon(Icons.search),
-                  isDense: true,
-                ),
-                onChanged: (v) => setState(() => _filter = _filter.copyWith(text: v)),
-              ),
-            ),
-            group('Equipo', [
-              for (final t in teams)
-                FilterChip(
-                  key: ValueKey('dossier-team-${t.id}'),
-                  label: Text(t.name),
-                  selected: _filter.teamIds.contains(t.id),
-                  onSelected: (_) => setState(() => _filter = _filter.copyWith(teamIds: toggled(_filter.teamIds, t.id))),
-                ),
-            ]),
-            group('Jugador', [
-              for (final p in shownPlayers)
-                FilterChip(
-                  key: ValueKey('dossier-player-${p.id}'),
-                  label: Text('${p.number} ${p.name}'),
-                  selected: _filter.players.contains(p.name),
-                  onSelected: (_) => setState(() => _filter = _filter.copyWith(players: toggled(_filter.players, p.name))),
-                ),
-            ]),
-            group('Etiquetas', [
-              for (final t in tagNames)
-                FilterChip(
-                  key: ValueKey('dossier-tag-$t'),
-                  label: Text(t),
-                  selected: _filter.tags.contains(t),
-                  onSelected: (_) => setState(() => _filter = _filter.copyWith(tags: toggled(_filter.tags, t))),
-                ),
-            ]),
-            const Divider(),
-            Expanded(
-              child: visible.isEmpty
-                  ? const Center(child: Text('Ningún clip coincide con los filtros.'))
-                  : ListView.builder(
-                      itemCount: visible.length,
-                      itemBuilder: (context, i) {
-                        final c = visible[i];
-                        final isIn = already.contains(c.id);
-                        final picked = _selected.contains(c.id);
-                        final title = c.entry.clip.title ??
-                            DateFormat.yMd().add_Hm().format(c.entry.clip.requestedAt);
-                        return CheckboxListTile(
-                          key: ValueKey('dossier-pick-${c.id}'),
-                          value: isIn || picked,
-                          onChanged: isIn
-                              ? null
-                              : (v) => setState(() => v == true ? _selected.add(c.id) : _selected.remove(c.id)),
-                          title: Text(title),
-                          subtitle: Text(
-                            [c.session.name, if (c.labels.isNotEmpty) c.labels.join(', ')].join(' · '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          secondary: isIn ? const Icon(Icons.playlist_add_check) : null,
-                        );
-                      },
-                    ),
-            ),
-          ]);
-        },
-      ),
-    );
-  }
-}

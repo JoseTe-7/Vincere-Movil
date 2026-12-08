@@ -32,7 +32,7 @@ class RoleGatePage extends ConsumerWidget {
               final contentWidth = constraints.maxWidth > 860 ? 860.0 : constraints.maxWidth;
               final innerWidth = contentWidth - 44;
               final columns = innerWidth >= 576 ? 2 : 1;
-              final gap = 14.0;
+              final gap = 16.0;
               final tileWidth = (innerWidth - gap * (columns - 1)) / columns;
               return Center(
                 child: ConstrainedBox(
@@ -69,20 +69,20 @@ class RoleGatePage extends ConsumerWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('VincereHandball', style: text.headlineSmall?.copyWith(color: palette.onHero, fontWeight: FontWeight.w900, letterSpacing: -.5)),
+                                  Text('VincereHandball', style: text.headlineSmall?.copyWith(color: palette.onHero, fontWeight: FontWeight.w600, letterSpacing: -.3)),
                                   const SizedBox(height: 5),
-                                  Text(l10n.brandTagline, style: text.labelMedium?.copyWith(color: const Color(0xFF8EDCFF), fontWeight: FontWeight.w800, letterSpacing: 1.0)),
+                                  Text(l10n.brandTagline, style: text.labelMedium?.copyWith(color: const Color(0xFF8EDCFF), fontWeight: FontWeight.w600, letterSpacing: .8)),
                                 ],
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 26),
-                      Text(l10n.roleGateTitle, style: text.titleLarge?.copyWith(color: theme.colorScheme.onSurface, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 32),
+                      Text(l10n.roleGateTitle, style: text.titleLarge?.copyWith(color: theme.colorScheme.onSurface, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 5),
                       Text(l10n.roleGateSubtitle, style: text.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 20),
                       Wrap(
                         spacing: gap,
                         runSpacing: gap,
@@ -134,7 +134,7 @@ class RoleGatePage extends ConsumerWidget {
                             width: tileWidth,
                             icon: Icons.account_circle_rounded,
                             title: 'Usuario / Perfil',
-                            subtitle: 'Datos de usuario y conexión con Drive',
+                            subtitle: 'Identidad, Google Drive y actividad',
                             accent: const Color(0xFF55A9F5),
                             onTap: () => context.push('/profile'),
                           ),
@@ -193,17 +193,17 @@ class _DashboardTile extends StatelessWidget {
     final palette = VincerePalette.of(context);
     return SizedBox(
       width: width,
-      height: 116,
+      height: 120,
       child: Material(
         color: palette.heroSurface,
-        borderRadius: BorderRadius.circular(19),
+        borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(19),
-              border: Border.all(color: accent.withValues(alpha: .48)),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: accent.withValues(alpha: .35)),
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -216,7 +216,7 @@ class _DashboardTile extends StatelessWidget {
                 Container(
                   width: 54,
                   height: 54,
-                  decoration: BoxDecoration(color: accent.withValues(alpha: .16), borderRadius: BorderRadius.circular(16)),
+                  decoration: BoxDecoration(color: accent.withValues(alpha: .16), borderRadius: BorderRadius.circular(14)),
                   child: Icon(icon, color: accent, size: 29),
                 ),
                 const SizedBox(width: 14),
@@ -225,8 +225,8 @@ class _DashboardTile extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: palette.onHero, fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 5),
+                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: palette.onHero, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 4),
                       Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: palette.onHeroMuted, height: 1.25)),
                     ],
                   ),

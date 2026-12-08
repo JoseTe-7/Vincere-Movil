@@ -1,7 +1,8 @@
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vincere_handball/features/club/club_role.dart';
 import 'package:vincere_handball/features/library/data/library_database.dart';
 
 import 'generated/schema.dart';
@@ -124,5 +125,79 @@ void main() {
     addTearDown(db.close);
     final row = await db.customSelect('PRAGMA foreign_keys').getSingle();
     expect(row.data.values.single, 1);
+  });
+
+  test('v5 → v6: club, owner and session teams are created; quick notes are dropped', () async {
+    final schema = await verifier.schemaAt(5);
+    final raw = schema.rawDatabase;
+    raw.execute("INSERT INTO sessions (id, name, type, started_at) VALUES ('s1', 'S1', 'match', 1761825600)");
+    raw.execute("INSERT INTO sessions (id, name, type, started_at) VALUES ('s2', 'S2', 'training', 1761825700)");
+    raw.execute(
+      'INSERT INTO clips (id, session_id, request_id, requested_at, file_path, size_bytes, notes, created_at, updated_at) '
+      "VALUES ('c1', 's1', 'r1', 1761825600, '/f/c1.mp4', 10, 'texto del clip', 1761825600, 1761825600)",
+    );
+    raw.execute("INSERT INTO clip_tags (clip_id, tag_id) VALUES ('c1', 't1')");
+    raw.execute(
+      'INSERT INTO clip_quick_notes (id, clip_id, kind, body, created_at) '
+      "VALUES ('n1', 'c1', 'text', 'Buen bloqueo', 1761825600)",
+    );
+    final db = LibraryDatabase(
+      schema.newConnection(),
+      clubSeed: const ClubSeed(
+        clubName: 'CB Norte',
+        ownerName: 'Ana Ruiz',
+        ownerAnalystId: 'ABC123XYZ456',
+        teamBySession: {'s1': 'team-a'},
+      ),
+    );
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 6);
+
+    final club = (await db.select(db.clubs).get()).single;
+    expect(club.name, 'CB Norte');
+    final coach = (await db.select(db.coachProfiles).get()).single;
+    expect((coach.clubId, coach.fullName, coach.analystId), (club.id, 'Ana Ruiz', 'ABC123XYZ456'));
+    final assignment = (await db.select(db.teamAssignments).get()).single;
+    expect((assignment.coachId, assignment.teamId, assignment.role), (coach.id, null, ClubRole.clubAdmin));
+
+    final s1 = (await db.session('s1'))!;
+    final s2 = (await db.session('s2'))!;
+    expect((s1.clubId, s1.teamId), (club.id, 'team-a'));
+    expect((s2.clubId, s2.teamId), (club.id, null));
+
+    // Existing clips keep their text notes and tags; authorship starts empty.
+    final clip = (await db.clip('c1'))!;
+    expect((clip.filePath, clip.notes, clip.authorName, clip.authorRole), ('/f/c1.mp4', 'texto del clip', null, null));
+    expect((await db.select(db.clipTags).get()).single.eventId, isNull);
+    final tables = await db.customSelect("SELECT name FROM sqlite_master WHERE type = 'table'").get();
+    expect([for (final r in tables) r.read<String>('name')], isNot(contains('clip_quick_notes')));
+  });
+
+  test('v5 → v6 without a seed still creates a default club', () async {
+    final schema = await verifier.schemaAt(5);
+    schema.rawDatabase.execute("INSERT INTO sessions (id, name, type, started_at) VALUES ('s1', 'S', 'match', 1761825600)");
+    final db = LibraryDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 6);
+    final club = (await db.select(db.clubs).get()).single;
+    expect(club.name, 'Mi club');
+    expect((await db.session('s1'))!.clubId, club.id);
+  });
+
+  test('clip tag event ids are unique when present', () async {
+    final db = LibraryDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final s = await db.createSession(name: 'S', type: SessionType.match);
+    final now = DateTime(2026, 1, 1);
+    for (final id in ['c1', 'c2']) {
+      await db.addClip(ClipsCompanion.insert(
+          id: id, sessionId: s.id, requestedAt: now, filePath: '/f/$id', sizeBytes: 1, createdAt: now, updatedAt: now));
+    }
+    Future<void> tag(String clip, String tagId, String? event) => db.into(db.clipTags).insert(
+        ClipTagsCompanion.insert(clipId: clip, tagId: tagId, eventId: Value(event), hostSeq: const Value(1)));
+    await tag('c1', 'a', null);
+    await tag('c1', 'b', null);
+    await tag('c1', 'c', 'e1');
+    await expectLater(tag('c2', 'c', 'e1'), throwsA(anything));
   });
 }

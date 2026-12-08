@@ -9,6 +9,7 @@ import '../../../core/widgets/text_input_dialog.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../profile/drive_folder_picker.dart';
 import '../../profile/drive_provider.dart';
+import '../../profile/analyst_profile.dart';
 import '../clips/clip_batch_export.dart';
 import '../clips/clip_export.dart';
 import '../clips/clip_intro_config.dart';
@@ -202,7 +203,7 @@ class _ClipExportActionsState extends ConsumerState<ClipExportActions> {
         final account = await drive.restoreAccount();
         if (account == null) throw StateError('Conecta Google Drive desde Usuario / Perfil antes de subir archivos.');
         if (!mounted) return;
-        final folder = await showDriveFolderPicker(context, drive);
+        final folder = await showDriveFolderPicker(context, drive, initial: ref.read(driveTargetProvider).folder);
         if (!mounted || folder == null) return;
         temporaryOutput = await ClipBatchExport.joinedFile(
           batch,

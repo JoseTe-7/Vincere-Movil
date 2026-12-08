@@ -12,6 +12,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 Future<SharedPreferences> _pumpViewer(WidgetTester tester, {Capabilities caps = Capabilities.nativeAndroid}) async {
   SharedPreferences.setMockInitialValues({'role': 'viewer', LocaleNotifier.storageKey: 'en'});
   final prefs = await SharedPreferences.getInstance();
+  tester.view.physicalSize = const Size(2400, 3000);
+  tester.view.devicePixelRatio = 2.0;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
@@ -34,6 +37,7 @@ void main() {
     final prefs = await _pumpViewer(tester);
     expect(find.text('Settings'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const ValueKey('settings-section-export')));
     await tester.tap(find.byKey(const ValueKey('settings-section-export')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('settings-post-3')));
@@ -41,13 +45,14 @@ void main() {
     expect(prefs.getInt(SavePresetsNotifier.postKey), 3);
     // Every export control lives in this same section: no second menu to open.
     expect(find.text('Configurar exportaciones'), findsNothing);
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('settings-export-overlays')), 300);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('settings-export-overlays')), 300, scrollable: find.byType(Scrollable).last);
     expect(find.byKey(const ValueKey('settings-export-overlays')), findsOneWidget);
     expect(find.byKey(const ValueKey('settings-savebar')), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const ValueKey('settings-section-appearance')));
     await tester.tap(find.byKey(const ValueKey('settings-section-appearance')));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('settings-theme')), 200);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('settings-theme')), 200, scrollable: find.byType(Scrollable).last);
     await tester.tap(find.text('Light'));
     await tester.pumpAndSettle();
     expect(Theme.of(tester.element(find.text('Settings'))).brightness, Brightness.light);
@@ -57,9 +62,10 @@ void main() {
     expect(find.text('Ajustes'), findsOneWidget);
     expect(find.text('Tema'), findsOneWidget);
     expect(prefs.getString(LocaleNotifier.storageKey), 'es');
+    await tester.ensureVisible(find.byKey(const ValueKey('settings-section-recording')));
     await tester.tap(find.byKey(const ValueKey('settings-section-recording')));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('settings-storage')), 200);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('settings-storage')), 200, scrollable: find.byType(Scrollable).last);
     expect(find.text('12,3 MB en 2 clips'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Volver'));
@@ -70,6 +76,7 @@ void main() {
 
   testWidgets('the permissions section lists the critical permissions', (tester) async {
     await _pumpViewer(tester);
+    await tester.ensureVisible(find.byKey(const ValueKey('settings-section-permissions')));
     await tester.tap(find.byKey(const ValueKey('settings-section-permissions')));
     await tester.pumpAndSettle();
     for (final id in ['camera', 'microphone', 'gallery', 'local-network']) {
@@ -81,6 +88,7 @@ void main() {
   testWidgets('web hides storage usage', (tester) async {
     await _pumpViewer(tester, caps: Capabilities.web);
     expect(find.text('Settings'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('settings-section-recording')));
     await tester.tap(find.byKey(const ValueKey('settings-section-recording')));
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).last, const Offset(0, -2000));

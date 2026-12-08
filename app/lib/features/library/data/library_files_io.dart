@@ -12,6 +12,9 @@ Future<void> deleteClipFiles(Iterable<String> paths) async {
         '$path.drawings.json',
         '$path.drawings.json.tmp',
         '$path.drawings.json.bak',
+        '$path.analysis.json',
+        '$path.analysis.json.tmp',
+        '$path.analysis.json.bak',
         '$path.thumb.jpg',
         '$path.thumb.jpg.part',
       ]) {
@@ -60,5 +63,15 @@ Future<void> deleteClipFiles(Iterable<String> paths) async {
     } on FileSystemException {
       // Another clip may still be using the directory.
     }
+  }
+}
+
+/// Best effort: removes `<library root>/notes/`, where the removed voice quick notes were kept.
+Future<void> deleteLegacyNotesDir(String root) async {
+  try {
+    final dir = Directory('$root/notes');
+    if (await dir.exists()) await dir.delete(recursive: true);
+  } catch (_) {
+    // Strays are harmless; nothing reads this folder any more.
   }
 }

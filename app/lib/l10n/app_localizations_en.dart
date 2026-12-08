@@ -70,10 +70,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cameraProfile => 'Quality';
 
   @override
-  String get cameraStartOperating => 'Start match mode';
+  String get cameraStartOperating => 'Turn on power-saving mode';
 
   @override
-  String get cameraOperatingHint => 'Tap anywhere to return to setup';
+  String get cameraOperatingHint =>
+      'Power-saving mode: tap the screen to light it up again';
 
   @override
   String cameraOperatingStatus(int seconds, int clips, String temperature) {
@@ -379,6 +380,136 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewerDrawDone => 'Done';
+
+  @override
+  String get viewerDrawRedo => 'Redo';
+
+  @override
+  String get viewerDrawFold => 'Collapse tools';
+
+  @override
+  String get viewerDrawExpand => 'Show tools';
+
+  @override
+  String get viewerDrawCustomColor => 'Custom colour';
+
+  @override
+  String get viewerDrawHex => 'Hex';
+
+  @override
+  String get viewerDrawApply => 'Apply';
+
+  @override
+  String get viewerDrawWidth => 'Thickness';
+
+  @override
+  String get viewerDrawToolEraser => 'Eraser';
+
+  @override
+  String get viewerDrawHintEraser =>
+      'Tap or swipe over a stroke, zone, spotlight or arrow to erase it.';
+
+  @override
+  String viewerDrawOpacityValue(int percent) {
+    return 'Opacity $percent%';
+  }
+
+  @override
+  String get viewerDrawFollow => 'Follow motion (0.5x)';
+
+  @override
+  String get viewerDrawFollowHint =>
+      'Select a spotlight or an arrow, press Play and drag your finger while the video runs.';
+
+  @override
+  String get viewerDrawRecording => 'Recording';
+
+  @override
+  String get viewerDrawFollowPlay => 'Play at 0.5x';
+
+  @override
+  String get viewerDrawFollowPause => 'Pause';
+
+  @override
+  String get viewerDrawFollowRestart => 'Back to the start of the drawing';
+
+  @override
+  String get viewerDrawOpacity => 'Opacity';
+
+  @override
+  String get viewerDrawArrowStraight => 'Straight';
+
+  @override
+  String get viewerDrawArrowCurved => 'Curved';
+
+  @override
+  String get viewerDrawArrowDashed => 'Dashed';
+
+  @override
+  String get viewerDrawCurveFlip => 'Bend the other way';
+
+  @override
+  String get viewerDrawToolPen => 'Pen';
+
+  @override
+  String get viewerDrawToolArrow => 'Arrow';
+
+  @override
+  String get viewerDrawToolZone => 'Shaded zone';
+
+  @override
+  String get viewerDrawToolSpotlight => 'Spotlight';
+
+  @override
+  String get viewerDrawToolCourt => 'Court';
+
+  @override
+  String get viewerDrawHintPen => 'Draw freehand.';
+
+  @override
+  String get viewerDrawHintArrow => 'Drag from start to end.';
+
+  @override
+  String get viewerDrawHintZone =>
+      'Drag to create the zone. Tap a side to add a vertex; long-press a vertex to delete it.';
+
+  @override
+  String get viewerDrawHintSpotlight =>
+      'Tap to place a spotlight; drag it to move it.';
+
+  @override
+  String get viewerDrawHintCourt =>
+      'Drag from one corner of the visible court to the other.';
+
+  @override
+  String get clipEditModeTrim => 'Trim';
+
+  @override
+  String get clipEditModePaint => 'Draw';
+
+  @override
+  String get clipEditModeSpeed => 'Speed';
+
+  @override
+  String get clipEditTrimHint => 'Select the part you want to keep';
+
+  @override
+  String get clipEditDrawingsNote =>
+      'Drawings are applied to every frame of the saved clip.';
+
+  @override
+  String get clipEditSpeedAdd => 'New segment';
+
+  @override
+  String get clipEditFreezeAdd => 'Freeze here';
+
+  @override
+  String get clipEditSpeedEmpty =>
+      'Add a segment to change the speed, or freeze the picture at the current moment.';
+
+  @override
+  String get clipEditSpeedPreviewNote =>
+      'Speed and freezes are previewed here; they will be applied to the exported video in a future version.';
 
   @override
   String get viewerReviewPlay => 'Play';
@@ -1154,4 +1285,300 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewerRemoteCodeButton => 'Connect over the internet with a code';
+
+  @override
+  String get dossierPickerSearchHint => 'Clip, notes, player or number';
+
+  @override
+  String get dossierFilterTeam => 'Team';
+
+  @override
+  String get dossierFilterSession => 'Session / match';
+
+  @override
+  String get dossierFilterFolder => 'Tag folder';
+
+  @override
+  String get dossierFilterRating => 'Rating';
+
+  @override
+  String get dossierFilterPlayer => 'Player';
+
+  @override
+  String get dossierFilterTags => 'Tags';
+
+  @override
+  String get dossierFilterClear => 'Clear';
+
+  @override
+  String get dossierFilterDone => 'Done';
+
+  @override
+  String get dataExportCsv => 'Export data (CSV)';
+
+  @override
+  String get dataExportXml => 'Export XML (Sportscode)';
+
+  @override
+  String get dataExportPreparing => 'Preparing export…';
+
+  @override
+  String get dataExportFailed => 'Could not export the data.';
+
+  @override
+  String get dataExportUntagged => 'Untagged';
+
+  @override
+  String get dataExportGroupPlayer => 'Player';
+
+  @override
+  String get dataExportGroupRating => 'Rating';
+
+  @override
+  String get dataExportGroupNote => 'Note';
+
+  @override
+  String get dataExportGroupSession => 'Session';
+
+  @override
+  String get dataExportGroupTeam => 'Team';
+
+  @override
+  String get presentationAction => 'Present';
+
+  @override
+  String get presentationPause => 'Pause';
+
+  @override
+  String get presentationPlay => 'Play';
+
+  @override
+  String get presentationDraw => 'Draw';
+
+  @override
+  String get presentationDrawDone => 'Done';
+
+  @override
+  String get presentationPrevious => 'Previous clip';
+
+  @override
+  String get presentationNext => 'Next clip';
+
+  @override
+  String get presentationClose => 'Close presentation';
+
+  @override
+  String get presentationSlow => 'Slow speed 0.5x';
+
+  @override
+  String get presentationNormal => 'Normal speed 1x';
+
+  @override
+  String presentationSkipped(int count) {
+    return 'Skipped $count clips no longer in the library.';
+  }
+
+  @override
+  String get presentationEmpty => 'No clips to present.';
+
+  @override
+  String get presentationError => 'This clip could not be played.';
+
+  @override
+  String get clubRoleClubAdmin => 'Club administrator';
+
+  @override
+  String get clubRoleHeadCoach => 'Head coach';
+
+  @override
+  String get clubRoleAssistantCoach => 'Assistant coach';
+
+  @override
+  String get clubRoleAnalyst => 'Analyst';
+
+  @override
+  String get clubRoleGoalkeeperCoach => 'Goalkeeper coach';
+
+  @override
+  String get clubSectionHeader => 'Club';
+
+  @override
+  String get clubSectionFooter =>
+      'Sets which teams, sessions and clips you see on this device. This is interface visibility, not security.';
+
+  @override
+  String get clubNameLabel => 'Club name';
+
+  @override
+  String get clubNameDefault => 'My club';
+
+  @override
+  String get clubActiveProfile => 'Active profile';
+
+  @override
+  String get clubActiveProfileTitle => 'Who is using the app?';
+
+  @override
+  String get clubMyTeams => 'My teams and roles';
+
+  @override
+  String get clubNoAssignments => 'No teams assigned';
+
+  @override
+  String get clubManage => 'Manage assignments';
+
+  @override
+  String get clubManageTitle => 'Club management';
+
+  @override
+  String get clubCoachesHeader => 'Coaches';
+
+  @override
+  String get clubAddCoach => 'Add coach';
+
+  @override
+  String get clubCoachNameLabel => 'Full name';
+
+  @override
+  String get clubAssignRole => 'Assign team and role';
+
+  @override
+  String get clubWholeClub => 'Whole club';
+
+  @override
+  String get clubTeamLabel => 'Team';
+
+  @override
+  String get clubRoleLabel => 'Role';
+
+  @override
+  String get clubNoTeamsYet =>
+      'There are no teams yet. Create them in the Teams section.';
+
+  @override
+  String get clubRemoveCoach => 'Remove coach';
+
+  @override
+  String clubRemoveCoachConfirm(String name) {
+    return 'Remove $name and their assignments?';
+  }
+
+  @override
+  String get clubUnnamedCoach => 'No name';
+
+  @override
+  String get clubAuthorFilter => 'Author';
+
+  @override
+  String get clubAuthorUnknown => 'No author';
+
+  @override
+  String get taggersTitle => 'Taggers';
+
+  @override
+  String get taggersHostHint =>
+      'Anyone who scans the camera\'s QR and uses their own pad tags in this session. It proves they know the QR; it is not strong security.';
+
+  @override
+  String get taggersEmpty => 'Nobody has joined yet';
+
+  @override
+  String get taggersOnline => 'Online';
+
+  @override
+  String get taggersOffline => 'Offline';
+
+  @override
+  String get taggersKick => 'Remove';
+
+  @override
+  String taggersKicked(String name) {
+    return '$name was removed from the session';
+  }
+
+  @override
+  String get taggersShowQr => 'Show QR to join';
+
+  @override
+  String taggersDiscarded(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count messages dropped (bad signature or time)',
+      one: '1 message dropped (bad signature or time)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get taggersJoinScan => 'Join with the QR';
+
+  @override
+  String get taggersNeedKey => 'Scan the camera\'s QR to tag as a team.';
+
+  @override
+  String get taggersPasteLink => 'Paste link';
+
+  @override
+  String get taggersLinkLabel => 'QR link';
+
+  @override
+  String get taggersLinkInvalid => 'That link does not carry the team key.';
+
+  @override
+  String get taggersJoining => 'Joining the team…';
+
+  @override
+  String taggersJoined(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'In the team · $count taggers',
+      one: 'In the team · 1 tagger',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get taggersWaiting =>
+      'No connection to the camera: your tags are kept and will be sent when it is back.';
+
+  @override
+  String taggersPending(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tags not sent yet',
+      one: '1 tag not sent yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get taggersRejectedKey =>
+      'The QR key is not valid. Scan the camera\'s current QR.';
+
+  @override
+  String get taggersRejectedClock =>
+      'This device\'s clock does not match the camera\'s.';
+
+  @override
+  String get taggersRejectedOther => 'The camera did not accept the join.';
+
+  @override
+  String get taggersKickedYou =>
+      'The camera removed you from the tagging team.';
+
+  @override
+  String taggerRemoteNotice(String name, String tag) {
+    return '$name tagged «$tag»';
+  }
+
+  @override
+  String taggerRemoteUntag(String name, String tag) {
+    return '$name removed «$tag»';
+  }
+
+  @override
+  String get taggerUnknownTag => 'a tag';
 }

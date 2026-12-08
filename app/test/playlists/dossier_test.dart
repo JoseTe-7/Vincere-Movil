@@ -135,7 +135,7 @@ void main() {
       final p = plan(d);
       expect(p.clips.map((c) => c.path), ['/clips/a.mp4', '/clips/b.mp4', '/clips/c.mp4', '/clips/d.mp4']);
       expect(p.clips.map((c) => c.name), ['1 - Clip a.mp4', '2 - Clip b.mp4', '3 - Clip c.mp4', '4 - Clip d.mp4']);
-      expect([for (final s in p.slides['/clips/a.mp4']!) s['title']], ['DOSSIER\nRival', 'vs Barça']);
+      expect([for (final s in p.slides['/clips/a.mp4']!) s['title']], ['RECOPILACIÓN\nRival', 'vs Barça']);
       expect(p.slides.containsKey('/clips/b.mp4'), isFalse);
       expect([for (final s in p.slides['/clips/c.mp4']!) s['title']], ['vs Granollers']);
       expect([for (final s in p.slides['/clips/d.mp4']!) s['title']], ['Entrenamiento']);

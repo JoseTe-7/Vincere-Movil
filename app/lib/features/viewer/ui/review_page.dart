@@ -265,142 +265,11 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
     return null;
   }
 
-  Future<void> _selectSavedDrawing(int index) async {
-    if (index < 0 || index >= _savedDrawings.length || _drawMode) return;
-    final atMs = (_savedDrawings[index]['atMs'] as num?)?.toInt() ?? 0;
-    await _player.pause();
-    _platform.keepAwake(true);
-    final timeline = _timeline;
-    if (timeline == null || timeline.length == 0) return;
-    final frame = timeline.indexAt(Duration(milliseconds: atMs));
-    await _show(frame);
-    if (mounted) _revealControls();
-  }
 
-  Future<void> _editSavedDrawing(int index) async {
-    if (index < 0 || index >= _savedDrawings.length) return;
-    await _selectSavedDrawing(index);
-    if (!mounted) return;
-    await _startDrawing(editingIndex: index);
-  }
 
-  Future<void> _deleteSavedDrawing(int index) async {
-    if (index < 0 || index >= _savedDrawings.length) return;
-    final path = _currentClip.stored?.filePath;
-    if (path == null) return;
-    final drawing = _savedDrawings[index];
-    final atMs = (drawing['atMs'] as num?)?.toInt() ?? 0;
-    final endMs = (drawing['endMs'] as num?)?.toInt();
-    try {
-      await ClipDrawingsStore.removeAt(path, atMs: atMs, endMs: endMs);
-      if (!mounted) return;
-      setState(() {
-        _savedDrawings.removeAt(index);
-        _selectedDrawingIndex = null;
-        _editingDrawingIndex = null;
-      });
-      _drawing.clear();
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Dibujo eliminado.')));
-    } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo eliminar el dibujo: $error')));
-    }
-  }
 
-  String _drawingTime(int atMs) {
-    final duration = Duration(milliseconds: atMs);
-    final minutes = duration.inMinutes.toString().padLeft(2, '0');
-    final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
-    final tenths = ((duration.inMilliseconds % 1000) ~/ 100).toString();
-    return '$minutes:$seconds.$tenths';
-  }
 
-  Widget _savedDrawingControls() {
-    if (_savedDrawings.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 2, 16, 0),
-          child: Row(
-            children: [
-              const Icon(Icons.gesture, size: 15),
-              const SizedBox(width: 6),
-              Text('Dibujos guardados', style: Theme.of(context).textTheme.labelMedium),
-              const Spacer(),
-              Text('${_savedDrawings.length}', style: Theme.of(context).textTheme.labelSmall),
-            ],
-          ),
-        ),
-        SizedBox(
-          height: 42,
-          child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-            scrollDirection: Axis.horizontal,
-            itemCount: _savedDrawings.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 6),
-            itemBuilder: (context, index) {
-              final drawing = _savedDrawings[index];
-              final atMs = (drawing['atMs'] as num?)?.toInt() ?? 0;
-              final selected = _selectedDrawingIndex == index;
-              return InputChip(
-                key: ValueKey('review-saved-drawing-$index-$atMs'),
-                avatar: const Icon(Icons.gesture, size: 16),
-                label: Text('Dibujo ${index + 1} · ${_drawingTime(atMs)}'),
-                selected: selected,
-                onPressed: () => _editSavedDrawing(index),
-                onDeleted: () => _deleteSavedDrawing(index),
-                deleteIcon: const Icon(Icons.close, size: 16),
-                visualDensity: VisualDensity.compact,
-                tooltip: 'Toca para editar el dibujo; pulsa × para eliminarlo',
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
 
-  Widget _drawingTimelineMarkers(VideoPlayerValue value) {
-    if (_savedDrawings.isEmpty || value.duration.inMilliseconds <= 0) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
-      child: LayoutBuilder(
-        builder: (context, constraints) => SizedBox(
-          height: 15,
-          child: Stack(clipBehavior: Clip.none, children: [
-            Positioned(left: 0, right: 0, top: 7, child: Container(height: 2, color: Theme.of(context).colorScheme.outlineVariant)),
-            for (var i = 0; i < _savedDrawings.length; i++)
-              Builder(builder: (context) {
-                final atMs = (_savedDrawings[i]['atMs'] as num?)?.toInt() ?? 0;
-                final fraction = (atMs / value.duration.inMilliseconds).clamp(0.0, 1.0).toDouble();
-                final availableWidth = (constraints.maxWidth - 12).clamp(0.0, double.infinity).toDouble();
-                return Positioned(
-                  left: (fraction * availableWidth).clamp(0.0, availableWidth).toDouble(),
-                  top: 1,
-                  child: Tooltip(
-                    message: 'Dibujo ${i + 1} · ${_drawingTime(atMs)}',
-                    child: GestureDetector(
-                      key: ValueKey('review-drawing-marker-$i-$atMs'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => _selectSavedDrawing(i),
-                      child: Container(
-                        width: 12,
-                        height: 13,
-                        decoration: BoxDecoration(
-                          color: _selectedDrawingIndex == i ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.tertiary,
-                          borderRadius: BorderRadius.circular(3),
-                          border: Border.all(color: Theme.of(context).colorScheme.surface, width: 1),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }),
-          ]),
-        ),
-      ),
-    );
-  }
 
   Future<void> _serial(Future<void> Function() op) => _queue = _queue.then((_) => mounted ? op() : null);
 
@@ -437,30 +306,6 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
     setState(() => _speed = speed);
     await _player.setPlaybackSpeed(speed);
   }
-
-  /// Pauses on the frame on screen and starts drawing over it.
-  Future<void> _startDrawing({int? editingIndex}) => _serial(() async {
-        _revealControls();
-        final frame = await _pause();
-        if (editingIndex != null && editingIndex < _savedDrawings.length) {
-          _editingDrawingIndex = editingIndex;
-          _selectedDrawingIndex = editingIndex;
-          _drawing.replaceFromJson(_strokesFor(editingIndex));
-        } else {
-          final existingIndex = _drawingIndexForFrame(frame);
-          _editingDrawingIndex = existingIndex;
-          _selectedDrawingIndex = existingIndex;
-          if (existingIndex != null) {
-            _drawing.replaceFromJson(_strokesFor(existingIndex));
-          } else {
-            _drawing.clear();
-          }
-        }
-        if (mounted) {
-          _controlsHideTimer?.cancel();
-          setState(() { _drawMode = true; _controlsVisible = true; });
-        }
-      });
 
   /// Saves the drawing at the paused frame and leaves draw mode.
   Future<void> _endDrawing() async {
@@ -547,11 +392,6 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
     await _player.seekTo(_timeline!.seekTarget(frame, _platform.seekRule));
   }
 
-  Future<void> _step(int frames) => _serial(() async {
-        await _endDrawing(); // The drawing belongs to the frame it was made on.
-        final from = await _pause();
-        await _show(_timeline!.step(from, frames));
-      });
 
   Future<void> _togglePlay() => _serial(() async {
         if (_player.value.isPlaying) {
@@ -897,40 +737,7 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
     );
   }
 
-  Widget _frameCounter(AppLocalizations l10n, VideoPlayerValue v) {
-    final timeline = _timeline;
-    if (!v.isInitialized || timeline == null || timeline.length == 0) return const SizedBox.shrink();
-    final frame = (_frame ?? timeline.indexAt(v.position)).clamp(0, timeline.length - 1);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-      child: Center(
-        child: Chip(
-          avatar: const Icon(Icons.movie_outlined, size: 18),
-          label: Text(l10n.viewerReviewFrameCounter(frame + 1, timeline.length)),
-          visualDensity: VisualDensity.compact,
-        ),
-      ),
-    );
-  }
 
-  Widget _stepButton({
-    required AppLocalizations l10n,
-    required VideoPlayerValue value,
-    required int count,
-    required bool forward,
-  }) {
-    final tooltip = count == 1
-        ? (forward ? l10n.viewerReviewNextFrame : l10n.viewerReviewPrevFrame)
-        : (forward ? l10n.viewerReviewForwardFrames(count) : l10n.viewerReviewBackFrames(count));
-    return Tooltip(
-      message: tooltip,
-      child: OutlinedButton(
-        key: ValueKey('review-step-${forward ? 'forward' : 'back'}-$count'),
-        onPressed: value.isInitialized ? () { _revealControls(); _step(forward ? count : -count); } : null,
-        child: Text(forward ? '+$count' : '−$count'),
-      ),
-    );
-  }
 
   Widget _controls(AppLocalizations l10n, VideoPlayerValue v) => Padding(
         padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),

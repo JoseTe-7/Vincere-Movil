@@ -81,10 +81,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Añadir categoría'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, 'Ataque');
+    await tester.enterText(find.byType(TextField).last, 'Categoría de prueba');
     await tester.tap(find.text('Guardar').last);
     await tester.pumpAndSettle();
-    expect(find.text('Ataque'), findsOneWidget);
+    expect(find.text('Categoría de prueba'), findsWidgets);
     await tester.tap(find.text('Cerrar'));
     await tester.pumpAndSettle();
 

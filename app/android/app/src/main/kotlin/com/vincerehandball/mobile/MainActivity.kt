@@ -127,7 +127,45 @@ class MainActivity : FlutterActivity() {
                                 val y = (coordinates.getOrNull(1) as? Number)?.toFloat() ?: return@pointLoop null
                                 android.graphics.PointF(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f))
                             }.orEmpty()
-                            if (points.isEmpty()) null else ClipEditExporter.Stroke(color, points)
+                            val width = (item["width"] as? Number)?.toFloat()?.takeIf { it > 0f }
+                            val opacity = (item["opacity"] as? Number)?.toFloat()?.coerceIn(0f, 1f) ?: 1f
+                            val track = (item["track"] as? List<*>)?.mapNotNull trackLoop@{ key ->
+                                val k = key as? List<*> ?: return@trackLoop null
+                                val t = (k.getOrNull(0) as? Number)?.toLong() ?: return@trackLoop null
+                                val x = (k.getOrNull(1) as? Number)?.toDouble() ?: return@trackLoop null
+                                val y = (k.getOrNull(2) as? Number)?.toDouble() ?: return@trackLoop null
+                                ClipEditExporter.MotionTrack.Key(t, x, y)
+                            }?.let { ClipEditExporter.MotionTrack(it) }?.takeIf { !it.isEmpty }
+                            val anchor = (item["anchor"] as? List<*>)?.let { a ->
+                                val ax = (a.getOrNull(0) as? Number)?.toFloat()
+                                val ay = (a.getOrNull(1) as? Number)?.toFloat()
+                                if (ax == null || ay == null) null else android.graphics.PointF(ax, ay)
+                            }
+                            if (points.isEmpty()) null else ClipEditExporter.Stroke(
+                                color, points, width, opacity,
+                                track = track,
+                                startMs = (item["startMs"] as? Number)?.toLong() ?: 0L,
+                                anchor = anchor,
+                                role = item["role"] as? String,
+                                group = item["group"] as? String,
+                            )
+                        }
+                        val analysis = (call.argument<Map<String, Any?>>("analysis"))?.let { raw ->
+                            ClipEditExporter.Analysis(
+                                speedSegments = (raw["speedSegments"] as? List<*>).orEmpty().mapNotNull { entry ->
+                                    val m = entry as? Map<*, *> ?: return@mapNotNull null
+                                    val s = (m["startMs"] as? Number)?.toLong() ?: return@mapNotNull null
+                                    val e = (m["endMs"] as? Number)?.toLong() ?: return@mapNotNull null
+                                    val r = (m["rate"] as? Number)?.toFloat() ?: return@mapNotNull null
+                                    if (e <= s || r <= 0f) null else ClipEditExporter.SpeedSegment(s, e, r)
+                                },
+                                freezePoints = (raw["freezePoints"] as? List<*>).orEmpty().mapNotNull { entry ->
+                                    val m = entry as? Map<*, *> ?: return@mapNotNull null
+                                    val at = (m["atMs"] as? Number)?.toLong() ?: return@mapNotNull null
+                                    val hold = (m["holdMs"] as? Number)?.toLong() ?: return@mapNotNull null
+                                    if (hold <= 0L) null else ClipEditExporter.FreezePoint(at, hold)
+                                },
+                            )
                         }
                         // Library saves are clean (no labels, title or brand mark); see ClipEditExporter.
                         val includeWatermark = call.argument<Boolean>("includeWatermark") ?: true
@@ -137,6 +175,7 @@ class MainActivity : FlutterActivity() {
                             ClipEditExporter.export(
                                 appContext, input, output, startMs, endMs, title, tags, strokes,
                                 includeWatermark = includeWatermark,
+                                analysis = analysis,
                                 onSuccess = ::completeSuccess,
                                 onFailure = ::completeFailure,
                             )

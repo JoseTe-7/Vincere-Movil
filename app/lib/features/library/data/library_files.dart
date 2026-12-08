@@ -2,3 +2,6 @@ import 'library_files_io.dart' if (dart.library.js_interop) 'library_files_web.d
 
 /// Removes clip files the library no longer lists. Missing files are fine.
 Future<void> deleteClipFiles(Iterable<String> paths) => platform.deleteClipFiles(paths);
+
+/// Removes the leftovers of the removed voice quick notes (`<root>/notes/`). Never throws.
+Future<void> deleteLegacyNotesDir(String root) => platform.deleteLegacyNotesDir(root);

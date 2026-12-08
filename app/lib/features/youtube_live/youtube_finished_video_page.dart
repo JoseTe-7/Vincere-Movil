@@ -19,6 +19,7 @@ import '../viewer/tags/tags.dart';
 import '../viewer/tags/tag_editor_page.dart';
 import '../../l10n/app_localizations.dart';
 import '../teams/team_catalog.dart';
+import '../profile/analyst_profile.dart';
 
 class YoutubeFinishedVideoPage extends ConsumerStatefulWidget {
   const YoutubeFinishedVideoPage({super.key});
@@ -274,6 +275,8 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
             name: _title.trim().isEmpty ? 'Vídeo de YouTube' : _title.trim(),
             type: SessionType.other,
             templateId: _templateId ?? BuiltInTemplates.generic,
+            author: ref.read(analystProfileProvider).authorLabel,
+            authorId: ref.read(analystProfileProvider).analystId,
           );
           sessionId = session.id;
           await TeamCatalog.setSessionTeam(session.id, _teamId);

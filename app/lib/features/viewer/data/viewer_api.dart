@@ -56,7 +56,8 @@ CameraLink? parseScannedCameraLink(String raw) {
   if (uri == null || uri.scheme != 'http' || uri.host.isEmpty || !uri.hasPort) return null;
   if (uri.path.isNotEmpty && uri.path != '/') return null;
   // `r` and `s` carry the relay room and server of a Camera that accepts remote viewers.
-  if (uri.queryParameters.keys.any((k) => k != Api.tokenParam && k != 'r' && k != 's') || uri.hasFragment) return null;
+  // `m` is the multi-tagger secret (only ever in the QR, never sent to the relay).
+  if (uri.queryParameters.keys.any((k) => k != Api.tokenParam && k != 'r' && k != 's' && k != 'm') || uri.hasFragment) return null;
   return parseCameraLink(uri);
 }
 

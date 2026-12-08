@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vincere_handball/app/app.dart';
 import 'package:vincere_handball/core/capabilities.dart';
@@ -19,7 +20,7 @@ Future<void> _pumpCamera(WidgetTester tester, FakeServerPlatform server) async {
   tester.view.physicalSize = const Size(2400, 1080);
   tester.view.devicePixelRatio = 2.5;
   addTearDown(tester.view.reset);
-  SharedPreferences.setMockInitialValues({'role': 'camera', 'cameraId': 'cafe0001'});
+  SharedPreferences.setMockInitialValues({'role': 'camera', 'app.locale': 'system', 'cameraId': 'cafe0001'});
   final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -30,6 +31,8 @@ Future<void> _pumpCamera(WidgetTester tester, FakeServerPlatform server) async {
     ],
     child: const VincereHandballApp(),
   ));
+  await tester.pumpAndSettle();
+  GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/camera');
   await tester.pumpAndSettle();
 }
 

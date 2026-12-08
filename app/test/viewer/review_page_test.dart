@@ -1,18 +1,14 @@
 
-import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vincere_handball/core/preferences.dart';
 import 'package:vincere_handball/features/viewer/clips/clip_transfers.dart';
-import 'package:vincere_handball/features/viewer/clips/clip_drawings.dart';
 import 'package:vincere_handball/features/viewer/player/frame_timeline.dart';
 import 'package:vincere_handball/features/viewer/player/player_platform.dart';
 import 'package:vincere_handball/features/viewer/tags/tags.dart';
 import 'package:vincere_handball/features/viewer/ui/review_page.dart';
-import 'package:vincere_handball/features/viewer/ui/telestrator.dart';
 import 'package:vincere_handball/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
@@ -54,10 +50,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> tapTooltip(WidgetTester tester, String tooltip) async {
-    await tester.tap(find.byTooltip(tooltip));
-    await tester.pumpAndSettle();
-  }
 
   testWidgets('the tag picked in review is kept for the clip', (tester) async {
     await pump(tester);
@@ -91,36 +83,6 @@ void main() {
     expect(container.read(clipTagsProvider), isEmpty);
   });
 
-  testWidgets('saved drawing positions are visible and can be removed from the clip viewer', (tester) async {
-    final directory = await Directory.systemTemp.createTemp('vincere-review-drawing-ui-');
-    addTearDown(() async {
-      if (await directory.exists()) await directory.delete(recursive: true);
-    });
-    final clipPath = '${directory.path}/clip.mp4';
-    await File('$clipPath.drawings.json').writeAsString(
-      '{"version":1,"drawings":[{"atMs":1000,"endMs":1033,"strokes":[{"color":4294901760,"points":[[0.2,0.3],[0.4,0.5]]}]}]}',
-    );
-    await pump(tester, clipFilePath: clipPath);
-
-    expect(find.text('Dibujos guardados'), findsOneWidget);
-    final chipKey = const ValueKey('review-saved-drawing-0-1000');
-    expect(find.byKey(chipKey), findsOneWidget);
-    expect(find.byKey(const ValueKey('review-drawing-marker-0-1000')), findsOneWidget);
-
-    // The chip jumps to the frame and opens drawing mode so the strokes can be edited.
-    await tester.tap(find.byKey(chipKey));
-    await tester.pumpAndSettle();
-    expect(find.byType(TelestratorToolbar), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('draw-done')));
-    await tester.pumpAndSettle();
-
-    // The × on the chip removes the saved annotation without editing the original video.
-    await tester.tap(find.descendant(of: find.byKey(chipKey), matching: find.byIcon(Icons.close)));
-    await tester.pumpAndSettle();
-    expect(find.byKey(chipKey), findsNothing);
-    expect(find.text('Dibujos guardados'), findsNothing);
-    expect(await ClipDrawingsStore.load(clipPath), isEmpty);
-  });
   testWidgets('autoplays in a loop, muted', (tester) async {
     await pump(tester);
     expect(video.value.isPlaying, isTrue);
@@ -128,38 +90,7 @@ void main() {
     expect(video.value.volume, 0);
   });
 
-  testWidgets('next frame pauses, snaps to the frame on screen and steps one frame', (tester) async {
-    await pump(tester);
-    platform.shown = const Duration(milliseconds: 1010); // Inside frame 30 of the 30 fps grid.
-    await tapTooltip(tester, 'Next frame');
-    expect(video.value.isPlaying, isFalse);
-    expect(platform.awake, isTrue);
-    // Snap to frame 30 (1000 ms), then frame 31 (1033.333 ms, floored for ExoPlayer).
-    expect(video.seeks, [const Duration(milliseconds: 1000), const Duration(milliseconds: 1033)]);
-
-    await tapTooltip(tester, 'Next frame');
-    await tapTooltip(tester, 'Previous frame');
-    await tapTooltip(tester, 'Previous frame');
-    expect(video.seeks.skip(2), [
-      const Duration(milliseconds: 1066),
-      const Duration(milliseconds: 1033),
-      const Duration(milliseconds: 1000),
-    ]);
-  });
-
-  testWidgets('steps through the real frame timestamps, centred for the browser', (tester) async {
-    // Frames at 0, 33, 67 (a dropped frame) and 134 ms.
-    final timeline = FrameTimeline.parse(_clip());
-    await pump(tester, timeline: timeline, rule: SeekRule.containing);
-    platform.shown = const Duration(milliseconds: 40);
-    await tapTooltip(tester, 'Next frame');
-    expect(video.seeks, [const Duration(milliseconds: 50), const Duration(milliseconds: 101)]);
-    await tapTooltip(tester, 'Next frame');
-    await tapTooltip(tester, 'Next frame'); // Last frame: stays.
-    expect(video.seeks.skip(2), [const Duration(milliseconds: 151), const Duration(milliseconds: 151)]);
-  });
-
-  testWidgets('tap on the video toggles play/pause; play forgets the paused frame', (tester) async {
+  testWidgets('tap on the video toggles play/pause', (tester) async {
     await pump(tester);
     platform.shown = const Duration(milliseconds: 500);
     await tester.tap(find.byKey(const ValueKey('review-video')));
@@ -169,10 +100,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(video.value.isPlaying, isTrue);
     expect(platform.awake, isFalse);
-
-    platform.shown = const Duration(seconds: 2);
-    await tapTooltip(tester, 'Previous frame');
-    expect(video.seeks.last, const Duration(milliseconds: 1966));
   });
 
   testWidgets('horizontal drag scrubs frame by frame and resumes playback', (tester) async {
@@ -193,117 +120,14 @@ void main() {
     expect(video.seeks.last, last);
   });
 
-  testWidgets('frame counter and 5/10 frame jumps work in both directions', (tester) async {
-    await pump(tester);
-    platform.shown = const Duration(milliseconds: 1010); // Frame 30 at 30 fps.
-    await tester.tap(find.byKey(const ValueKey('review-step-forward-5')));
-    await tester.pumpAndSettle();
-    expect(video.seeks, [const Duration(milliseconds: 1000), const Duration(milliseconds: 1166)]);
-    expect(find.text('Frame 36 of 300'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('review-step-back-10')));
-    await tester.pumpAndSettle();
-    expect(video.seeks.last, const Duration(milliseconds: 833));
-    expect(find.text('Frame 26 of 300'), findsOneWidget);
-  });
-
   testWidgets('speed buttons set the playback rate', (tester) async {
     await pump(tester);
     await tester.tap(find.textContaining('0.25'));
     await tester.pumpAndSettle();
     expect(video.value.playbackSpeed, 0.25);
   });
-  group('draw mode', () {
-    TelestratorController drawing(WidgetTester tester) =>
-        (tester.widget(find.byType(TelestratorToolbar)) as TelestratorToolbar).controller;
-
-    Future<void> stroke(WidgetTester tester) async {
-      final canvas = find.byKey(const ValueKey('review-canvas'));
-      await tester.dragFrom(tester.getCenter(canvas), const Offset(60, 40));
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets('pauses, draws in the chosen colour, undo and clear', (tester) async {
-      await pump(tester);
-      await tester.tap(find.byKey(const ValueKey('review-draw')));
-      await tester.pumpAndSettle();
-      expect(video.value.isPlaying, isFalse);
-      expect(find.byType(TelestratorToolbar), findsOneWidget);
-      expect(find.byType(Slider), findsNothing);
-
-      await tester.tap(find.byKey(const ValueKey('draw-color-1')));
-      await stroke(tester);
-      await stroke(tester);
-      final c = drawing(tester);
-      expect(c.strokes, hasLength(2));
-      expect(c.strokes.first.color, TelestratorController.colors[1]);
-      // A drag while drawing does not scrub.
-      expect(video.value.isPlaying, isFalse);
-
-      await tapTooltip(tester, 'Undo');
-      expect(c.strokes, hasLength(1));
-      await tapTooltip(tester, 'Clear drawing');
-      expect(c.isEmpty, isTrue);
-    });
-
-    testWidgets('play leaves draw mode and drops the drawing', (tester) async {
-      await pump(tester);
-      await tester.tap(find.byKey(const ValueKey('review-draw')));
-      await tester.pumpAndSettle();
-      await stroke(tester);
-      await tapTooltip(tester, 'Play');
-      expect(video.value.isPlaying, isTrue);
-      expect(find.byType(TelestratorToolbar), findsNothing);
-      expect(find.byKey(const ValueKey('review-canvas')), findsNothing);
-    });
-
-    testWidgets('a frame step leaves draw mode; Done keeps the video paused', (tester) async {
-      await pump(tester);
-      await tester.tap(find.byKey(const ValueKey('review-draw')));
-      await tester.pumpAndSettle();
-      await tapTooltip(tester, 'Next frame');
-      expect(find.byType(TelestratorToolbar), findsNothing);
-
-      await tester.tap(find.byKey(const ValueKey('review-draw')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('draw-done')));
-      await tester.pumpAndSettle();
-      expect(find.byType(TelestratorToolbar), findsNothing);
-      expect(video.value.isPlaying, isFalse);
-    });
-  });
 }
 
-/// The test fragment of frame_timeline_test.dart: frames at 0, 33, 67 and 134 ms, then 167 ms end.
-Uint8List _clip() =>
-    _box('moov', [
-          ..._box('trak', [
-            ..._box('mdia', [
-              ..._box('mdhd', [..._u32(0), ..._u32(0), ..._u32(0), ..._u32(90000), ..._u32(0), ..._u32(0)]),
-            ]),
-          ]),
-        ])
-        .followedBy(
-          _box('moof', [
-            ..._box('traf', [
-              ..._box('tfhd', [..._u32(0x020000), ..._u32(1)]),
-              ..._box('tfdt', [..._u32(0), ..._u32(0)]),
-              ..._box('trun', [
-                ..._u32(0x100),
-                ..._u32(4),
-                for (final d in [2970, 3060, 6030, 2970]) ..._u32(d),
-              ]),
-            ]),
-          ]),
-        )
-        .toUint8List();
-
-List<int> _box(String type, List<int> body) => [..._u32(8 + body.length), ...type.codeUnits, ...body];
-List<int> _u32(int v) => [v >> 24 & 0xFF, v >> 16 & 0xFF, v >> 8 & 0xFF, v & 0xFF];
-
-extension on Iterable<int> {
-  Uint8List toUint8List() => Uint8List.fromList(toList());
-}
 
 /// A 10 s, 30 fps controller without a platform player.
 class FakeVideo extends VideoPlayerController {

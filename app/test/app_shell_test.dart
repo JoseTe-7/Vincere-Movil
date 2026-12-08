@@ -18,7 +18,10 @@ Future<SharedPreferences> _pumpApp(
   Map<String, Object> saved = const {},
   LibraryDatabase? libraryDatabase,
 }) async {
-  SharedPreferences.setMockInitialValues(saved);
+  tester.view.physicalSize = const Size(1400, 3000);
+  tester.view.devicePixelRatio = 2.0;
+  addTearDown(tester.view.reset);
+  SharedPreferences.setMockInitialValues({'app.locale': 'system', ...saved});
   final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(ProviderScope(
     overrides: [

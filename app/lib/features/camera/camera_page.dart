@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -7,17 +7,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:replay_capture_android/replay_capture_android.dart';
-import 'package:replay_protocol/replay_protocol.dart' show RecordingEndReason, SessionRecordingState, hotThermalStatus;
+import 'package:replay_protocol/replay_protocol.dart' show RecordingEndReason, hotThermalStatus;
 import 'package:vincere_handball/app/navigation_leading.dart';
 
 import '../../core/orientation_lock.dart';
 import '../../l10n/app_localizations.dart';
 import '../recording/recording_widgets.dart';
 import '../role/role.dart';
-import '../server/protocol_mapping.dart' show sessionRecording;
 import '../server/server_controller.dart';
 import 'camera_session.dart';
 import 'invite_sheet.dart';
+import '../multitag/taggers_ui.dart';
 import 'package:vincere_handball/app/theme.dart';
 
 /// Camera role (SPEC §3.5, D17; UX §2): a setup screen to frame the shot and pair a viewer, and a
@@ -161,9 +161,8 @@ class _TopHud extends ConsumerWidget {
     final statusColor = live ? const Color(0xFF3DDC84) : (ready ? const Color(0xFFFFC857) : Colors.white54);
     final statusText = live ? 'EN EMISIÓN' : (ready ? 'LISTA' : 'INICIANDO');
 
-    Widget chip(IconData icon, String text, {Color? color}) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(color: const Color(0x99000000), borderRadius: BorderRadius.circular(20)),
+    Widget chip(IconData icon, String text, {Color? color}) => _Glass(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 15, color: color ?? Colors.white70),
             const SizedBox(width: 5),
@@ -185,13 +184,9 @@ class _TopHud extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: .2),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: statusColor),
-            ),
+          _Glass(
+            tint: statusColor,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.circle, size: 9, color: statusColor),
               const SizedBox(width: 6),
@@ -233,6 +228,8 @@ class _TopHud extends ConsumerWidget {
           ),
           const SizedBox(width: 8),
           chip(Icons.people_alt_rounded, '${server.viewers}', color: server.viewers > 0 ? const Color(0xFF3DDC84) : null),
+          const SizedBox(width: 8),
+          TaggersHostChip(builder: (label) => chip(Icons.groups_rounded, label)),
           if (stats != null) ...[
             const SizedBox(width: 8),
             chip(Icons.speed_rounded, '${stats.fps.round()} fps'),
@@ -294,197 +291,83 @@ class _HudWarning extends StatelessWidget {
   final bool error;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-        decoration: BoxDecoration(color: const Color(0xB3000000), borderRadius: BorderRadius.circular(14)),
-        child: Padding(padding: const EdgeInsets.fromLTRB(10, 8, 10, 0), child: _Warning(icon, text, error: error)),
+  Widget build(BuildContext context) => _Glass(
+        radius: 16,
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+        child: _Warning(icon, text, error: error),
       );
 }
 
-/// Bottom dock: the session-mode switch on the left (slide to go into match mode), the recording
-/// controls on the right. While nothing is being recorded the recording side is just a button, with
-/// no panel and no caption, so the viewfinder stays clean.
+/// Bottom dock: a single, clear button for the power-saving mode. The Camera has no recording
+/// controls: it is a camera connected to a continuous buffer, and the clips and recordings are
+/// asked for from the Viewer.
 class _BottomDock extends ConsumerWidget {
   const _BottomDock({required this.state});
 
   final CameraSessionState state;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final hasSession = state.session != null;
-    final slider = hasSession
-        ? ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 340),
-            child: _MatchModeSlider(
-              enabled: state.phase == CameraPhase.running,
-              onActivate: () => ref.read(cameraSessionProvider.notifier).startOperating(),
-            ),
-          )
-        : null;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-      child: LayoutBuilder(builder: (context, c) {
-        if (slider == null) return const SizedBox.shrink();
-        // Phones in portrait: recording controls on their own line above the full-width slider, so
-        // neither is squeezed. Wider screens: side by side.
-        if (c.maxWidth < 560) {
-          return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Align(alignment: AlignmentDirectional.centerEnd, child: _CameraRecording(state: state)),
-            const SizedBox(height: 8),
-            slider,
-          ]);
-        }
-        return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: slider)),
-          const SizedBox(width: 12),
-          _CameraRecording(state: state),
-        ]);
-      }),
-    );
-  }
-}
-
-/// Session-mode selector: a pill with the two modes of a session, *Entreno* (where the camera is
-/// now: framing and testing) and *Partido* (the screen goes dark and the camera works on its own).
-/// The handball thumb is dragged across to arm match mode, so a stray tap never blanks the screen
-/// in the middle of framing; a tap only nudges the thumb to show the gesture.
-class _MatchModeSlider extends StatefulWidget {
-  const _MatchModeSlider({required this.enabled, required this.onActivate});
-
-  final bool enabled;
-  final VoidCallback onActivate;
-
-  @override
-  State<_MatchModeSlider> createState() => _MatchModeSliderState();
-}
-
-class _MatchModeSliderState extends State<_MatchModeSlider> with SingleTickerProviderStateMixin {
-  static const _height = 60.0;
-  static const _thumb = 52.0;
-  static const _inset = 4.0;
-
-  late final AnimationController _position = AnimationController(vsync: this, duration: const Duration(milliseconds: 220));
-
-  @override
-  void dispose() {
-    _position.dispose();
-    super.dispose();
-  }
-
-  void _nudge() {
-    if (!widget.enabled) return;
-    HapticFeedback.selectionClick();
-    unawaited(_nudgeAndReturn());
-  }
-
-  Future<void> _nudgeAndReturn() async {
-    await _position.animateTo(0.22, duration: const Duration(milliseconds: 160), curve: Curves.easeOut);
-    if (mounted) await _position.animateBack(0, curve: Curves.easeInOut);
-  }
-
-  void _activate() {
-    HapticFeedback.mediumImpact();
-    widget.onActivate();
-    // The screen goes dark; if the coach wakes it up again the thumb is back at "Entreno".
-    if (mounted) _position.value = 0;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final label = AppLocalizations.of(context).cameraStartOperating;
-    return LayoutBuilder(builder: (context, c) {
-      final travel = (c.maxWidth - _thumb - _inset * 2).clamp(1.0, double.infinity).toDouble();
-      return Semantics(
-        button: true,
-        enabled: widget.enabled,
-        label: label,
-        onTap: widget.enabled ? _activate : null,
-        child: Opacity(
-          opacity: widget.enabled ? 1 : .45,
-          child: GestureDetector(
-            key: const Key('camera-match-mode'),
-            behavior: HitTestBehavior.opaque,
-            onTap: _nudge,
-            onHorizontalDragUpdate: widget.enabled
-                ? (d) => _position.value = (_position.value + d.delta.dx / travel).clamp(0.0, 1.0)
-                : null,
-            onHorizontalDragEnd: widget.enabled
-                ? (_) {
-                    if (_position.value >= .85) {
-                      _activate();
-                    } else {
-                      _position.animateBack(0, curve: Curves.easeOut);
-                    }
-                  }
-                : null,
-            child: AnimatedBuilder(
-              animation: _position,
-              builder: (context, _) {
-                final t = _position.value;
-                return Container(
-                  height: _height,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(_height / 2),
-                    color: Color.lerp(const Color(0xB3000000), scheme.primary.withValues(alpha: .85), t * .6),
-                    border: Border.all(color: Color.lerp(Colors.white24, scheme.primary, t)!),
-                  ),
-                  child: Stack(alignment: Alignment.centerLeft, children: [
-                    // Both modes named on the track; the one the thumb is heading to lights up.
-                    Padding(
-                      padding: const EdgeInsets.only(left: _thumb + _inset + 12, right: 18),
-                      child: Row(children: [
-                        Expanded(
-                          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(
-                              'ENTRENO',
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                color: Colors.white.withValues(alpha: 1 - t * .6),
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 1.2,
-                              ),
-                            ),
-                            Text(
-                              'Desliza para activar el partido',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelSmall?.copyWith(color: Colors.white70),
-                            ),
-                          ]),
-                        ),
-                        Icon(Icons.keyboard_double_arrow_right_rounded, color: Colors.white.withValues(alpha: .35 + .65 * t)),
-                        const SizedBox(width: 6),
-                        Text(
-                          'PARTIDO',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: Colors.white.withValues(alpha: .4 + .6 * t),
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.2,
-                          ),
-                        ),
-                      ]),
-                    ),
-                    Positioned(
-                      left: _inset + travel * t,
-                      child: Container(
-                        width: _thumb,
-                        height: _thumb,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: scheme.primary,
-                          boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 2))],
-                        ),
-                        child: Icon(t > .5 ? Icons.sports_handball : Icons.fitness_center_rounded, color: scheme.onPrimary),
-                      ),
-                    ),
-                  ]),
-                );
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: _PowerSaverButton(
+              enabled: state.session != null && state.phase == CameraPhase.running,
+              onPressed: () {
+                HapticFeedback.mediumImpact();
+                ref.read(cameraSessionProvider.notifier).startOperating();
               },
             ),
           ),
         ),
       );
-    });
+}
+
+/// Turns the screen off visually (pure black, almost nothing drawn) while the camera, the buffer
+/// and the transmission keep working. Touching the screen brings the interface back.
+class _PowerSaverButton extends StatelessWidget {
+  const _PowerSaverButton({required this.enabled, required this.onPressed});
+
+  final bool enabled;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: AppLocalizations.of(context).cameraStartOperating,
+      child: SizedBox(
+        height: 60,
+        child: FilledButton.icon(
+          key: const Key('camera-power-saver'),
+          onPressed: enabled ? onPressed : null,
+          style: FilledButton.styleFrom(
+            backgroundColor: scheme.primary,
+            foregroundColor: scheme.onPrimary,
+            disabledBackgroundColor: const Color(0x99000000),
+            disabledForegroundColor: Colors.white38,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+          ),
+          icon: const Icon(Icons.battery_saver_rounded, size: 26),
+          label: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              'Modo ahorro de energía',
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+            ),
+            Text(
+              'Apaga la pantalla; la cámara sigue emitiendo',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11),
+            ),
+          ]),
+        ),
+      ),
+    );
   }
 }
 
@@ -585,59 +468,6 @@ class _Message extends ConsumerWidget {
         ]),
       ),
     );
-  }
-}
-
-/// The Camera's own Record / Pause / Finish (SPEC §3.8), the same controls every viewer has.
-class _CameraRecording extends ConsumerWidget {
-  const _CameraRecording({required this.state, this.dim = false});
-
-  final CameraSessionState state;
-  final bool dim;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(cameraSessionProvider.notifier);
-    final bar = RecordingBar(
-      key: const Key('camera-recording'),
-      recording: switch (state.recording) {
-        final r? => sessionRecording(r),
-        null => null,
-      },
-      enabled: state.phase == CameraPhase.running,
-      keyPrefix: 'camera-rec',
-      buttonSize: 56,
-      dim: dim,
-      floating: !dim,
-      onRecord: (seconds) => _run(context, () => notifier.recordStart(includeSeconds: seconds)),
-      onPause: () => _run(context, notifier.recordPause),
-      onFinish: () => _run(context, notifier.recordStop),
-    );
-    if (dim) return bar;
-    // Idle: just the record button, floating over the picture. Recording or paused: a slim glass pill
-    // with the clock and the controls.
-    final recording = state.recording;
-    final idle = recording == null || sessionRecording(recording).state == SessionRecordingState.idle;
-    if (idle) return bar;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 300),
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: const Color(0x99000000), borderRadius: BorderRadius.circular(32)),
-        child: Padding(padding: const EdgeInsets.fromLTRB(16, 4, 6, 4), child: bar),
-      ),
-    );
-  }
-
-  static Future<void> _run(BuildContext context, Future<void> Function() action) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await action();
-    } on PlatformException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(recordingErrorMessage(l10n, e.code, e.message))));
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.recFailed('$e'))));
-    }
   }
 }
 
@@ -890,7 +720,8 @@ class _StatRow extends StatelessWidget {
 
 // region Operating mode
 
-/// Pure black with one dim status line, so an AMOLED screen draws almost nothing. Tap to wake.
+/// Power-saving mode: pure black with one dim status line, so an AMOLED screen draws almost nothing
+/// while the camera, the buffer and the transmission keep running. Touching the screen wakes it.
 class _OperatingView extends ConsumerStatefulWidget {
   const _OperatingView();
 
@@ -938,13 +769,6 @@ class _OperatingViewState extends ConsumerState<_OperatingView> {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                // The recording stays at hand without waking the screen; the buttons take their
-                // own taps, everything around them wakes to setup.
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: _CameraRecording(state: state, dim: true),
-                ),
-                const SizedBox(height: 12),
                 for (final r in state.recovered)
                   Text(l10n.recRecovered(formatRecordingSpan(r.durationMs)), style: _style),
                 for (final e in state.errors.take(2))
@@ -1015,3 +839,34 @@ String thermalName(AppLocalizations l10n, int status) => switch (status) {
 String _mb(int bytes) => (bytes / 1e6).toStringAsFixed(0);
 
 String _temperature(double? celsius) => celsius == null ? '–' : '${celsius.toStringAsFixed(1)} °C';
+
+/// Subtle glass pill floating over the viewfinder: blurred backdrop, faint white wash and a
+/// hairline border, so the HUD stays legible over any picture without a heavy black bar.
+class _Glass extends StatelessWidget {
+  const _Glass({required this.child, this.padding = EdgeInsets.zero, this.radius = 20, this.tint});
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final Color? tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = tint ?? Colors.white;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: .38),
+            gradient: LinearGradient(colors: [base.withValues(alpha: .16), base.withValues(alpha: .06)]),
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: base.withValues(alpha: .28)),
+          ),
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
+    );
+  }
+}

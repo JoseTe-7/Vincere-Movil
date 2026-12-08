@@ -1,23 +1,26 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vincere_handball/app/navigation_leading.dart';
 
+import '../club/club_providers.dart';
+import '../club/club_role.dart';
 import '../viewer/clips/clip_intro_config.dart';
 
 /// Gestión local de equipos, categorías de jugadores, dorsales y ejercicios.
 /// Los datos se guardan en SharedPreferences para que la pantalla funcione offline.
-class TeamsPage extends StatefulWidget {
+class TeamsPage extends ConsumerStatefulWidget {
   const TeamsPage({super.key});
 
   static Route<void> route() => MaterialPageRoute<void>(builder: (_) => const TeamsPage());
 
   @override
-  State<TeamsPage> createState() => _TeamsPageState();
+  ConsumerState<TeamsPage> createState() => _TeamsPageState();
 }
 
-class _TeamsPageState extends State<TeamsPage> with SingleTickerProviderStateMixin {
+class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProviderStateMixin {
   static const _storageKey = 'vincerehandball.teams.v1';
   static const _defaultPlayerCategory = 'Jugadores';
   static const _defaultExercises = [
@@ -65,7 +68,7 @@ class _TeamsPageState extends State<TeamsPage> with SingleTickerProviderStateMix
     if (mounted) {
       setState(() {
         _loading = false;
-        _selectedId ??= _teams.isEmpty ? null : _teams.first.id;
+        _selectedId ??= _shownTeams.isEmpty ? null : _shownTeams.first.id;
       });
     }
     // Persist the one-time migration from the previous team/player JSON format.
@@ -77,8 +80,15 @@ class _TeamsPageState extends State<TeamsPage> with SingleTickerProviderStateMix
     await prefs.setString(_storageKey, jsonEncode(_teams.map((e) => e.toJson()).toList()));
   }
 
+  /// The teams the active coach may see (see [visibleTeamIdsProvider]); `_teams` keeps all of them
+  /// so saving never drops the ones hidden from this profile.
+  List<_Team> get _shownTeams {
+    final visible = ref.read(visibleTeamIdsProvider);
+    return visible == null ? _teams : [for (final t in _teams) if (visible.contains(t.id)) t];
+  }
+
   _Team? get _selected {
-    for (final team in _teams) {
+    for (final team in _shownTeams) {
       if (team.id == _selectedId) return team;
     }
     return null;
@@ -169,6 +179,16 @@ class _TeamsPageState extends State<TeamsPage> with SingleTickerProviderStateMix
             _Exercise(id: '${teamId}_exercise_$i', name: _defaultExercises[i]),
         ],
       );
+      // A coach who is not a club administrator would not see the team they just created.
+      final scope = ref.read(clubScopeProvider);
+      if (scope.restricted && !scope.isClubAdmin && scope.clubId != null && scope.coachId != null) {
+        await ref.read(clubRepositoryProvider).assign(
+              clubId: scope.clubId!,
+              coachId: scope.coachId!,
+              teamId: team.id,
+              role: scope.primaryRole ?? ClubRole.headCoach,
+            );
+      }
       setState(() {
         _teams.add(team);
         _selectedId = team.id;
@@ -211,7 +231,7 @@ class _TeamsPageState extends State<TeamsPage> with SingleTickerProviderStateMix
     if (!ok) return;
     setState(() {
       _teams.removeWhere((e) => e.id == team.id);
-      _selectedId = _teams.isEmpty ? null : _teams.first.id;
+      _selectedId = _shownTeams.isEmpty ? null : _shownTeams.first.id;
     });
     await ClipIntroRepository.remove(ClipIntroRepository.teamKey(team.id));
     for (final player in team.players) {
@@ -523,6 +543,8 @@ class _TeamsPageState extends State<TeamsPage> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(visibleTeamIdsProvider); // rebuild when the active profile (and so its teams) changes
+    if (_selectedId != null && _selected == null) _selectedId = _shownTeams.firstOrNull?.id;
     final selected = _selected;
     return Scaffold(
       appBar: AppBar(
@@ -572,13 +594,13 @@ class _TeamsPageState extends State<TeamsPage> with SingleTickerProviderStateMix
         child: Row(
           children: [
             Expanded(
-              child: _teams.isEmpty
+              child: _shownTeams.isEmpty
                   ? const Text('Crea un equipo para empezar', style: TextStyle(fontWeight: FontWeight.w600))
                   : DropdownButtonFormField<String>(
                       initialValue: _selectedId,
                       isExpanded: true,
                       decoration: const InputDecoration(labelText: 'Equipo', border: OutlineInputBorder(), isDense: true),
-                      items: _teams.map((team) => DropdownMenuItem(value: team.id, child: Text(team.name, overflow: TextOverflow.ellipsis))).toList(),
+                      items: _shownTeams.map((team) => DropdownMenuItem(value: team.id, child: Text(team.name, overflow: TextOverflow.ellipsis))).toList(),
                       onChanged: (id) => setState(() => _selectedId = id),
                     ),
             ),

@@ -7,6 +7,9 @@ library;
 import 'dart:convert';
 
 import 'models.dart';
+import 'multitag.dart';
+
+part 'multitag_messages.dart';
 
 sealed class WsMessage {
   const WsMessage();
@@ -48,7 +51,7 @@ sealed class WsMessage {
         ),
       Ping.typeName => const Ping(),
       Pong.typeName => const Pong(),
-      _ => null,
+      _ => decodeMultitag(j),
     };
   }
 }

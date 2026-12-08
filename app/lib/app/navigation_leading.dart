@@ -58,16 +58,17 @@ class VincereNavigationLeading extends StatelessWidget {
           tooltip: 'Abrir navegación',
           icon: const Icon(Icons.menu),
           onSelected: (path) => GoRouter.of(context).go(path),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           itemBuilder: (context) => [
             for (final item in _items.where((item) => _available(item.$1)))
               PopupMenuItem<String>(
                 value: item.$1,
-                child: ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(item.$3),
-                  title: Text(item.$2),
-                ),
+                height: 48,
+                child: Row(children: [
+                  Icon(item.$3, size: 24),
+                  const SizedBox(width: 14),
+                  Text(item.$2, style: const TextStyle(fontWeight: FontWeight.w600)),
+                ]),
               ),
           ],
         ),

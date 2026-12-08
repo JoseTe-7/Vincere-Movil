@@ -5,6 +5,9 @@ import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../club/club_role.dart';
+import 'author_stamp.dart';
+import 'clip_meta.dart';
 import 'templates.dart';
 
 part 'library_database.g.dart';
@@ -34,6 +37,16 @@ class Sessions extends Table {
   TextColumn get type => textEnum<SessionType>()();
   DateTimeColumn get startedAt => dateTime()();
   TextColumn get templateId => text().nullable().references(TagTemplates, #id, onDelete: KeyAction.setNull)();
+
+  /// Default author (analyst label) of the device that created the session; null for old sessions.
+  TextColumn get author => text().nullable()();
+
+  /// Stable analyst id of that device, for merging sessions from several taggers.
+  TextColumn get authorId => text().nullable()();
+
+  /// Club and team the session belongs to (opaque ids; teams live in the team catalogue, so no FK).
+  TextColumn get clubId => text().nullable()();
+  TextColumn get teamId => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -79,6 +92,11 @@ class Clips extends Table {
   /// v0.2, non-destructive trim.
   IntColumn get trimStartMs => integer().nullable()();
   IntColumn get trimEndMs => integer().nullable()();
+
+  /// Who tagged/captured the clip (null for clips from before authorship; see [Sessions.author]).
+  TextColumn get authorName => text().nullable()();
+  TextColumn get authorRole => textEnum<ClubRole>().nullable()();
+  TextColumn get authorDeviceId => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -89,15 +107,84 @@ class Clips extends Table {
 /// No foreign key on [tagId]: deleting a tag (and undoing it) keeps the clips' links, like the
 /// session tag set did. Links to a tag that no longer exists are ignored.
 @DataClassName('ClipTagRow')
+@TableIndex(name: 'clip_tags_event_id', columns: {#eventId}, unique: true)
 class ClipTags extends Table {
   TextColumn get clipId => text().references(Clips, #id, onDelete: KeyAction.cascade)();
   TextColumn get tagId => text()();
+
+  /// Who applied the tag (multi-tagger flows fill these; null for tags written on this device alone).
+  TextColumn get authorName => text().nullable()();
+  TextColumn get authorRole => textEnum<ClubRole>().nullable()();
+  TextColumn get authorDeviceId => text().nullable()();
+
+  /// Id of the tagging event and its order on the host, to merge taggers (unique when not null).
+  TextColumn get eventId => text().nullable()();
+  IntColumn get hostSeq => integer().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {clipId, tagId};
 }
 
+@DataClassName('ClubRow')
+class Clubs extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// A person of the club's staff. [analystId] links it to the device profile that owns it, if any.
+@DataClassName('CoachProfileRow')
+class CoachProfiles extends Table {
+  TextColumn get id => text()();
+  TextColumn get clubId => text()();
+  TextColumn get fullName => text()();
+  TextColumn get analystId => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// A role of a coach in a team; a null [teamId] means the whole club (club administrators).
+/// No foreign key on [teamId]: teams live in the team catalogue (SharedPreferences).
+@DataClassName('TeamAssignmentRow')
+class TeamAssignments extends Table {
+  TextColumn get id => text()();
+  TextColumn get clubId => text()();
+  TextColumn get coachId => text()();
+  TextColumn get teamId => text().nullable()();
+  TextColumn get role => textEnum<ClubRole>()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+        {coachId, teamId, role},
+      ];
+}
+
 // endregion
+
+/// Data from outside the database that the v6 migration (and a fresh install) uses to create the
+/// default club: the device profile and the team of each session kept in the team catalogue.
+@immutable
+class ClubSeed {
+  const ClubSeed({
+    this.clubName = '',
+    this.ownerName = '',
+    this.ownerAnalystId,
+    this.teamBySession = const {},
+  });
+
+  final String clubName;
+  final String ownerName;
+  final String? ownerAnalystId;
+  final Map<String, String> teamBySession;
+}
 
 /// A template with its tags in order.
 @immutable
@@ -117,30 +204,40 @@ class SessionSummary {
   final int clipCount;
 }
 
-/// A clip with the ids of its tags (one at most: the live screen and the review set one).
+/// A clip with the ids of its tags and its [meta] (rating and player). [tagIds] only holds real
+/// tags: the rating and the player live in the same link table but are kept apart here.
 @immutable
 class ClipEntry {
-  const ClipEntry({required this.clip, required this.tagIds});
+  const ClipEntry({required this.clip, required this.tagIds, this.meta = ClipMeta.none});
 
   final ClipRow clip;
   final List<String> tagIds;
+  final ClipMeta meta;
 }
 
 /// The Viewer's clip library (SPEC §5.3), Android only. Clip files live next to it; this only
 /// records their paths.
-@DriftDatabase(tables: [TagTemplates, Sessions, Tags, Clips, ClipTags])
+@DriftDatabase(tables: [TagTemplates, Sessions, Tags, Clips, ClipTags, Clubs, CoachProfiles, TeamAssignments])
 class LibraryDatabase extends _$LibraryDatabase {
   /// [legacyTagsJson] is the tag set the Viewer kept in shared_preferences (`viewer.tags`); on
   /// first creation it becomes a template of its own, with the same tag ids.
-  LibraryDatabase(super.e, {this.legacyTagsJson, String Function()? newId}) : _newId = newId ?? const Uuid().v4;
+  LibraryDatabase(super.e, {this.legacyTagsJson, this.clubSeed, String Function()? newId})
+      : _newId = newId ?? const Uuid().v4;
 
   final String? legacyTagsJson;
+
+  /// What the v5 → v6 migration needs from outside the database (device profile, session teams).
+  final ClubSeed? clubSeed;
   final String Function() _newId;
 
   /// 1: first library. 2: categories merged into tags (one label per clip). 3: deleted tags are
   /// archived instead of removed.
+  /// 4: sessions record their author (label and analyst id).
+  /// 5: quick notes on clips (removed in 6).
+  /// 6: club, coach profiles and team assignments; sessions know their club and team; clips and
+  /// clip tags record their author; quick notes are gone.
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -157,6 +254,11 @@ class LibraryDatabase extends _$LibraryDatabase {
           await customStatement('PRAGMA foreign_keys = OFF');
           if (from < 2) await _mergeCategoriesIntoTags(m);
           if (from < 3) await m.addColumn(tags, tags.archived);
+          if (from < 4) {
+            await m.addColumn(sessions, sessions.author);
+            await m.addColumn(sessions, sessions.authorId);
+          }
+          if (from < 6) await _migrateToClubs(m);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -199,6 +301,18 @@ class LibraryDatabase extends _$LibraryDatabase {
     await (update(tagTemplates)..where((t) => t.id.equals(id) & t.builtIn.not()))
         .write(TagTemplatesCompanion(name: Value(name.trim())));
   }
+
+  /// First-run data: adds [spec] as a template the user owns (editable and deletable) when the
+  /// library is still empty (no session and no template of the user's). True when it was added.
+  Future<bool> seedTemplateIfLibraryEmpty(TemplateSpec spec) => transaction(() async {
+        final count = sessions.id.count();
+        final sessionCount =
+            await (selectOnly(sessions)..addColumns([count])).map((r) => r.read(count) ?? 0).getSingle();
+        final owned = (await templates()).where((t) => !t.builtIn).length;
+        if (sessionCount > 0 || owned > 0) return false;
+        await _insertTemplate(spec, builtIn: false);
+        return true;
+      });
 
   /// Adds an imported template (new ids) and returns its id. Kept for internal compatibility;
   /// the app's template editor no longer asks users to import JSON files.
@@ -329,7 +443,8 @@ class LibraryDatabase extends _$LibraryDatabase {
       );
     }
     // Rebuilds clips without the column (and its reference to categories), keeping every row.
-    await m.alterTable(TableMigration(clips));
+    // Columns added in later versions do not exist yet in this old table (they are added by their own step).
+    await m.alterTable(TableMigration(clips, newColumns: [clips.authorName, clips.authorRole, clips.authorDeviceId]));
     await customStatement('DROP TABLE IF EXISTS categories');
   }
 
@@ -362,12 +477,19 @@ class LibraryDatabase extends _$LibraryDatabase {
 
   // region Sessions
 
-  Stream<List<SessionSummary>> watchSessions() {
+  /// Sessions newest first, with their clip counts. [teamIds] limits them to those teams (null: no
+  /// limit); [includeUnassigned] also keeps sessions without a team (old ones), which only the device
+  /// owner and club administrators see. Interface visibility, not security (see `visibleTeamIdsProvider`).
+  Stream<List<SessionSummary>> watchSessions({Set<String>? teamIds, bool includeUnassigned = true}) {
     final count = clips.id.count();
     final query = select(sessions).join([leftOuterJoin(clips, clips.sessionId.equalsExp(sessions.id))])
       ..addColumns([count])
       ..groupBy([sessions.id])
       ..orderBy([OrderingTerm.desc(sessions.startedAt)]);
+    if (teamIds != null) {
+      final inTeams = sessions.teamId.isIn(teamIds.toList());
+      query.where(includeUnassigned ? inTeams | sessions.teamId.isNull() : inTeams);
+    }
     return query.watch().map((rows) => [
           for (final r in rows) SessionSummary(session: r.readTable(sessions), clipCount: r.read(count) ?? 0),
         ]);
@@ -395,6 +517,10 @@ class LibraryDatabase extends _$LibraryDatabase {
     required SessionType type,
     String? templateId,
     DateTime? startedAt,
+    String? author,
+    String? authorId,
+    String? clubId,
+    String? teamId,
   }) async {
     final row = SessionRow(
       id: _newId(),
@@ -402,9 +528,28 @@ class LibraryDatabase extends _$LibraryDatabase {
       type: type,
       startedAt: startedAt ?? DateTime.now(),
       templateId: templateId,
+      author: author,
+      authorId: authorId,
+      clubId: clubId,
+      teamId: teamId == null || teamId.isEmpty ? null : teamId,
     );
     await into(sessions).insert(row);
     return row;
+  }
+
+  /// Sets (or clears) the team of a session.
+  Future<void> updateSessionTeam(String id, String? teamId) => (update(sessions)..where((s) => s.id.equals(id)))
+      .write(SessionsCompanion(teamId: Value(teamId == null || teamId.isEmpty ? null : teamId)));
+
+  /// Copies team assignments kept elsewhere (the team catalogue) into sessions that have none yet.
+  Future<void> adoptSessionTeams(Map<String, String> teamBySession) async {
+    if (teamBySession.isEmpty) return;
+    await transaction(() async {
+      for (final e in teamBySession.entries) {
+        await (update(sessions)..where((s) => s.id.equals(e.key) & s.teamId.isNull()))
+            .write(SessionsCompanion(teamId: Value(e.value)));
+      }
+    });
   }
 
   /// Paths belonging to a session, queried before files are staged for deletion.
@@ -453,11 +598,11 @@ class LibraryDatabase extends _$LibraryDatabase {
         final entry = byId.putIfAbsent(c.id, () => (c, <String>[]));
         if (r.readTableOrNull(clipTags) case final link?) entry.$2.add(link.tagId);
       }
-      return [for (final (c, t) in byId.values) ClipEntry(clip: c, tagIds: t)];
+      return [for (final (c, t) in byId.values) _entry(c, t)];
     });
   }
 
-  /// Every clip of every session with its tag ids, oldest first (cross-session dossiers).
+  /// Every clip of every session with its tag ids, oldest first (cross-session recopilaciones).
   Future<List<ClipEntry>> allClipEntries() async {
     final query = (select(clips)..orderBy([(c) => OrderingTerm.asc(c.requestedAt)]))
         .join([leftOuterJoin(clipTags, clipTags.clipId.equalsExp(clips.id))]);
@@ -468,18 +613,110 @@ class LibraryDatabase extends _$LibraryDatabase {
       final entry = byId.putIfAbsent(c.id, () => (c, <String>[]));
       if (r.readTableOrNull(clipTags) case final link?) entry.$2.add(link.tagId);
     }
-    return [for (final (c, t) in byId.values) ClipEntry(clip: c, tagIds: t)];
+    return [for (final (c, t) in byId.values) _entry(c, t)];
   }
+
+  /// Splits a clip's link ids into its real tags and its meta (rating, player).
+  static ClipEntry _entry(ClipRow clip, List<String> links) => ClipEntry(
+        clip: clip,
+        tagIds: [
+          for (final id in links)
+            if (!ClipMeta.isMetaId(id)) id,
+        ],
+        meta: ClipMeta.fromLinkIds(links),
+      );
 
   /// Fills in what the Viewer learned about a clip after storing it.
   Future<void> updateClip(String id, ClipsCompanion fields) =>
       (update(clips)..where((c) => c.id.equals(id))).write(fields.copyWith(updatedAt: Value(DateTime.now())));
 
-  /// Replaces the tags of a clip.
-  Future<void> setClipTags(String clipId, Iterable<String> tagIds) => transaction(() async {
-        await (delete(clipTags)..where((t) => t.clipId.equals(clipId))).go();
+  /// Replaces the tags of a clip. Its rating and player ([setClipMeta]) are left as they are.
+  /// Tags the clip already has are kept as they are (with the author they came with); each new
+  /// one is stamped with [author], the person tagging on this device.
+  Future<void> setClipTags(String clipId, Iterable<String> tagIds, {AuthorStamp? author}) => transaction(() async {
+        final wanted = tagIds.where((id) => !ClipMeta.isMetaId(id)).toSet();
+        final existing = await (select(clipTags)
+              ..where((t) => t.clipId.equals(clipId) & t.tagId.like('$clipMetaPrefix%').not()))
+            .get();
+        final have = {for (final r in existing) r.tagId};
+        final drop = have.difference(wanted);
+        if (drop.isNotEmpty) {
+          await (delete(clipTags)..where((t) => t.clipId.equals(clipId) & t.tagId.isIn(drop))).go();
+        }
         await batch((b) => b.insertAll(clipTags, [
-              for (final id in tagIds) ClipTagsCompanion.insert(clipId: clipId, tagId: id),
+              for (final id in wanted.difference(have))
+                ClipTagsCompanion.insert(
+                  clipId: clipId,
+                  tagId: id,
+                  authorName: Value(author?.name),
+                  authorRole: Value(author?.role),
+                  authorDeviceId: Value(author?.deviceId),
+                ),
+            ]));
+        await updateClip(clipId, const ClipsCompanion());
+      });
+
+  /// A tag another tagger added (multi-tagger). One row per clip+tag: the first writer, the one
+  /// with the lowest [hostSeq], keeps the authorship. Replaying the same event changes nothing.
+  Future<void> applyRemoteTagAdd(
+    String clipId,
+    String tagId, {
+    required AuthorStamp author,
+    required String eventId,
+    required int hostSeq,
+  }) =>
+      transaction(() async {
+        final row = await (select(clipTags)..where((t) => t.clipId.equals(clipId) & t.tagId.equals(tagId)))
+            .getSingleOrNull();
+        if (row == null) {
+          await into(clipTags).insert(
+            ClipTagsCompanion.insert(
+              clipId: clipId,
+              tagId: tagId,
+              authorName: Value(author.name),
+              authorRole: Value(author.role),
+              authorDeviceId: Value(author.deviceId),
+              eventId: Value(eventId),
+              hostSeq: Value(hostSeq),
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+        } else if (row.eventId != eventId && (row.hostSeq == null || row.hostSeq! > hostSeq)) {
+          // A lower hostSeq arrived late (or the row had none): this writer was first.
+          await (update(clipTags)..where((t) => t.clipId.equals(clipId) & t.tagId.equals(tagId))).write(
+            ClipTagsCompanion(
+              authorName: Value(author.name),
+              authorRole: Value(author.role),
+              authorDeviceId: Value(author.deviceId),
+              eventId: Value(eventId),
+              hostSeq: Value(hostSeq),
+            ),
+          );
+        }
+        await updateClip(clipId, const ClipsCompanion());
+      });
+
+  /// A tag another tagger removed. It wins only when its [hostSeq] is higher than the row's.
+  Future<void> applyRemoteTagRemove(String clipId, String tagId, {required int hostSeq}) => transaction(() async {
+        await (delete(clipTags)
+              ..where((t) =>
+                  t.clipId.equals(clipId) &
+                  t.tagId.equals(tagId) &
+                  (t.hostSeq.isNull() | t.hostSeq.isSmallerThanValue(hostSeq))))
+            .go();
+        await updateClip(clipId, const ClipsCompanion());
+      });
+
+  /// Records the id and host order of one of this device's own tag events on its row.
+  Future<void> stampTagEvent(String clipId, String tagId, {required String eventId, required int hostSeq}) =>
+      (update(clipTags)..where((t) => t.clipId.equals(clipId) & t.tagId.equals(tagId) & t.eventId.isNull()))
+          .write(ClipTagsCompanion(eventId: Value(eventId), hostSeq: Value(hostSeq)));
+
+  /// Replaces the rating and the player of a clip. Its tags are left as they are.
+  Future<void> setClipMeta(String clipId, ClipMeta meta) => transaction(() async {
+        await (delete(clipTags)..where((t) => t.clipId.equals(clipId) & t.tagId.like('$clipMetaPrefix%'))).go();
+        await batch((b) => b.insertAll(clipTags, [
+              for (final id in meta.toLinkIds()) ClipTagsCompanion.insert(clipId: clipId, tagId: id),
             ]));
         await updateClip(clipId, const ClipsCompanion());
       });
@@ -517,6 +754,61 @@ class LibraryDatabase extends _$LibraryDatabase {
         await (delete(clips)..where((c) => c.id.isIn(list))).go();
         return files;
       });
+
+  // endregion
+
+  // region Club migration
+
+  /// v5 → v6 (see [clubSeed]): new tables and columns, then a default club with the device owner as
+  /// its administrator, every session placed in it and in its team. The quick-notes table is dropped.
+  Future<void> _migrateToClubs(Migrator m) async {
+    await m.createTable(clubs);
+    await m.createTable(coachProfiles);
+    await m.createTable(teamAssignments);
+    await m.addColumn(sessions, sessions.clubId);
+    await m.addColumn(sessions, sessions.teamId);
+    // A library that went through the v1 → v2 rebuild in this same upgrade already has these.
+    final clipColumns = {
+      for (final r in await customSelect('PRAGMA table_info(clips)').get()) r.read<String>('name'),
+    };
+    if (!clipColumns.contains('author_name')) {
+      await m.addColumn(clips, clips.authorName);
+      await m.addColumn(clips, clips.authorRole);
+      await m.addColumn(clips, clips.authorDeviceId);
+    }
+    await m.addColumn(clipTags, clipTags.authorName);
+    await m.addColumn(clipTags, clipTags.authorRole);
+    await m.addColumn(clipTags, clipTags.authorDeviceId);
+    await m.addColumn(clipTags, clipTags.eventId);
+    await m.addColumn(clipTags, clipTags.hostSeq);
+    await m.createIndex(clipTagsEventId);
+    await customStatement('DROP TABLE IF EXISTS clip_quick_notes');
+    final club = await seedDefaultClub(clubSeed);
+    await customStatement('UPDATE sessions SET club_id = ?', [club.id]);
+    for (final e in (clubSeed?.teamBySession ?? const <String, String>{}).entries) {
+      await customStatement('UPDATE sessions SET team_id = ? WHERE id = ?', [e.value, e.key]);
+    }
+  }
+
+  /// Creates the default club with its owner as administrator; returns the club.
+  Future<ClubRow> seedDefaultClub(ClubSeed? seed) async {
+    final now = DateTime.now();
+    final name = seed?.clubName.trim() ?? '';
+    final club = ClubRow(id: _newId(), name: name.isEmpty ? 'Mi club' : name, createdAt: now);
+    final coach = CoachProfileRow(
+      id: _newId(),
+      clubId: club.id,
+      fullName: seed?.ownerName.trim() ?? '',
+      analystId: seed?.ownerAnalystId,
+      createdAt: now,
+    );
+    await into(clubs).insert(club);
+    await into(coachProfiles).insert(coach);
+    await into(teamAssignments).insert(
+      TeamAssignmentRow(id: _newId(), clubId: club.id, coachId: coach.id, teamId: null, role: ClubRole.clubAdmin),
+    );
+    return club;
+  }
 
   // endregion
 }

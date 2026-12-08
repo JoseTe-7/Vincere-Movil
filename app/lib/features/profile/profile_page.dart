@@ -7,9 +7,13 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:vincere_handball/app/navigation_leading.dart';
+import 'package:vincere_handball/app/ui_kit.dart';
 
 import '../../core/app_info.dart';
 import '../../core/preferences.dart';
+import '../club/presentation/club_profile_section.dart';
+import 'analyst_profile.dart';
+import 'drive_folder_picker.dart';
 import 'drive_provider.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
@@ -20,12 +24,8 @@ class ProfilePage extends ConsumerStatefulWidget {
 }
 
 class _ProfilePageState extends ConsumerState<ProfilePage> {
-  static const _nameKey = 'profile.name';
-  static const _emailKey = 'profile.email';
   static const _photoKey = 'profile.photoBase64';
 
-  final _name = TextEditingController();
-  final _email = TextEditingController();
   GoogleSignInAccount? _account;
   String? _photoBase64;
   String? _message;
@@ -38,13 +38,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     _load();
   }
 
-  @override
-  void dispose() {
-    _name.dispose();
-    _email.dispose();
-    super.dispose();
-  }
-
   Future<void> _load() async {
     final prefs = ref.read(sharedPreferencesProvider);
     GoogleSignInAccount? account;
@@ -54,8 +47,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       _message = 'Google Drive todavía no está configurado: $error';
     }
     if (!mounted) return;
-    _name.text = prefs.getString(_nameKey) ?? account?.displayName ?? '';
-    _email.text = prefs.getString(_emailKey) ?? account?.email ?? '';
     setState(() {
       _account = account;
       _photoBase64 = prefs.getString(_photoKey);
@@ -63,26 +54,17 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     });
   }
 
-  Future<void> _save() async {
-    final prefs = ref.read(sharedPreferencesProvider);
-    await prefs.setString(_nameKey, _name.text.trim());
-    await prefs.setString(_emailKey, _email.text.trim());
-    if (mounted) {
-      setState(() => _message = 'Perfil guardado en este dispositivo.');
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Perfil guardado.')));
-    }
-  }
+  void _snack(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   Future<void> _pickPhoto() async {
     try {
       final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 75, maxWidth: 512, maxHeight: 512);
       if (image == null) return;
-      final bytes = await image.readAsBytes();
-      final encoded = base64Encode(bytes);
+      final encoded = base64Encode(await image.readAsBytes());
       await ref.read(sharedPreferencesProvider).setString(_photoKey, encoded);
       if (mounted) setState(() => _photoBase64 = encoded);
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo cargar la foto: $error')));
+      if (mounted) _snack('No se pudo cargar la foto: $error');
     }
   }
 
@@ -96,9 +78,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     try {
       final account = await ref.read(googleDriveServiceProvider).connect();
       if (!mounted) return;
-      if (_email.text.trim().isEmpty) _email.text = account.email;
-      if (_name.text.trim().isEmpty) _name.text = account.displayName ?? '';
-      await _save();
+      final profile = ref.read(analystProfileProvider);
+      if (profile.fullName.isEmpty && (account.displayName ?? '').isNotEmpty) {
+        await ref.read(analystProfileProvider.notifier).save(fullName: account.displayName!, club: profile.club, role: profile.role);
+      }
       setState(() { _account = account; _message = 'Google Drive conectado como ${account.email}.'; });
     } catch (error) {
       if (mounted) setState(() => _message = 'No se pudo conectar con Google Drive: $error');
@@ -119,6 +102,73 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     }
   }
 
+  Future<void> _chooseFolder() async {
+    final drive = ref.read(googleDriveServiceProvider);
+    try {
+      final folder = await showDriveFolderPicker(context, drive, title: 'Carpeta destino por defecto');
+      if (folder == null) return;
+      await ref.read(driveTargetProvider.notifier).set(folder.id, folder.name);
+    } catch (error) {
+      if (mounted) _snack('No se pudo abrir Drive: $error');
+    }
+  }
+
+  Future<void> _editIdentity() async {
+    final current = ref.read(analystProfileProvider);
+    final name = TextEditingController(text: current.fullName);
+    StaffRole? role = current.role;
+    final saved = await showAppSheet<bool>(context, builder: (ctx) {
+      return StatefulBuilder(builder: (ctx, setSheet) {
+        final theme = Theme.of(ctx);
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            Text('Identidad del técnico', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 16),
+            TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nombre completo')),
+            const SizedBox(height: 16),
+            Text('Rol en el cuerpo técnico', style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final r in StaffRole.values)
+                ChoiceChip(
+                  label: Text(r.label),
+                  selected: role == r,
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  onSelected: (_) => setSheet(() => role = r),
+                ),
+            ]),
+            const SizedBox(height: 20),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Guardar')),
+          ]),
+        );
+      });
+    });
+    if (saved == true) {
+      await ref.read(analystProfileProvider.notifier).save(fullName: name.text, club: current.club, role: role);
+      HapticFeedback.lightImpact();
+    }
+    name.dispose();
+  }
+
+  Future<void> _avatarOptions() => showAppSheet<void>(context, builder: (ctx) {
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            minTileHeight: 56,
+            leading: const Icon(Icons.photo_library_outlined),
+            title: const Text('Elegir foto de la galería'),
+            onTap: () { Navigator.pop(ctx); _pickPhoto(); },
+          ),
+          if (_photoBase64 != null)
+            ListTile(
+              minTileHeight: 56,
+              leading: const Icon(Icons.delete_outline),
+              title: const Text('Usar iniciales'),
+              onTap: () { Navigator.pop(ctx); _removePhoto(); },
+            ),
+        ]);
+      });
+
   ImageProvider<Object>? get _avatarImage {
     final local = _photoBase64;
     if (local != null && local.isNotEmpty) {
@@ -128,83 +178,155 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     return url == null ? null : NetworkImage(url);
   }
 
+  Future<void> _copyCode(AnalystProfile profile) async {
+    await Clipboard.setData(ClipboardData(text: profile.shortCode));
+    HapticFeedback.lightImpact();
+    if (mounted) _snack('Código ${profile.shortCode} copiado.');
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    if (_loading) {
-      return Scaffold(
-        appBar: AppBar(
-          leading: const VincereNavigationLeading(),
-          leadingWidth: 104,
-          title: const Text('Perfil'),
-        ),
-        body: const Center(child: CircularProgressIndicator()),
-      );
-    }
+    final scheme = theme.colorScheme;
+    final appBar = AppBar(
+      leading: const VincereNavigationLeading(),
+      leadingWidth: 104,
+      title: const Text('Perfil'),
+    );
+    if (_loading) return Scaffold(appBar: appBar, body: const Center(child: CircularProgressIndicator()));
+
+    final profile = ref.watch(analystProfileProvider);
+    final target = ref.watch(driveTargetProvider);
+    final summary = ref.watch(activitySummaryProvider);
     final connected = _account != null;
+    final avatar = _avatarImage;
+
     return Scaffold(
-      appBar: AppBar(
-        leading: const VincereNavigationLeading(),
-        leadingWidth: 104,title: const Text('Perfil de usuario')),
+      appBar: appBar,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
               children: [
-                Center(
-                  child: Column(
-                    children: [
-                      CircleAvatar(radius: 56, backgroundImage: _avatarImage, child: _avatarImage == null ? const Icon(Icons.person_outline, size: 54) : null),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          TextButton.icon(onPressed: _busy ? null : _pickPhoto, icon: const Icon(Icons.photo_camera_back_outlined), label: const Text('Cambiar foto')),
-                          if (_photoBase64 != null) TextButton.icon(onPressed: _busy ? null : _removePhoto, icon: const Icon(Icons.delete_outline), label: const Text('Quitar')),
-                        ],
+                // Identity header
+                Column(children: [
+                  Semantics(
+                    button: true,
+                    label: 'Cambiar foto de perfil',
+                    child: GestureDetector(
+                      onTap: _busy ? null : _avatarOptions,
+                      child: CircleAvatar(
+                        radius: 48,
+                        backgroundColor: scheme.primaryContainer,
+                        foregroundColor: scheme.onPrimaryContainer,
+                        backgroundImage: avatar,
+                        child: avatar == null
+                            ? (profile.initials.isEmpty
+                                ? const Icon(Icons.person_outline, size: 44)
+                                : Text(profile.initials, style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600, color: scheme.onPrimaryContainer)))
+                            : null,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(profile.fullName.isEmpty ? 'Sin nombre' : profile.fullName, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(
+                    [if (profile.role != null) profile.role!.label, if (profile.club.isNotEmpty) profile.club].join(' · ').isEmpty
+                        ? 'Completa tu identidad de técnico'
+                        : [if (profile.role != null) profile.role!.label, if (profile.club.isNotEmpty) profile.club].join(' · '),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                ]),
+
+                GroupedSection(
+                  header: 'Identidad',
+                  footer: 'Tu nombre y rol se usan como autor por defecto de las sesiones y etiquetas que crees.',
+                  children: [
+                    GroupedTile(icon: Icons.person_outline, title: 'Nombre', subtitle: profile.fullName.isEmpty ? 'Sin definir' : profile.fullName, chevron: true, onTap: _editIdentity),
+                    GroupedTile(icon: Icons.badge_outlined, title: 'Rol', subtitle: profile.role?.label ?? 'Sin definir', chevron: true, onTap: _editIdentity),
+                    GroupedTile(
+                      icon: Icons.fingerprint,
+                      title: 'ID de analista',
+                      subtitle: profile.shortCode,
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        IconButton(
+                          tooltip: 'Copiar código',
+                          icon: const Icon(Icons.copy_rounded),
+                          onPressed: () => _copyCode(profile),
+                        ),
+                        IconButton(
+                          tooltip: 'Compartir código',
+                          icon: const Icon(Icons.ios_share_rounded),
+                          onPressed: () => _copyCode(profile),
+                        ),
+                      ]),
+                    ),
+                  ],
+                ),
+
+                const ClubProfileSection(),
+
+                // Activity
+                SectionHeader('Actividad'),
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
+                    child: summary.when(
+                      loading: () => const SizedBox(height: 56, child: Center(child: CircularProgressIndicator())),
+                      error: (_, _) => Center(child: Text('No se pudo leer la actividad.', style: theme.textTheme.bodySmall)),
+                      data: (a) => Row(children: [
+                        _Metric(value: a.sessions, label: 'Sesiones'),
+                        _Metric(value: a.clips, label: 'Clips'),
+                        _Metric(value: a.playlists, label: 'Recopilaciones'),
+                      ]),
+                    ),
+                  ),
+                ),
+
+                // Account & Drive
+                GroupedSection(
+                  header: 'Cuenta y sincronización',
+                  footer: 'La conexión con Drive permite subir vídeos y entrenamientos a la carpeta que elijas.',
+                  children: [
+                    GroupedTile(
+                      icon: connected ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
+                      title: connected ? 'Google Drive conectado' : 'Google Drive',
+                      subtitle: connected ? _account!.email : 'Conecta tu cuenta para sincronizar',
+                      trailing: connected ? Icon(Icons.check_circle, color: scheme.primary) : null,
+                    ),
+                    if (connected) ...[
+                      GroupedTile(
+                        icon: Icons.verified_user_outlined,
+                        title: 'Permisos',
+                        subtitle: 'Acceso a Drive concedido',
+                      ),
+                      GroupedTile(
+                        icon: Icons.folder_outlined,
+                        title: 'Carpeta destino',
+                        subtitle: target.label,
+                        chevron: true,
+                        onTap: _busy ? null : _chooseFolder,
                       ),
                     ],
-                  ),
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: connected
+                          ? OutlinedButton.icon(onPressed: _busy ? null : _disconnectDrive, icon: const Icon(Icons.link_off), label: const Text('Desconectar'))
+                          : FilledButton.icon(onPressed: _busy ? null : _connectDrive, icon: const Icon(Icons.login), label: const Text('Conectar con Google')),
+                    ),
+                    if (_busy) const LinearProgressIndicator(),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nombre', border: OutlineInputBorder(), prefixIcon: Icon(Icons.person_outline))),
-                const SizedBox(height: 14),
-                TextField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Correo electrónico', border: OutlineInputBorder(), prefixIcon: Icon(Icons.mail_outline))),
-                const SizedBox(height: 12),
-                Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: _busy ? null : _save, icon: const Icon(Icons.save_outlined), label: const Text('Guardar perfil'))),
-                const Divider(height: 36),
-                Text('Google Drive', style: theme.textTheme.titleLarge),
-                const SizedBox(height: 8),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Row(children: [
-                        const Icon(Icons.cloud_outlined, size: 32),
-                        const SizedBox(width: 12),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(connected ? 'Conectado' : 'No conectado', style: theme.textTheme.titleMedium),
-                          Text(connected ? _account!.email : 'Conecta tu cuenta para enviar sesiones y vídeos.', style: theme.textTheme.bodySmall),
-                        ])),
-                        Icon(connected ? Icons.check_circle : Icons.cloud_off_outlined, color: connected ? Colors.green : theme.colorScheme.outline),
-                      ]),
-                      const SizedBox(height: 14),
-                      if (connected)
-                        OutlinedButton.icon(onPressed: _busy ? null : _disconnectDrive, icon: const Icon(Icons.link_off), label: const Text('Desconectar Google Drive'))
-                      else
-                        FilledButton.icon(onPressed: _busy ? null : _connectDrive, icon: const Icon(Icons.login), label: const Text('Conectar con Google')),
-                      if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
-                    ]),
-                  ),
-                ),
-                if (_message != null) Padding(padding: const EdgeInsets.only(top: 12), child: SelectableText(_message!, style: theme.textTheme.bodySmall)),
-                const SizedBox(height: 8),
-                if (defaultTargetPlatform == TargetPlatform.android)
+                if (_message != null) Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 0), child: SelectableText(_message!, style: theme.textTheme.bodySmall)),
+                if (defaultTargetPlatform == TargetPlatform.android) ...[
+                  const SizedBox(height: 16),
                   _DriveDiagnostics(serverClientIdConfigured: ref.read(googleDriveServiceProvider).isConfigured),
-                const SizedBox(height: 8),
-                Text('La conexión de Drive permite elegir una carpeta y subir allí vídeos y entrenamientos. Tu perfil y tu foto se guardan localmente en esta tablet.', style: theme.textTheme.bodySmall),
+                ],
               ],
             ),
           ),
@@ -214,6 +336,23 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 }
 
+class _Metric extends StatelessWidget {
+  const _Metric({required this.value, required this.label});
+  final int value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Column(children: [
+        Text('$value', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 2),
+        Text(label, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      ]),
+    );
+  }
+}
 
 /// Shows what Google checks when signing in on Android (package + SHA-1 of this APK's signature),
 /// so a tester's failure can be traced to a missing fingerprint in the Cloud Console in seconds.
