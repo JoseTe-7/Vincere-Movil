@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 
 /// Drive's resumable upload protocol: create a session, then stream the MP4/ZIP into it.
 /// This keeps memory use low even for long training recordings.
-Future<void> uploadDriveFile({
+Future<String?> uploadDriveFile({
   required String accessToken,
   required String filePath,
   required String fileName,
@@ -55,6 +55,12 @@ Future<void> uploadDriveFile({
     final body = await response.stream.bytesToString();
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw HttpException('Drive no pudo guardar el archivo (${response.statusCode}): $body');
+    }
+    try {
+      final decoded = jsonDecode(body);
+      return decoded is Map<String, dynamic> ? decoded['id'] as String? : null;
+    } catch (_) {
+      return null;
     }
   } finally {
     client.close();

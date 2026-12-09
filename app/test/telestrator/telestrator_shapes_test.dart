@@ -11,8 +11,8 @@ bool _inFrame(ShapeResult r) => [...r.outline, ...r.fill]
     .every((l) => l.every((p) => p.dx >= 0 && p.dx <= 1 && p.dy >= 0 && p.dy <= 1));
 
 void main() {
-  test('removed tools are gone', () {
-    expect(TelestratorTool.values.map((t) => t.name), ['pen', 'arrow', 'zone', 'spotlight', 'court', 'eraser']);
+  test('tool list is the expected one', () {
+    expect(TelestratorTool.values.map((t) => t.name), ['pen', 'arrow', 'zone', 'spotlight', 'court', 'text', 'eraser']);
   });
 
   test('drag shapes yield in-frame polylines', () {

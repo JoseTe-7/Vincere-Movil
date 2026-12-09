@@ -76,7 +76,7 @@ Future<void> exportClipData(
       ]),
     ));
   try {
-    final teams = {for (final t in await TeamCatalog.load()) t.id: t.name};
+    final teams = {for (final t in await TeamCatalog.load(repo: ref.read(teamRepositoryProvider))) t.id: t.name};
     final rows = exportRowsFromClips(clips, teamNames: teams, collection: collection);
     final now = DateTime.now();
     final isCsv = format == DataExportFormat.csv;
@@ -134,6 +134,7 @@ class DataExportMenuButton extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return PopupMenuButton<DataExportFormat>(
       key: const ValueKey('data-export-menu'),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       enabled: enabled,
       tooltip: l10n.dataExportCsv,
       icon: const Icon(Icons.table_chart_outlined),

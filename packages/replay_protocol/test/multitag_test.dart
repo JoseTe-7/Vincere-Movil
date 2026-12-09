@@ -230,4 +230,220 @@ void main() {
       expect(hub.roster.single.online, isFalse);
     });
   });
+
+  group('limits', () {
+    test('overlong names and titles are refused', () {
+      final w = Wire();
+      expect(hub.join('c1', w.link, outbox('d1', name: 'x' * 65, now: now).buildJoin()), isFalse);
+      expect(w.of<TaggerJoinAck>().single.reason, 'invalid');
+      final o = outbox('d2', now: now);
+      hub.join('c2', Wire().link, o.buildJoin());
+      hub.ingest('c2', o.create(TagEventKind.clipTitle, requestId: 'r', title: 't' * 201));
+      hub.ingest('c2', o.create(TagEventKind.tagAdd, requestId: 'r', tagId: 't', tagName: 'n' * 65));
+      expect(hub.log, isEmpty);
+      expect(discards.where((d) => d == 'event_too_long'), hasLength(2));
+    });
+
+    test('a tagger is limited per second and may continue the next one', () {
+      final o = outbox('d1', now: now);
+      hub.join('c1', Wire().link, o.buildJoin());
+      for (var i = 0; i < taggerMaxEventsPerSecond + 5; i++) {
+        hub.ingest('c1', o.create(TagEventKind.tagAdd, requestId: 'r$i', tagId: 't'));
+      }
+      expect(hub.log, hasLength(taggerMaxEventsPerSecond));
+      expect(discards, contains('event_rate_limited'));
+      clock += 1000;
+      hub.ingest('c1', o.create(TagEventKind.tagAdd, requestId: 'late', tagId: 't'));
+      expect(hub.log, hasLength(taggerMaxEventsPerSecond + 1));
+    });
+
+    test('the log keeps at most maxLogEvents', () {
+      final small = TaggerHub(secret: secret, epoch: 'e', nowMs: now, maxLogEvents: 3);
+      for (var i = 0; i < 5; i++) {
+        small.addLocal(TagEvent(id: 'h:$i', kind: TagEventKind.tagAdd, ts: 1, authorName: 'H', authorDeviceId: 'h', requestId: 'r', tagId: 't$i'));
+      }
+      expect(small.log, hasLength(3));
+      expect(small.log.first.id, 'h:2');
+      expect(small.hostSeq, 5);
+    });
+
+    test('a replaced socket is closed with replace, not close', () {
+      var closed = 0, replaced = 0;
+      final o = outbox('d1', now: now);
+      hub.join('c1', TaggerPeerLink(send: (_) {}, close: () => closed++, replace: () => replaced++), o.buildJoin());
+      hub.join('c2', Wire().link, o.buildJoin());
+      expect((closed, replaced), (0, 1));
+    });
+  });
+
+  group('permissions and flows with 3 taggers', () {
+    test('a socket that never joined, or joined with a bad key, cannot tag nor receive anything', () {
+      final intruder = Wire();
+      final o = outbox('d9', now: now, sec: 'ff' * 16);
+      hub.ingest('c9', o.create(TagEventKind.tagAdd, requestId: 'r', tagId: 't'));
+      expect(hub.join('c9', intruder.link, o.buildJoin()), isFalse);
+      hub.ingest('c9', o.create(TagEventKind.tagAdd, requestId: 'r', tagId: 't'));
+      expect(hub.log, isEmpty);
+      expect(intruder.of<TagSnapshot>(), isEmpty);
+      final a = outbox('d1', now: now);
+      hub.join('c1', Wire().link, a.buildJoin());
+      hub.ingest('c1', a.create(TagEventKind.tagAdd, requestId: 'r', tagId: 't'));
+      expect(intruder.of<TagBroadcast>(), isEmpty);
+      expect(discards, containsAll(['event_not_joined', 'join_bad_signature']));
+    });
+
+    test('a joined tagger cannot sign as another device nor alter a signed event', () {
+      final a = outbox('d1', now: now), b = outbox('d2', name: 'Biel', now: now);
+      hub.join('c1', Wire().link, a.buildJoin());
+      hub.join('c2', Wire().link, b.buildJoin());
+      // d2 sends an event that claims to be d1's.
+      hub.ingest('c2', a.create(TagEventKind.tagAdd, requestId: 'r', tagId: 't'));
+      // A signed event whose tag was swapped after signing.
+      final e = b.create(TagEventKind.tagAdd, requestId: 'r', tagId: 't');
+      final forged = TagEvent.fromJson({...e.toJson(), 'tagId': 'other'});
+      hub.ingest('c2', forged);
+      final renamed = TagEvent.fromJson({...b.create(TagEventKind.tagAdd, requestId: 'r', tagId: 't').toJson(), 'authorName': 'Ana'});
+      hub.ingest('c2', renamed);
+      expect(hub.log, isEmpty);
+      expect(discards, ['event_wrong_device', 'event_bad_signature', 'event_bad_signature']);
+    });
+
+    test('events without a clip, tag or title are refused without taking an order slot', () {
+      final a = outbox('d1', now: now);
+      hub.join('c1', Wire().link, a.buildJoin());
+      hub.ingest('c1', a.create(TagEventKind.tagAdd, requestId: 'r'));
+      hub.ingest('c1', a.create(TagEventKind.tagRemove, requestId: 'r', tagId: ''));
+      hub.ingest('c1', a.create(TagEventKind.clipTitle, requestId: 'r'));
+      hub.ingest('c1', a.create(TagEventKind.tagAdd, requestId: '', tagId: 't'));
+      expect(hub.log, isEmpty);
+      expect(hub.hostSeq, 0);
+      expect(discards, everyElement('event_invalid'));
+    });
+
+    test('a socket that joins again as another device frees the first identity', () {
+      final w = Wire();
+      hub.join('c1', w.link, outbox('d1', now: now).buildJoin());
+      hub.join('c1', w.link, outbox('d2', name: 'Biel', now: now).buildJoin());
+      expect({for (final t in hub.roster) t.deviceId: t.online}, {'d1': false, 'd2': true});
+    });
+
+    test('rejoining does not reset the per-second flood limit', () {
+      final o = outbox('d1', now: now);
+      hub.join('c1', Wire().link, o.buildJoin());
+      for (var i = 0; i < taggerMaxEventsPerSecond; i++) {
+        hub.ingest('c1', o.create(TagEventKind.tagAdd, requestId: 'r$i', tagId: 't'));
+      }
+      hub.join('c2', Wire().link, o.buildJoin());
+      hub.ingest('c2', o.create(TagEventKind.tagAdd, requestId: 'extra', tagId: 't'));
+      expect(hub.log, hasLength(taggerMaxEventsPerSecond));
+    });
+
+    test('three taggers: each event reaches the other two with its author, never its sender', () {
+      final wires = [Wire(), Wire(), Wire()];
+      final boxes = [
+        outbox('d1', name: 'Ana', now: now),
+        outbox('d2', name: 'Biel', role: 'analyst', now: now),
+        outbox('d3', name: 'Carla', role: 'assistant', now: now),
+      ];
+      for (var i = 0; i < 3; i++) {
+        hub.join('c$i', wires[i].link, boxes[i].buildJoin());
+      }
+      hub.ingest('c0', boxes[0].create(TagEventKind.tagAdd, requestId: 'r', tagId: 'goal', tagName: 'Gol', tagColor: 0xFF00FF00));
+      hub.ingest('c1', boxes[1].create(TagEventKind.tagAdd, requestId: 'r', tagId: 'fault'));
+      hub.ingest('c2', boxes[2].create(TagEventKind.clipTitle, requestId: 'r', title: 'Contraataque'));
+      List<String> seen(int i) => [for (final b in wires[i].of<TagBroadcast>()) '${b.event.authorName}:${b.event.hostSeq}'];
+      expect(seen(0), ['Biel:2', 'Carla:3']);
+      expect(seen(1), ['Ana:1', 'Carla:3']);
+      expect(seen(2), ['Ana:1', 'Biel:2']);
+      expect(wires[0].of<TagAck>().single.hostSeq, 1);
+      // Every broadcast keeps the author's signature, so a client can verify it came from a key holder.
+      for (final b in wires[2].of<TagBroadcast>()) {
+        expect(hub.signer.verifyEvent(b.event), isTrue);
+      }
+      final ledger = TagLedger();
+      for (final e in hub.log) {
+        ledger.apply(e);
+      }
+      expect(ledger.tagsOf('r').keys, unorderedEquals(['goal', 'fault']));
+      expect(ledger.tagsOf('r')['goal']!.authorName, 'Ana');
+      expect(ledger.titleOf('r')!.authorName, 'Carla');
+    });
+
+    test('a kicked tagger stops receiving broadcasts and its events are refused even on the old socket', () {
+      final wa = Wire(), wb = Wire();
+      final a = outbox('d1', now: now), b = outbox('d2', name: 'Biel', now: now);
+      hub.join('c1', wa.link, a.buildJoin());
+      hub.join('c2', wb.link, b.buildJoin());
+      hub.kick('d2');
+      hub.ingest('c2', b.create(TagEventKind.tagAdd, requestId: 'r', tagId: 't'));
+      hub.ingest('c1', a.create(TagEventKind.tagAdd, requestId: 'r', tagId: 't2'));
+      expect(hub.log.map((e) => e.id), ['d1:1']);
+      expect(wb.of<TagBroadcast>(), isEmpty);
+      expect(discards, contains('event_not_joined'));
+    });
+
+    test('a tagger that lost an ack and resends after reconnecting is not ordered twice', () {
+      final a = outbox('d1', now: now), b = outbox('d2', name: 'Biel', now: now);
+      hub.join('c1', Wire().link, a.buildJoin());
+      final wb = Wire();
+      hub.join('c2', wb.link, b.buildJoin());
+      final e = b.create(TagEventKind.tagAdd, requestId: 'r', tagId: 't');
+      hub.ingest('c2', e); // The ack is lost with the socket.
+      hub.disconnected('c2');
+      final wb2 = Wire();
+      hub.join('c3', wb2.link, b.buildJoin());
+      for (final p in b.pending) {
+        hub.ingest('c3', p);
+      }
+      expect(hub.log, hasLength(1));
+      expect(wb2.of<TagAck>().single.duplicate, isTrue);
+    });
+  });
+
+  group('roles and clip aliases', () {
+    test('a tagger cannot join or sign events as clubAdmin', () {
+      final w = Wire();
+      final o = outbox('d1', role: 'clubAdmin', now: now);
+      expect(hub.join('c1', w.link, o.buildJoin()), isTrue);
+      expect(hub.roster.single.role, '');
+      expect(discards, contains('join_role_ignored'));
+      // The client still signs its events as clubAdmin: the hub restamps them.
+      final e = o.create(TagEventKind.tagAdd, requestId: 'r', tagId: 't');
+      expect(e.authorRole, 'clubAdmin');
+      hub.ingest('c1', e);
+      expect(hub.log.single.authorRole, isNull);
+      expect(hub.signer.verifyEvent(hub.log.single), isTrue);
+    });
+
+    test('an unprivileged role is kept, and an event claiming another one gets the joined role', () {
+      final w = Wire();
+      final o = outbox('d1', role: 'analyst', now: now);
+      hub.join('c1', w.link, o.buildJoin());
+      expect(hub.roster.single.role, 'analyst');
+      o.identify(name: 'Ana', role: 'headCoach'); // Changes the role after joining.
+      hub.ingest('c1', o.create(TagEventKind.tagAdd, requestId: 'r', tagId: 't'));
+      expect(hub.log.single.authorRole, 'analyst');
+    });
+
+    test('an event that only knew the clip id is merged once the request id shows up', () {
+      TagEvent ev(String id, int seq, TagEventKind kind, {String? cid, String? rid, String tag = 't'}) => TagEvent(
+            id: id,
+            kind: kind,
+            ts: 1,
+            authorName: 'A',
+            authorDeviceId: 'd',
+            clipId: cid,
+            requestId: rid,
+            tagId: tag,
+            hostSeq: seq,
+          );
+      final l = TagLedger();
+      expect(l.apply(ev('d:1', 1, TagEventKind.tagAdd, cid: 'c1')), 'c1');
+      expect(l.apply(ev('d:2', 2, TagEventKind.tagAdd, cid: 'c1', rid: 'r1', tag: 'u')), 'r1');
+      expect(l.tagsOf('r1').keys, unorderedEquals(['t', 'u']));
+      // A later event with only the clip id lands on the request.
+      expect(l.apply(ev('d:3', 3, TagEventKind.tagRemove, cid: 'c1')), 'r1');
+      expect(l.hasTag('r1', 't'), isFalse);
+    });
+  });
 }

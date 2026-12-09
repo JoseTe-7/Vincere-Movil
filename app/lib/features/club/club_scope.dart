@@ -21,6 +21,10 @@ class ClubScope {
   /// No club configured yet (or still loading): nothing is hidden.
   static const open = ClubScope();
 
+  /// A coach profile exists but the club could not be read (loading with a known active coach, or
+  /// a read error): nothing is shown rather than everything. Interface visibility, not security.
+  static const closed = ClubScope(isOwner: false, restricted: true);
+
   final String? clubId;
   final String? coachId;
   final String coachName;

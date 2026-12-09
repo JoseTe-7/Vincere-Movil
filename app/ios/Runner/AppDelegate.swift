@@ -63,6 +63,8 @@ import UIKit
             notesAfterClip: args["notesAfterClip"] as? Bool ?? false,
             showTitle: args["showTitle"] as? Bool ?? true,
             showTags: args["showTags"] as? Bool ?? true,
+            drawings: args["drawings"] as? [[String: Any]] ?? [],
+            drawingPauseSeconds: (args["drawingPauseSeconds"] as? NSNumber)?.intValue ?? 3,
             includeWatermark: args["includeWatermark"] as? Bool ?? true,
             notesTemplate: args["notesTemplate"] as? String ?? "tactical_board",
             notesBackgroundColor: (args["notesBackgroundColor"] as? NSNumber)?.intValue ?? Int(0xff071426),
@@ -70,6 +72,7 @@ import UIKit
             notesTextColor: (args["notesTextColor"] as? NSNumber)?.intValue ?? Int(0xffeaf2fa),
             notesBackgroundImagePath: args["notesBackgroundImagePath"] as? String,
             notesLogoPath: args["notesLogoPath"] as? String,
+            bitmaps: ClipMedia.parseBitmaps(args["bitmaps"]),
             result: result)
         case "trimAnnotate":
           guard let input = args["input"] as? String, let output = args["output"] as? String else {
@@ -80,30 +83,9 @@ import UIKit
             return ClipMedia.Label(name: name, color: (item["color"] as? NSNumber)?.intValue ?? 0xff777777)
           }
           let strokes = (args["strokes"] as? [[String: Any]] ?? []).compactMap { item -> ClipMedia.Stroke? in
-            let color = (item["color"] as? NSNumber)?.intValue ?? 0xffff0000
-            let rawPoints = item["points"] as? [[NSNumber]] ?? []
-            let points = rawPoints.compactMap { pair -> CGPoint? in
-              guard pair.count >= 2 else { return nil }
-              return CGPoint(x: CGFloat(pair[0].doubleValue), y: CGFloat(pair[1].doubleValue))
-            }
-            var stroke = ClipMedia.Stroke(color: color, points: points)
-            if let width = (item["width"] as? NSNumber)?.doubleValue, width > 0 { stroke.width = CGFloat(width) }
-            if let opacity = (item["opacity"] as? NSNumber)?.doubleValue { stroke.opacity = CGFloat(min(1, max(0, opacity))) }
-            if let raw = item["track"] as? [Any] {
-              let keys = raw.compactMap { entry -> ClipMedia.MotionTrack.Key? in
-                guard let k = entry as? [NSNumber], k.count >= 3 else { return nil }
-                return ClipMedia.MotionTrack.Key(t: k[0].int64Value, x: k[1].doubleValue, y: k[2].doubleValue)
-              }
-              let track = ClipMedia.MotionTrack(keys: keys)
-              if !track.isEmpty { stroke.track = track }
-            }
-            if let anchor = item["anchor"] as? [NSNumber], anchor.count >= 2 {
-              stroke.anchor = CGPoint(x: anchor[0].doubleValue, y: anchor[1].doubleValue)
-            }
-            stroke.startMs = (item["startMs"] as? NSNumber)?.int64Value ?? 0
-            stroke.role = item["role"] as? String
-            stroke.group = item["group"] as? String
-            return points.isEmpty ? nil : stroke
+            ClipMedia.parseStroke(
+              item, startMs: (item["startMs"] as? NSNumber)?.int64Value ?? 0,
+              visibility: ClipMedia.parseVisibility(item["visibility"] as? [String: Any]))
           }
           var analysis: ClipMedia.Analysis?
           if let raw = args["analysis"] as? [String: Any] {
@@ -130,6 +112,8 @@ import UIKit
             strokes: strokes,
             includeWatermark: args["includeWatermark"] as? Bool ?? true,
             analysis: analysis,
+            bitmaps: ClipMedia.parseBitmaps(args["bitmaps"]),
+            zooms: ClipMedia.parseZooms(args["zooms"]),
             result: result)
         default:
           result(FlutterMethodNotImplemented)

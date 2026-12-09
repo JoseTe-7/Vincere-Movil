@@ -71,7 +71,7 @@ Future<bool> showClipTagPicker(BuildContext context, String requestId, {ClipLabe
                         FilterChip(
                           key: ValueKey('clip-tag-select-${tag.id}'),
                           selected: selected.contains(tag.id),
-                          avatar: Icon(Icons.circle, size: 14, color: tag.colour),
+                          avatar: Icon(Icons.circle, size: 18, color: tag.colour),
                           label: Text(tag.label(l10n)),
                           onSelected: (value) => setSheetState(() {
                             if (value) {
@@ -220,7 +220,7 @@ class _PanelState extends ConsumerState<_Panel> {
                     FilterChip(
                       key: ValueKey('tag-${tag.id}'),
                       selected: _selected.contains(tag.id),
-                      avatar: Icon(Icons.circle, size: 15, color: tag.colour),
+                      avatar: Icon(Icons.circle, size: 18, color: tag.colour),
                       label: Text(tag.label(l10n)),
                       onSelected: (selected) => setState(() {
                         if (selected) {
@@ -245,7 +245,7 @@ class _PanelState extends ConsumerState<_Panel> {
                 for (final rating in ClipRating.values)
                   ChoiceChip(
                     key: ValueKey('tag-panel-rating-${rating.name}'),
-                    avatar: Icon(ratingIcon(rating), size: 17, color: ratingColor(context, rating)),
+                    avatar: Icon(ratingIcon(rating), size: 18, color: ratingColor(context, rating)),
                     label: Text(rating.label),
                     selected: ref.watch(clipMetaProvider.select((m) => m[widget.requestId]?.rating)) == rating,
                     onSelected: (value) {

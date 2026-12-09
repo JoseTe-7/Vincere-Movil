@@ -10,8 +10,11 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.C
+import androidx.media3.common.Effect
+import androidx.media3.effect.MatrixTransformation
 import androidx.media3.common.audio.SpeedChangingAudioProcessor
 import androidx.media3.common.audio.SpeedProvider
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PointF
@@ -54,6 +57,24 @@ object ClipEditExporter {
      * [anchor] the position it was drawn at and [group] ties together the strokes of one element
      * (an arrow, a spotlight approximation) so members without their own [track] follow the master's.
      */
+    /**
+     * When a stroke is shown, on the trimmed-clip axis R (before speed changes). Mirrors the Dart
+     * `telestratorVisible` rule: a window shows for `startMs <= t < endMs` (t is the held frame
+     * during a freeze); a freeze shows only during the hold of the frame at [atMs]. A stroke without
+     * visibility is always shown (legacy payloads).
+     */
+    data class Visibility(val kind: String, val startMs: Long = 0L, val endMs: Long = 0L, val atMs: Long = 0L)
+
+    /** Shared by the Android and (ported) iOS exporters; [held] is true while a freeze frame is shown. */
+    fun isVisible(visibility: Visibility?, sourceMs: Long, held: Boolean): Boolean {
+        if (visibility == null) return true
+        return when (visibility.kind) {
+            "freeze" -> held && sourceMs == visibility.atMs
+            "window" -> sourceMs >= visibility.startMs && sourceMs < visibility.endMs
+            else -> true
+        }
+    }
+
     data class Stroke(
         val color: Int,
         val points: List<PointF>,
@@ -64,7 +85,91 @@ object ClipEditExporter {
         val anchor: PointF? = null,
         val role: String? = null,
         val group: String? = null,
+        val visibility: Visibility? = null,
+        /** Layer model (all optional): id of the layer, painting order (higher on top) and element kind. */
+        val layerId: String? = null,
+        val z: Int = 0,
+        val kind: String? = null,
     )
+
+    /**
+     * A rasterized layer (text) provided by Dart as a PNG; [x],[y],[w],[h] are fractions of the
+     * OUTPUT frame (top-left origin). Same [visibility] semantics as strokes.
+     */
+    data class BitmapLayer(
+        val path: String,
+        val x: Float,
+        val y: Float,
+        val w: Float,
+        val h: Float,
+        val z: Int = 0,
+        val layerId: String? = null,
+        val kind: String? = null,
+        val visibility: Visibility? = null,
+    )
+
+    /** A [BitmapLayer] with its decoded PNG; owned by the exporter, which recycles it once at the end. */
+    class LoadedBitmap(val layer: BitmapLayer, val bitmap: Bitmap)
+
+    object BitmapLayers {
+        /** Decodes each PNG once; missing/corrupt files are skipped (the layer is simply omitted). */
+        fun load(layers: List<BitmapLayer>): List<LoadedBitmap> = layers.mapNotNull { layer ->
+            try {
+                val file = File(layer.path)
+                if (!file.isFile) return@mapNotNull null
+                BitmapFactory.decodeFile(file.absolutePath)?.let { LoadedBitmap(layer, it) }
+            } catch (_: Throwable) {
+                null
+            }
+        }.sortedBy { it.layer.z }
+
+        fun recycle(loaded: List<LoadedBitmap>) {
+            loaded.forEach { if (!it.bitmap.isRecycled) it.bitmap.recycle() }
+        }
+
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
+
+        /** Paints one layer into the normalized rect of a [width]x[height] canvas. */
+        fun draw(canvas: Canvas, item: LoadedBitmap, width: Float, height: Float) {
+            if (item.bitmap.isRecycled) return
+            val l = item.layer
+            canvas.drawBitmap(
+                item.bitmap, null,
+                RectF(l.x * width, l.y * height, (l.x + l.w) * width, (l.y + l.h) * height),
+                paint,
+            )
+        }
+
+        /** Visibility on the source axis (held = frozen still shown). */
+        fun visible(item: LoadedBitmap, sourceMs: Long, held: Boolean) = isVisible(item.layer.visibility, sourceMs, held)
+
+        /**
+         * Paints [items] visible at [sourceMs] while [strokes] (already z-ordered) are drawn by
+         * [drawStroke], interleaved by z (bitmaps strictly below a stroke's z go first).
+         */
+        fun paintWithStrokes(
+            canvas: Canvas, items: List<LoadedBitmap>, strokes: List<Stroke>,
+            width: Float, height: Float, sourceMs: Long, held: Boolean,
+            drawStroke: (Int, Stroke) -> Unit,
+        ) {
+            var next = 0
+            fun below(z: Int?) {
+                while (next < items.size && (z == null || items[next].layer.z < z)) {
+                    val item = items[next++]
+                    if (visible(item, sourceMs, held)) draw(canvas, item, width, height)
+                }
+            }
+            for ((index, stroke) in strokes.withIndex()) {
+                if (stroke.points.isEmpty()) continue
+                below(stroke.z)
+                drawStroke(index, stroke)
+            }
+            below(null)
+        }
+    }
+
+    /** Bottom-to-top painting order of the layers; stable, so strokes of one layer keep their order. */
+    fun orderByZ(strokes: List<Stroke>): List<Stroke> = strokes.sortedBy { it.z }
 
     /**
      * Position of an element over time. Mirrors the Dart `MotionTrack` (see its NATIVE CONTRACT):
@@ -217,6 +322,9 @@ object ClipEditExporter {
         strokes: List<Stroke>,
         includeWatermark: Boolean = true,
         analysis: Analysis? = null,
+        bitmaps: List<BitmapLayer> = emptyList(),
+        /** Tactical zooms on the trimmed axis (before speed), applied after the overlay so drawings zoom with the picture. */
+        zooms: List<ZoomPlan.Region> = emptyList(),
         onSuccess: (String) -> Unit,
         onFailure: (Throwable) -> Unit,
     ) {
@@ -240,8 +348,9 @@ object ClipEditExporter {
             onFailure(IOException("No se pudo cargar el logo oficial de VincereHandball", error))
             return
         }
+        val loadedBitmaps = BitmapLayers.load(bitmaps)
         // Only draw an overlay when there is something to draw: a plain trim needs no GL effect.
-        val hasOverlay = strokes.isNotEmpty() || watermark != null || title.isNotBlank() || tags.isNotEmpty()
+        val hasOverlay = strokes.isNotEmpty() || loadedBitmaps.isNotEmpty() || watermark != null || title.isNotBlank() || tags.isNotEmpty()
         val pieces = plan(endMs - startMs, analysis)
         val hasFreeze = pieces.any { it is Piece.Freeze }
         // One overlay per output item: its clock restarts with every item, so each knows where in
@@ -257,6 +366,7 @@ object ClipEditExporter {
             try {
                 overlays.forEach { it.release() }
                 watermark?.recycle()
+                BitmapLayers.recycle(loadedBitmaps)
             } catch (releaseError: Throwable) {
                 if (error == null) {
                     File(output).delete()
@@ -276,9 +386,22 @@ object ClipEditExporter {
 
         fun overlayEffects(sourceStartMs: Long, rate: Float): List<OverlayEffect> {
             if (!hasOverlay) return emptyList()
-            val overlay = EditOverlay(title, tags, strokes, watermark, sourceStartMs, rate)
+            val overlay = EditOverlay(title, tags, strokes, watermark, sourceStartMs, rate, loadedBitmaps)
             overlays += overlay
             return listOf(OverlayEffect(listOf(overlay)))
+        }
+
+        // Runs AFTER the overlay in the effect chain: the overlay (drawings, texts) is already part
+        // of the frame, so it zooms with the video. Output time -> trimmed-axis time uses the same
+        // piece start and rate as the overlay (rate 0 while a frame is held).
+        fun zoomEffects(sourceStartMs: Long, rate: Float): List<Effect> {
+            if (zooms.isEmpty()) return emptyList()
+            return listOf(
+                MatrixTransformation { presentationTimeUs ->
+                    val rect = ZoomPlan.rectAt(zooms, ZoomPlan.sourceMs(sourceStartMs, presentationTimeUs, rate))
+                    Matrix().apply { setValues(ZoomPlan.ndcMatrix(rect)) }
+                },
+            )
         }
 
         fun playItem(piece: Piece.Play): EditedMediaItem {
@@ -292,8 +415,11 @@ object ClipEditExporter {
                 )
                 .build()
             val sped = piece.rate != 1f
-            val video = (if (sped) listOf(SpeedChangeEffect(piece.rate)) else emptyList()) +
-                overlayEffects(piece.startMs, piece.rate)
+            val video = ArrayList<Effect>().apply {
+                if (sped) add(SpeedChangeEffect(piece.rate))
+                addAll(overlayEffects(piece.startMs, piece.rate))
+                addAll(zoomEffects(piece.startMs, piece.rate))
+            }
             val audio = if (sped) listOf(SpeedChangingAudioProcessor(constantSpeed(piece.rate))) else emptyList()
             return EditedMediaItem.Builder(mediaItem).setEffects(Effects(audio, video)).build()
         }
@@ -305,12 +431,18 @@ object ClipEditExporter {
             val frame = try {
                 retriever.setDataSource(input)
                 val atUs = (startMs + maxOf(piece.atMs - 1L, 0L)) * 1000L
+                // Retry around the target and with the closest sync frame before giving up.
                 retriever.getFrameAtTime(atUs, MediaMetadataRetriever.OPTION_CLOSEST)
+                    ?: retriever.getFrameAtTime((atUs - 33_000L).coerceAtLeast(0L), MediaMetadataRetriever.OPTION_CLOSEST)
+                    ?: retriever.getFrameAtTime(atUs + 33_000L, MediaMetadataRetriever.OPTION_CLOSEST)
+                    ?: retriever.getFrameAtTime(atUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                     ?: throw IOException("No se pudo extraer el fotograma para congelar")
             } finally {
                 retriever.release()
             }
-            val file = File(File(output).parentFile, ".freeze_${System.nanoTime()}_$index.png")
+            // App cache (never next to the output): orphans from a killed process are swept by the OS.
+            val freezeDir = File(context.cacheDir, "clip_freeze").apply { mkdirs() }
+            val file = File(freezeDir, "freeze_${System.nanoTime()}_$index.png")
             freezeFrames += file
             try {
                 FileOutputStream(file).use { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -320,7 +452,7 @@ object ClipEditExporter {
             return EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(file)))
                 .setDurationUs(piece.holdMs * 1000L)
                 .setFrameRate(30)
-                .setEffects(Effects(emptyList(), overlayEffects(piece.atMs, 0f)))
+                .setEffects(Effects(emptyList(), overlayEffects(piece.atMs, 0f) + zoomEffects(piece.atMs, 0f)))
                 .build()
         }
 
@@ -372,14 +504,34 @@ object ClipEditExporter {
         }
     }
 
-    private class EditOverlay(
+    /**
+     * Strokes of [strokes] shown while the frame at [atMs] is held (window layers active at that
+     * instant), already translated by their motion track so a still can paint them statically.
+     */
+    fun heldStrokes(strokes: List<Stroke>, atMs: Long): List<Stroke> {
+        val motions = motionOf(strokes)
+        return orderByZ(
+            strokes.withIndex()
+                .filter { (_, s) -> s.points.isNotEmpty() && isVisible(s.visibility, atMs, true) }
+                .map { (i, s) ->
+                    val m = motions[i] ?: return@map s
+                    val pos = m.track.at(atMs - m.startMs)
+                    val dx = (pos[0] - m.ax).toFloat()
+                    val dy = (pos[1] - m.ay).toFloat()
+                    s.copy(points = s.points.map { PointF(it.x + dx, it.y + dy) }, track = null, group = null)
+                },
+        )
+    }
+
+    internal class EditOverlay(
         private val title: String,
         private val tags: List<Label>,
-        private val strokes: List<Stroke>,
+        strokesIn: List<Stroke>,
         private val watermark: Bitmap?,
         private val sourceStartMs: Long,
         /** Source ms advanced per output ms; 0 while a frame is held. */
         private val rate: Float,
+        bitmapsIn: List<LoadedBitmap> = emptyList(),
     ) : CanvasOverlay(true) {
         private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
@@ -392,7 +544,10 @@ object ClipEditExporter {
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
         }
+        // Painted bottom to top by layer z (stable), exactly like the editor preview.
+        private val strokes: List<Stroke> = orderByZ(strokesIn)
         private val motions: List<Motion?> = motionOf(strokes)
+        private val bitmapLayers: List<LoadedBitmap> = bitmapsIn.sortedBy { it.layer.z }
 
         override fun onDraw(canvas: Canvas, presentationTimeUs: Long) {
             canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
@@ -444,8 +599,9 @@ object ClipEditExporter {
             // Source time on the trimmed clip's timeline; a held frame has rate 0, so moving
             // elements stay put while the picture is frozen.
             val sourceMs = sourceStartMs + (presentationTimeUs / 1000f * rate).toLong()
-            for ((index, stroke) in strokes.withIndex()) {
-                if (stroke.points.isEmpty()) continue
+            val held = rate == 0f
+            BitmapLayers.paintWithStrokes(canvas, bitmapLayers, strokes, canvas.width.toFloat(), canvas.height.toFloat(), sourceMs, held) { index, stroke ->
+                if (!isVisible(stroke.visibility, sourceMs, held)) return@paintWithStrokes
                 val motion = motions[index]
                 var dx = 0f
                 var dy = 0f

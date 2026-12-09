@@ -9,6 +9,9 @@ import 'package:replay_capture_android/replay_capture_android.dart';
 import 'package:uuid/uuid.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vincere_handball/app/navigation_leading.dart';
+import 'package:vincere_handball/app/theme.dart';
+import 'package:vincere_handball/app/ui_kit.dart';
+import 'package:vincere_handball/l10n/app_localizations.dart';
 
 import '../library/data/library_database.dart';
 import '../library/library_providers.dart';
@@ -38,7 +41,7 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
   final _urlController = TextEditingController();
   final _uuid = const Uuid();
   int? _textureId;
-  String _title = 'Directo de YouTube';
+  String? _title;
   String? _error;
   bool _connecting = false;
   bool _saving = false;
@@ -58,7 +61,7 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
 
   Future<void> _handleNativeCall(MethodCall call) async {
     if (call.method != 'playbackError' || !mounted) return;
-    final message = call.arguments?.toString() ?? 'Se ha interrumpido el directo.';
+    final message = call.arguments?.toString() ?? AppLocalizations.of(context).l10nFixYtLiveInterrupted;
     setState(() => _error = message);
     _showMessage(message);
   }
@@ -91,11 +94,12 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
 
   Future<void> _connect() async {
     final url = _urlController.text.trim();
+    final l10n = AppLocalizations.of(context);
     final uri = Uri.tryParse(url);
     final host = uri?.host.toLowerCase();
     if (uri == null || uri.scheme != 'https' ||
         !{'youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'gaming.youtube.com'}.contains(host)) {
-      _showMessage('Pega un enlace válido de YouTube.');
+      _showMessage(AppLocalizations.of(context).l10nFixYtInvalidLink);
       return;
     }
 
@@ -113,7 +117,7 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
       }
       setState(() {
         _textureId = textureId;
-        _title = response?['title'] as String? ?? 'Directo de YouTube';
+        _title = response?['title'] as String?;
         _connecting = false;
       });
       await _rememberUrl(url);
@@ -121,7 +125,7 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
       if (mounted) {
         setState(() {
           _connecting = false;
-          _error = e.message ?? 'No se pudo conectar con el directo.';
+          _error = e.message ?? l10n.l10nFixYtConnectFailed;
         });
       }
     } catch (e) {
@@ -147,6 +151,7 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
 
   Future<String?> _saveClip(double seconds, String label) async {
     if (!_connected || _saving) return null;
+    final l10n = AppLocalizations.of(context);
     final requestId = _uuid.v4();
     setState(() => _saving = true);
     try {
@@ -172,10 +177,10 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
       await _capture.ackClip(clip.id, clip.sha256!);
       await stored.release();
       ref.read(postSaveTagBarProvider.notifier).show(requestId);
-      _showMessage('$label guardado en la biblioteca.');
+      _showMessage(l10n.l10nFixYtClipSaved(label));
       return requestId;
     } catch (e) {
-      _showMessage('No se pudo guardar el clip: $e');
+      _showMessage(l10n.l10nFixYtClipSaveFailed('$e'));
       return null;
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -191,6 +196,7 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final presets = ref.watch(savePresetsProvider);
     final hasLibrary = ref.watch(libraryEnabledProvider);
     final activeSession = ref.watch(activeSessionProvider);
@@ -201,8 +207,8 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
           _showMessage(_manualClipActive
-              ? 'Detén el clip manual antes de salir.'
-              : 'Espera a que termine de guardarse el clip.');
+              ? l10n.l10nFixYtStopManualFirst
+              : l10n.l10nFixYtWaitClipSaving);
         }
       },
       child: Scaffold(
@@ -210,23 +216,23 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
         appBar: AppBar(
         leading: const VincereNavigationLeading(),
         leadingWidth: 104,
-          title: const Text('Directo de YouTube'),
+          title: Text(l10n.l10nFixYtLiveTitle),
           actions: [
             if (hasLibrary && activeSession != null)
               IconButton(
-                tooltip: 'Editar etiquetas de la plantilla',
+                tooltip: l10n.l10nFixYtEditTemplateTags,
                 onPressed: () => Navigator.of(context).push(TagEditorPage.route()),
                 icon: const Icon(Icons.sell_outlined),
               ),
             if (hasLibrary && activeSession != null && !_connected)
               IconButton(
-                tooltip: 'Cambiar sesión o plantilla',
+                tooltip: l10n.l10nFixYtChangeSessionOrTemplate,
                 onPressed: () => ref.read(activeSessionProvider.notifier).close(),
                 icon: const Icon(Icons.event_note_outlined),
               ),
             if (_connected)
               IconButton(
-                tooltip: 'Desconectar',
+                tooltip: l10n.l10nFixProfileDisconnect,
                 onPressed: (_saving || _manualClipActive) ? null : _disconnect,
                 icon: const Icon(Icons.link_off),
               ),
@@ -238,7 +244,7 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
               : !_connected
                   ? _connectionForm(theme)
                   : ClipCaptureWorkspace(
-                  livePanel: _YoutubeLivePanel(textureId: _textureId!, title: _title),
+                  livePanel: _YoutubeLivePanel(textureId: _textureId!, title: _title ?? l10n.l10nFixYtLiveTitle),
                   controlsBuilder: (compact, tight) => Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -249,16 +255,16 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
                         quickSeconds: presets.quickSeconds,
                         compact: compact,
                         tight: tight,
-                        onSave: (seconds) => _saveClip(seconds.toDouble(), '$seconds segundos'),
-                        onManualSave: (seconds) => _saveClip(seconds.toDouble(), 'Clip manual'),
+                        onSave: (seconds) => _saveClip(seconds.toDouble(), l10n.l10nFixYtSecondsLabel(seconds)),
+                        onManualSave: (seconds) => _saveClip(seconds.toDouble(), l10n.l10nFixYtManualClip),
                         onManualStateChanged: (active) {
                           if (mounted) setState(() => _manualClipActive = active);
                         },
                       ),
                       QuickTagPad(
                         enabled: _connected && !_saving,
-                        onSave: (seconds) => _saveClip(seconds.toDouble(), '$seconds segundos'),
-                        onDefaultSave: () => _saveClip(presets.defaultSeconds.toDouble(), '${presets.defaultSeconds} segundos'),
+                        onSave: (seconds) => _saveClip(seconds.toDouble(), l10n.l10nFixYtSecondsLabel(seconds)),
+                        onDefaultSave: () => _saveClip(presets.defaultSeconds.toDouble(), l10n.l10nFixYtSecondsLabel(presets.defaultSeconds)),
                       ),
                       if (_saving)
                         const Padding(
@@ -281,48 +287,50 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('Conecta un directo de AutomaticTV para analizar y recortar jugadas desde VincereHandball.',
+                Text(AppLocalizations.of(context).l10nFixYtConnectIntro,
                     style: theme.textTheme.bodyLarge),
                 const SizedBox(height: 16),
-                Card(
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: theme.colorScheme.outlineVariant),
+                    borderRadius: BorderRadius.circular(kControlRadius),
+                  ),
                   child: Padding(
-                    padding: const EdgeInsets.all(18),
+                    padding: const EdgeInsets.all(16),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Text('Fuente de vídeo', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 12),
+                      SectionHeader.editorial(AppLocalizations.of(context).l10nFixYtVideoSource),
                       TextField(
                         controller: _urlController,
                         keyboardType: TextInputType.url,
                         textInputAction: TextInputAction.done,
                         autocorrect: false,
                         enableSuggestions: false,
-                        decoration: const InputDecoration(
-                          labelText: 'Enlace de YouTube',
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context).l10nFixYtLinkLabel,
                           hintText: 'https://www.youtube.com/watch?v=…',
-                          prefixIcon: Icon(Icons.link),
+                          prefixIcon: const Icon(Icons.link),
                         ),
                         onSubmitted: (_) => _connecting ? null : _connect(),
                       ),
                       const SizedBox(height: 16),
-                      DropdownButtonFormField<String>(
-                        initialValue: _cropMode,
-                        decoration: const InputDecoration(
-                          labelText: 'Zona de la imagen que quieres capturar',
-                          prefixIcon: Icon(Icons.crop),
-                        ),
-                        items: const [
-                          DropdownMenuItem(value: 'full', child: Text('Imagen completa')),
-                          DropdownMenuItem(value: 'top_left', child: Text('Pista izquierda (arriba a la izquierda)')),
-                          DropdownMenuItem(value: 'top_right', child: Text('Pista derecha (arriba a la derecha)')),
-                          DropdownMenuItem(value: 'bottom', child: Text('Panorámica (parte inferior)')),
+                      PickerField<String>(
+                        key: const ValueKey('youtube-crop-mode'),
+                        label: AppLocalizations.of(context).l10nFixYtCropZone,
+                        selected: _cropMode,
+                        enabled: !_connecting,
+                        items: [
+                          PickerItem(value: 'full', label: AppLocalizations.of(context).l10nFixYtCropFull),
+                          PickerItem(value: 'top_left', label: AppLocalizations.of(context).l10nFixYtCropTopLeft),
+                          PickerItem(value: 'top_right', label: AppLocalizations.of(context).l10nFixYtCropTopRight),
+                          PickerItem(value: 'bottom', label: AppLocalizations.of(context).l10nFixYtCropBottom),
                         ],
-                        onChanged: _connecting ? null : (value) {
+                        onChanged: (value) {
                           if (value != null) setState(() => _cropMode = value);
                         },
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                       Text(
-                        'El recorte elegido se aplica a la vista previa y al vídeo que se guarda en la biblioteca.',
+                        AppLocalizations.of(context).l10nFixYtCropHint,
                         style: theme.textTheme.bodySmall,
                       ),
                       const SizedBox(height: 16),
@@ -331,20 +339,20 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
                         icon: _connecting
                             ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.play_arrow_rounded),
-                        label: Text(_connecting ? 'Conectando con YouTube…' : 'Conectar al directo'),
+                        label: Text(_connecting ? AppLocalizations.of(context).l10nFixYtConnecting : AppLocalizations.of(context).l10nFixYtConnectLive),
                       ),
                       if (_error != null) ...[
                         const SizedBox(height: 12),
                         DecoratedBox(
                           decoration: BoxDecoration(
                             color: theme.colorScheme.errorContainer,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                           ),
                           child: Padding(
                             padding: const EdgeInsets.all(12),
                             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Icon(Icons.error_outline, color: theme.colorScheme.onErrorContainer),
-                              const SizedBox(width: 10),
+                              const SizedBox(width: 12),
                               Expanded(child: Text(_error!, style: TextStyle(color: theme.colorScheme.onErrorContainer))),
                             ]),
                           ),
@@ -354,21 +362,21 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
                   ),
                 ),
                 if (_recentUrls.isNotEmpty) ...[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Column(children: [
                         ListTile(
                           leading: Icon(Icons.history_rounded, color: theme.colorScheme.primary),
-                          title: Text('Directos recientes', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                          title: Text(AppLocalizations.of(context).l10nFixYtRecentLives, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                           trailing: TextButton(
                             onPressed: () async {
                               final prefs = await SharedPreferences.getInstance();
                               await prefs.remove(_historyKey);
                               if (mounted) setState(() => _recentUrls = const []);
                             },
-                            child: const Text('Borrar historial'),
+                            child: Text(AppLocalizations.of(context).l10nFixYtClearHistory),
                           ),
                         ),
                         for (final recent in _recentUrls)
@@ -378,11 +386,12 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
                             title: Text(recent, maxLines: 1, overflow: TextOverflow.ellipsis),
                             onTap: () => _useRecentUrl(recent),
                             trailing: IconButton(
-                              tooltip: 'Copiar enlace',
+                              tooltip: AppLocalizations.of(context).multitagFlowCopyLink,
                               icon: const Icon(Icons.copy_outlined),
                               onPressed: () async {
+                                final copied = AppLocalizations.of(context).multitagFlowLinkCopied;
                                 await Clipboard.setData(ClipboardData(text: recent));
-                                _showMessage('Enlace copiado.');
+                                _showMessage(copied);
                               },
                             ),
                           ),
@@ -390,9 +399,9 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 14),
-                const _InfoNote(
-                  text: 'La tablet obtiene el vídeo directamente desde YouTube. No necesita la IP de AutomaticTV ni un ordenador adicional. Los clips guardados contienen vídeo, sin pista de audio.',
+                const SizedBox(height: 16),
+                _InfoNote(
+                  text: AppLocalizations.of(context).l10nFixYtLiveNote,
                 ),
               ]),
             ),
@@ -411,7 +420,7 @@ class _YoutubeLivePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-        color: Colors.black,
+        color: VincerePalette.of(context).heroSurface,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -436,11 +445,11 @@ class _YoutubeLivePanel extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 280),
                 child: DecoratedBox(
-                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(10), border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.45))),
+                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(AppTheme.radiusControl), border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.45))),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w700)),
+                        style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w600)),
                   ),
                 ),
               ),
@@ -450,11 +459,12 @@ class _YoutubeLivePanel extends StatelessWidget {
               right: 8,
               bottom: 8,
               child: Row(children: [
-                const Icon(Icons.circle, color: Colors.red, size: 12),
-                const SizedBox(width: 6),
-                const Text('DIRECTO EN CAPTURA', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                Icon(Icons.circle, color: AppTheme.readableOn(VincerePalette.of(context).heroSurface, Theme.of(context).colorScheme.error), size: 12),
+                const SizedBox(width: 8),
+                Text(AppLocalizations.of(context).youtubeLiveCaptureBadge,
+                    style: TextStyle(color: VincerePalette.of(context).onHero, fontWeight: FontWeight.w600)),
                 const Spacer(),
-                const Text('Búfer: 75 s', style: TextStyle(color: Colors.white)),
+                Text(AppLocalizations.of(context).youtubeLiveBuffer, style: TextStyle(color: VincerePalette.of(context).onHero)),
               ]),
             ),
           ],
@@ -472,7 +482,7 @@ class _InfoNote extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Icon(Icons.info_outline),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(child: Text(text)),
           ]),
         ),

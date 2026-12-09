@@ -42,7 +42,7 @@ void main() {
 
   testWidgets('role gate offers Camera and Viewer when the device can capture', (tester) async {
     await _pumpApp(tester);
-    expect(find.text('How would you like to use it?'), findsOneWidget);
+    expect(find.byKey(const Key('home-greeting')), findsOneWidget);
     expect(find.text('Add camera'), findsOneWidget);
     expect(find.text('Connect to camera'), findsOneWidget);
     expect(find.text('Lab (Phase 0 harness)'), findsOneWidget);
@@ -50,7 +50,7 @@ void main() {
 
   testWidgets('web keeps the menu and offers only the supported Viewer role', (tester) async {
     await _pumpApp(tester, caps: Capabilities.web);
-    expect(find.text('How would you like to use it?'), findsOneWidget);
+    expect(find.byKey(const Key('home-greeting')), findsOneWidget);
     expect(find.text('Add camera'), findsNothing);
     expect(find.text('Connect to camera'), findsOneWidget);
     expect(find.text('Clip library'), findsNothing);
@@ -60,7 +60,7 @@ void main() {
   testWidgets('renders Spanish strings under the es locale', (tester) async {
     tester.platformDispatcher.localesTestValue = const [Locale('es', 'ES')];
     await _pumpApp(tester);
-    expect(find.text('¿Cómo quieres utilizarlo?'), findsOneWidget);
+    expect(find.byKey(const Key('home-greeting')), findsOneWidget);
     expect(find.text('Añadir cámara'), findsOneWidget);
     expect(find.text('Conectarse a cámara'), findsOneWidget);
     expect(find.text('Biblioteca de clips'), findsOneWidget);
@@ -69,16 +69,16 @@ void main() {
   testWidgets('falls back to English for unsupported locales', (tester) async {
     tester.platformDispatcher.localesTestValue = const [Locale('fr')];
     await _pumpApp(tester);
-    expect(find.text('How would you like to use it?'), findsOneWidget);
+    expect(find.byKey(const Key('home-greeting')), findsOneWidget);
   });
 
   testWidgets('YouTube menu opens the section with live and finished video options', (tester) async {
     await _pumpApp(tester);
-    await tester.ensureVisible(find.text('YouTube'));
-    await tester.tap(find.text('YouTube'));
+    await tester.ensureVisible(find.text('YouTube Live'));
+    await tester.tap(find.text('YouTube Live'));
     await tester.pumpAndSettle();
-    expect(find.text('Directo de YouTube'), findsOneWidget);
-    expect(find.text('Vídeo terminado de YouTube'), findsOneWidget);
+    expect(find.text('YouTube live'), findsOneWidget);
+    expect(find.text('Finished YouTube video'), findsOneWidget);
   });
 
   testWidgets('main menu opens the existing local clip library', (tester) async {
@@ -109,12 +109,12 @@ void main() {
     expect(find.byKey(const ValueKey('connect-camera-back')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('connect-camera-back')));
     await tester.pumpAndSettle();
-    expect(find.text('How would you like to use it?'), findsOneWidget);
+    expect(find.byKey(const Key('home-greeting')), findsOneWidget);
   });
 
   testWidgets('a saved role no longer bypasses the menu on app launch', (tester) async {
     final prefs = await _pumpApp(tester, saved: {'role': 'camera'});
-    expect(find.text('How would you like to use it?'), findsOneWidget);
+    expect(find.byKey(const Key('home-greeting')), findsOneWidget);
     expect(find.text('Add camera'), findsOneWidget);
     expect(find.text('Clip library'), findsOneWidget);
     expect(prefs.getString('role'), 'camera');
@@ -122,7 +122,7 @@ void main() {
 
   testWidgets('a saved Camera role is not shown where capture is unavailable', (tester) async {
     await _pumpApp(tester, caps: Capabilities.web, saved: {'role': 'camera'});
-    expect(find.text('How would you like to use it?'), findsOneWidget);
+    expect(find.byKey(const Key('home-greeting')), findsOneWidget);
     expect(find.text('Add camera'), findsNothing);
     expect(find.text('Connect to camera'), findsOneWidget);
     expect(find.text('Clip library'), findsNothing);

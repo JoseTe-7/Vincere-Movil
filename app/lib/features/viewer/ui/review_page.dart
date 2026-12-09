@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 import 'package:vincere_handball/app/navigation_leading.dart';
+import 'package:vincere_handball/app/theme.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../clips/clip_transfers.dart';
@@ -557,10 +558,10 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
                                               ? () => _switchClip(-1)
                                               : null,
                                           style: IconButton.styleFrom(
-                                            backgroundColor: const Color(0xAA071426),
-                                            foregroundColor: Colors.white,
-                                            disabledBackgroundColor: const Color(0x55071426),
-                                            disabledForegroundColor: Colors.white54,
+                                            backgroundColor: VincerePalette.of(context).heroSurface.withValues(alpha: .67),
+                                            foregroundColor: VincerePalette.of(context).onHero,
+                                            disabledBackgroundColor: VincerePalette.of(context).heroSurface.withValues(alpha: .33),
+                                            disabledForegroundColor: VincerePalette.of(context).onHero.withValues(alpha: .54),
                                           ),
                                           icon: const Icon(Icons.chevron_left, size: 38),
                                         ),
@@ -578,10 +579,10 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
                                               ? () => _switchClip(1)
                                               : null,
                                           style: IconButton.styleFrom(
-                                            backgroundColor: const Color(0xAA071426),
-                                            foregroundColor: Colors.white,
-                                            disabledBackgroundColor: const Color(0x55071426),
-                                            disabledForegroundColor: Colors.white54,
+                                            backgroundColor: VincerePalette.of(context).heroSurface.withValues(alpha: .67),
+                                            foregroundColor: VincerePalette.of(context).onHero,
+                                            disabledBackgroundColor: VincerePalette.of(context).heroSurface.withValues(alpha: .33),
+                                            disabledForegroundColor: VincerePalette.of(context).onHero.withValues(alpha: .54),
                                           ),
                                           icon: const Icon(Icons.chevron_right, size: 38),
                                         ),
@@ -641,12 +642,13 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
                       leadingWidth: 104,
                       primary: false,
                       title: Text(title, overflow: TextOverflow.ellipsis),
-                      backgroundColor: const Color(0xCC071426),
+                      backgroundColor: VincerePalette.of(context).heroSurface.withValues(alpha: .8),
                       elevation: 0,
                       actions: [
                         if (_switchingClip) const Padding(padding: EdgeInsets.all(12), child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))),
                         PopupMenuButton<String>(
                           key: const ValueKey('review-tag'),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           tooltip: 'Más opciones',
                           onSelected: (action) async {
                             _revealControls();

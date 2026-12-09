@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/capabilities.dart';
+import 'app_drawer.dart' show kClubRoute;
 import '../features/camera/camera_page.dart';
+import '../features/club/presentation/club_management_page.dart';
 import '../features/lab/lab_page.dart';
 import '../features/library/presentation/library_page.dart';
+import '../features/library/presentation/templates_page.dart';
 import '../features/role/role_gate_page.dart';
 import '../features/profile/profile_page.dart';
 import '../features/settings/settings_page.dart';
@@ -28,9 +31,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: 'finished', builder: (_, _) => const YoutubeFinishedVideoPage()),
         ],
       ),
+      GoRoute(path: kClubRoute, builder: (_, _) => const ClubManagementPage()),
       GoRoute(path: '/teams', builder: (_, _) => const TeamsPage()),
       GoRoute(path: '/profile', builder: (_, _) => const ProfilePage()),
-      GoRoute(path: '/library', builder: (_, _) => const LibraryPage()),
+      GoRoute(
+        path: '/library',
+        builder: (_, _) => const LibraryPage(),
+        routes: [
+          GoRoute(path: 'collections', builder: (_, _) => const LibraryPage(initialTab: 1)),
+          GoRoute(path: 'templates', builder: (_, _) => const TemplatesPage()),
+        ],
+      ),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
       GoRoute(
         path: '/viewer',
@@ -47,7 +58,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         '/' => null,
         '/camera' when !caps.canCapture => '/',
         final path when path.startsWith('/youtube') && !caps.canUseYoutube => '/',
-        '/library' when !caps.hasPersistentLibrary => '/',
+        final path when path.startsWith('/library') && !caps.hasPersistentLibrary => '/',
         '/lab' when !(kDebugMode && caps.canCapture) => '/',
         _ => null,
       };

@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -10,21 +12,32 @@ import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 import 'package:video_player/video_player.dart';
 import 'package:vincere_handball/app/navigation_leading.dart';
+import 'package:vincere_handball/app/responsive_scaffold.dart';
+import 'package:vincere_handball/app/theme.dart';
+import 'package:vincere_handball/app/ui_kit.dart' show kControlRadius;
 
 import '../../../l10n/app_localizations.dart';
 import '../../library/data/library_database.dart';
 import '../../library/library_providers.dart';
 import '../clips/clip_analysis.dart';
 import '../clips/clip_drawings.dart';
+import '../clips/telestrator_bitmaps.dart';
 import '../clips/clip_transfers.dart';
 import '../clips/motion_track.dart';
+import '../clips/telestrator_timing.dart';
+import '../clips/zoom_region.dart';
+import '../player/frame_timeline.dart';
+import '../player/player_platform.dart';
 import '../tags/tags.dart';
 import 'telestrator.dart';
+import 'telestrator_layer_timeline.dart';
+import 'telestrator_shapes.dart' show TelestratorTool;
 import 'telestrator_toolbar.dart';
+import 'zoom_frame_editor.dart';
 
 /// Editing modes of the clip editor. Switching mode never discards data: trim, drawings and the
 /// analysis (speed, freezes) live in the page state, not in the mode panels.
-enum ClipEditMode { trim, paint, speed }
+enum ClipEditMode { trim, paint, speed, zoom, board }
 
 /// Non-destructive editor: exports a new MP4 into the same session as the original.
 class ClipEditPage extends ConsumerStatefulWidget {
@@ -40,7 +53,7 @@ class ClipEditPage extends ConsumerStatefulWidget {
   ConsumerState<ClipEditPage> createState() => _ClipEditPageState();
 }
 
-class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerProviderStateMixin {
+class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   /// Playback speed while the telestrator records an element following the action.
   static const _followRate = 0.5;
 
@@ -51,25 +64,73 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
   VideoPlayerController? _player;
   final _drawing = TelestratorController();
   ClipEditMode _mode = ClipEditMode.trim;
+
+  /// Tool whose contextual UI is open (trim / speed); null when none. Paint is the separate `_mode`.
+  ClipEditMode? _tool;
   ClipEditMode _modeBeforePaint = ClipEditMode.trim;
   bool _saving = false;
   bool _failed = false;
   int _durationMs = 0;
   double _startMs = 0;
   double _endMs = 0;
-  String? _error;
+  /// Resolved against the locale at build time (set from places without a BuildContext).
+  String Function(AppLocalizations l10n)? _error;
 
-  // Paint: the drawing belongs to the frame that was paused when painting started.
-  int _paintAtMs = 0;
-  bool _hadStoredDrawing = false;
-  int? _drawingAtMs;
-  int? _storedAtMs;
-  int? _storedEndMs;
+  // Temporal telestrator: every drawing is a layer (freeze or window) in source-video ms.
+  List<TelestratorElement> _layers = [];
+  String? _selectedLayerId;
+
+  /// Layers produced by the drawing on screen. A drawing with several elements (arrow + zone...)
+  /// is stored as one layer each; empty = the drawing is new.
+  final Set<String> _editingIds = {};
+
+  /// Primary layer being edited in paint mode (null = a new one).
+  // ignore: unused_element
+  String? get _editingId => _editingIds.isEmpty ? null : _editingIds.first;
+  set _editingId(String? id) {
+    _editingIds.clear();
+    if (id != null) _editingIds.add(id);
+  }
+
+  int _editStartMs = 0;
+
+  // Persistence of the layers (see `_flushLayers`): every change marks the state dirty; confirmed
+  // changes are written at once, drafts and timing drags after a 400 ms debounce, and whatever is
+  // pending is flushed on leaving the page or going to the background.
+  final ClipLayerRepository _layerRepo = const SidecarClipLayerRepository();
+  bool _layersLoaded = false;
+  ScaffoldMessengerState? _messenger;
+  AppLocalizations? _l10n;
+  bool _dirty = false;
+  Timer? _saveDebounce;
+  Timer? _draftTimer;
+  Future<void> _syncChain = Future<void>.value();
+  String _draftSig = '';
+
+  /// Frame grid used to align freeze times. Saved clips are plain MP4 (no `moof`), so the exact
+  /// timeline is usually unavailable and the grid is uniform at 30 fps; the residual error is
+  /// under one frame (the native exporters align to the nearest real frame anyway).
+  FrameTimeline? _frames;
+
+  int _frameMs(int positionMs) {
+    final frames = _frames ?? (_durationMs > 0 ? FrameTimeline.uniform(Duration(milliseconds: _durationMs)) : null);
+    return frames == null ? positionMs : frames.alignMs(positionMs);
+  }
+  int? _editLegacyEndMs;
+  TelestratorTimingSelection _timing = const TelestratorTimingSelection();
+
+  /// True once the user (or an edited layer) chose a timing; until then new texts default to a
+  /// 2.5 s window instead of a freeze.
+  bool _timingTouched = false;
+  final _sourceMs = ValueNotifier<int>(0); // estimated source time, drives layer visibility
+  final _hold = ValueNotifier<int?>(null); // frame on screen while a freeze hold is running
 
   // Analysis (times relative to the trimmed clip).
   List<SpeedSegment> _segments = [];
   List<FreezePoint> _freezes = [];
   int? _selectedSegment;
+  List<ZoomRegion> _zooms = [];
+  int? _selectedZoom;
   double _pendingRate = 0.5;
   int _pendingHoldMs = 2000;
   final Set<int> _firedFreezes = {};
@@ -83,6 +144,13 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
   Ticker? _ticker;
   bool _followActive = false;
   double _rateBeforeFollow = 1;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
+    _l10n = AppLocalizations.of(context);
+  }
+
 
   @override
   void initState() {
@@ -90,28 +158,51 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
     final stored = widget.clip.stored;
     if (stored == null || stored.filePath == null) {
       _failed = true;
-      _error = 'Este clip no tiene un archivo local que se pueda editar.';
+      _error = (l) => l.viewerEditNoLocalFile;
       return;
     }
     _player = stored.createPlayer();
     _player!.addListener(_onPlayer);
     _drawing.motionEnabled = true;
     _drawing.addListener(_onDrawingChanged);
+    WidgetsBinding.instance.addObserver(this);
     _initialize();
   }
 
-  /// Start of the drawing entry in source-video ms (the paused frame it was drawn on).
-  int get _entryAtMs => _storedAtMs ?? _drawingAtMs ?? 0;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) return;
+    // Going to the background: never leave a drawing or a timing change only in memory.
+    _draftTimer?.cancel();
+    if (_mode == ClipEditMode.paint) {
+      unawaited(_commitDrawing(draft: true).then((_) => _flushLayers()));
+    } else if (_dirty) {
+      unawaited(_flushLayers());
+    }
+  }
+
+  /// Start of the layer being edited in source-video ms (its own time 0).
+  int get _entryAtMs => _editStartMs;
+
+  void _cancelFreeze() {
+    _freezeTimer?.cancel();
+    _hold.value = null;
+  }
 
   void _syncClock(VideoPlayerController player) {
     final value = player.value;
     final now = _wall.elapsedMilliseconds;
     _playback.sample(positionMs: value.position.inMilliseconds, playing: value.isPlaying, speed: value.playbackSpeed, nowMs: now);
     _clock.value = _playback.read(now) - _entryAtMs;
-    final needTicker = value.isPlaying && (_drawing.hasMotion || _followActive);
+    _sourceMs.value = _playback.read(now);
+    final needTicker = value.isPlaying && (_drawing.hasMotion || _followActive || _layers.isNotEmpty || _zooms.isNotEmpty);
     final ticker = _ticker ??= createTicker((_) {
       final p = _player;
-      if (p != null) _clock.value = _playback.read(_wall.elapsedMilliseconds) - _entryAtMs;
+      if (p != null) {
+        final t = _playback.read(_wall.elapsedMilliseconds);
+        _clock.value = t - _entryAtMs;
+        _sourceMs.value = t;
+      }
     });
     if (needTicker && !ticker.isActive) ticker.start();
     if (!needTicker && ticker.isActive) ticker.stop();
@@ -120,12 +211,13 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
   /// Follow mode locks the preview at 0.5x (and ignores speed segments / freezes); leaving it
   /// restores the previous speed.
   void _onDrawingChanged() {
+    if (_mode == ClipEditMode.paint) _scheduleDraft();
     final following = _drawing.following;
     if (following == _followActive) return;
     _followActive = following;
     final player = _player;
     if (player == null || !player.value.isInitialized) return;
-    _freezeTimer?.cancel();
+    _cancelFreeze();
     if (following) {
       _rateBeforeFollow = player.value.playbackSpeed;
       player.setPlaybackSpeed(_followRate);
@@ -145,13 +237,40 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
       setState(() {
         _durationMs = duration;
         _endMs = duration.toDouble();
-        _error = duration <= _minimumClipMs ? 'El vídeo es demasiado corto para recortarlo.' : null;
+        _error = duration <= _minimumClipMs ? (l) => l.viewerEditTooShort : null;
       });
       await player.setVolume(0);
       await player.pause();
       await player.seekTo(Duration.zero);
+      _frames = FrameTimeline.uniform(player.value.duration);
+      unawaited(PlayerPlatform(player).loadTimeline().then((t) {
+        if (t != null && mounted && identical(player, _player)) _frames = t;
+      }).catchError((Object _) {}));
+      final path = widget.clip.stored?.filePath;
+      if (path != null) {
+        try {
+          if (await ClipDrawingsStore.isUnreadable(path) && mounted) {
+            // The next save keeps a `.corrupt` copy of the unreadable file before replacing it.
+            _messenger?.showSnackBar(SnackBar(
+              content: Text(AppLocalizations.of(context).viewerEditSidecarUnreadable),
+              duration: const Duration(seconds: 8),
+            ));
+          }
+          final stored = await _layerRepo.load(path);
+          _layersLoaded = true;
+          if (mounted) setState(() => _layers = stored);
+        } catch (error) {
+          // Nothing is ever written back over a sidecar that could not be read.
+          if (mounted) setState(() => _error = (l) => l.viewerEditReadDrawingsError('$error'));
+        }
+      }
+      if (_followActive && mounted) {
+        // Follow mode was switched on before the player was ready: apply its fixed rate now.
+        _rateBeforeFollow = player.value.playbackSpeed;
+        await player.setPlaybackSpeed(_followRate);
+      }
     } catch (error) {
-      if (mounted) setState(() { _failed = true; _error = 'No se pudo abrir el vídeo: $error'; });
+      if (mounted) setState(() { _failed = true; _error = (l) => l.viewerEditOpenError('$error'); });
     }
   }
 
@@ -163,7 +282,11 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
     final player = _player;
     if (player == null) return;
     if (player.value.hasError && !_failed && mounted) {
-      setState(() { _failed = true; _error = player.value.errorDescription ?? 'Error al reproducir el vídeo.'; });
+      final description = player.value.errorDescription;
+      setState(() {
+        _failed = true;
+        _error = (l) => description ?? l.viewerEditPlaybackError;
+      });
       return;
     }
     if (player.value.isPlaying != _wasPlaying) {
@@ -175,7 +298,10 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
     final position = player.value.position.inMilliseconds;
     // Stop the preview at the selected out-point, just like the exported fragment.
     if (_endMs > _startMs && position >= _endMs.round()) {
-      _freezeTimer?.cancel();
+      // A freeze at the very end of the trim (R = L) still runs its hold before stopping.
+      if (!_followActive && _checkFreeze(player, _relative(position), atEnd: true)) return;
+      if (_hold.value != null) return; // the end-of-trim hold is running
+      _cancelFreeze();
       player.pause();
       player.seekTo(Duration(milliseconds: _endMs.round()));
       return;
@@ -188,48 +314,86 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
 
   void _applySpeed(VideoPlayerController player, int rel) {
     var rate = 1.0;
-    for (final s in _segments) {
-      if (s.covers(rel)) {
-        rate = s.rate;
-        break;
-      }
+    // Same normalisation as the export (`_analysisForSave`): non-1x only, trimmed, no overlaps.
+    for (final s in _effectiveSegments) {
+      if (s.covers(rel)) rate = s.rate;
     }
     if (player.value.playbackSpeed != rate) player.setPlaybackSpeed(rate);
   }
 
-  void _checkFreeze(VideoPlayerController player, int rel) {
+  /// Manual freezes and the freezes of `freeze` layers, unified on the trimmed-clip axis.
+  List<FreezePoint> get _plannedFreezes => planFreezePoints(
+        manual: _freezes,
+        elements: _layers,
+        trimStartMs: _startMs.round(),
+        trimEndMs: _endMs.round(),
+      );
+
+  bool _checkFreeze(VideoPlayerController player, int rel, {bool atEnd = false}) {
     _firedFreezes.removeWhere((at) => rel < at - 80);
-    for (final f in _freezes) {
+    for (final f in _plannedFreezes) {
       if (_firedFreezes.contains(f.atMs)) continue;
+      if (atEnd && f.atMs < _trimLengthMs) continue; // only the freezes anchored at R >= L
       if (rel >= f.atMs && rel < f.atMs + 400) {
         _firedFreezes.add(f.atMs);
+        _cancelFreeze();
+        final frame = _startMs.round() + f.atMs;
+        _hold.value = frame; // layers of this frame (and windows covering it) show during the hold
         player.pause();
-        _freezeTimer?.cancel();
+        player.seekTo(Duration(milliseconds: frame));
         _freezeTimer = Timer(Duration(milliseconds: f.holdMs), () {
-          if (mounted && !_saving) player.play();
+          // The canvas is clean when the video resumes: the hold is over.
+          _hold.value = null;
+          if (!mounted || _saving) return;
+          if (frame >= _endMs.round()) {
+            // A freeze anchored at the out-point (R = L) must not resume past it.
+            player.pause();
+            player.seekTo(Duration(milliseconds: _endMs.round()));
+          } else {
+            player.play();
+          }
         });
-        return;
+        return true;
       }
     }
+    return false;
   }
 
   @override
   void dispose() {
-    _freezeTimer?.cancel();
+    _cancelFreeze();
+    WidgetsBinding.instance.removeObserver(this);
+    _saveDebounce?.cancel();
+    _draftTimer?.cancel();
+    _flushOnDispose();
     final player = _player;
     player?.removeListener(_onPlayer);
     _ticker?.dispose();
     _clock.dispose();
+    _sourceMs.dispose();
+    _hold.dispose();
     _drawing.removeListener(_onDrawingChanged);
     player?.dispose();
     _drawing.dispose();
     super.dispose();
   }
 
+  /// Pauses and moves the preview one real frame back/forward on the clip's frame grid.
+  Future<void> _stepFrame(int delta) async {
+    final player = _player;
+    if (player == null) return;
+    _cancelFreeze();
+    await player.pause();
+    final frames = _frames ?? FrameTimeline.uniform(Duration(milliseconds: _durationMs));
+    final current = frames.indexAt(player.value.position);
+    final target = frames.seekTarget(frames.step(current, delta), SeekRule.atOrAfter);
+    await player.seekTo(Duration(milliseconds: target.inMilliseconds.clamp(0, _durationMs)));
+  }
+
   Future<void> _togglePreview() async {
     final player = _player;
     if (player == null || !player.value.isInitialized || _saving) return;
-    _freezeTimer?.cancel();
+    _cancelFreeze();
     if (player.value.isPlaying) {
       await player.pause();
     } else {
@@ -252,79 +416,558 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
 
   // region Modes
 
-  void _selectMode(ClipEditMode mode) {
-    if (mode == _mode) return;
+  /// Toolbar tap: paint opens the full-screen canvas; trim / speed toggle their contextual UI
+  /// (trim handles on the base track, the speed panel) and a second tap closes it.
+  void _toggleTool(ClipEditMode tool) {
     HapticFeedback.selectionClick();
-    if (mode == ClipEditMode.paint) {
+    if (tool == ClipEditMode.paint) {
       _enterPaint();
+    } else if (tool == ClipEditMode.board) {
+      // The board reuses the painting canvas with the court tool (and its court-type selector).
+      _enterPaint(tool: TelestratorTool.court);
     } else {
-      setState(() => _mode = mode);
+      setState(() {
+        _tool = _tool == tool ? null : tool;
+        if (_tool != ClipEditMode.zoom) _selectedZoom = null;
+      });
     }
   }
 
-  Future<void> _enterPaint() async {
+  Future<void> _enterPaint({TelestratorTool? tool}) async {
     final player = _player;
     if (player == null || !player.value.isInitialized || _saving) return;
-    _freezeTimer?.cancel();
+    _cancelFreeze();
     if (player.value.isPlaying) await player.pause();
-    _paintAtMs = player.value.position.inMilliseconds;
+    final position = player.value.position.inMilliseconds;
+    // Edit the selected layer when the paused frame belongs to it, else the freeze drawn on this
+    // frame, else start a new layer here.
+    final target = _layerToEditAt(position);
     _modeBeforePaint = _mode == ClipEditMode.paint ? ClipEditMode.trim : _mode;
-    // Reopen the drawing stored for this frame, unless this editing session already has one.
-    final path = widget.clip.stored?.filePath;
-    // Strokes belong to the frame they were drawn on: never carry them over to another frame.
-    final owner = _drawingAtMs;
-    if (owner != null && (owner - _paintAtMs).abs() > 1) {
-      _drawing.replaceFromJson(const []);
-      _hadStoredDrawing = false;
-      _storedAtMs = null;
-      _storedEndMs = null;
-    }
-    _drawingAtMs = _paintAtMs;
-    if (path != null && _drawing.isEmpty) {
-      final stored = await ClipDrawingsStore.load(path);
-      if (!mounted) return;
-      for (final snapshot in stored) {
-        final at = (snapshot['atMs'] as num?)?.toInt() ?? -1;
-        final end = (snapshot['endMs'] as num?)?.toInt();
-        if ((at - _paintAtMs).abs() <= 1 || (end != null && _paintAtMs >= at && _paintAtMs < end)) {
-          final raw = snapshot['strokes'];
-          if (raw is List) {
-            _drawing.replaceFromJson([
-              for (final s in raw)
-                if (s is Map) Map<String, dynamic>.from(s),
-            ]);
-            _hadStoredDrawing = true;
-            _storedAtMs = at;
-            _storedEndMs = end;
-          }
-          break;
-        }
-      }
-    }
+    _loadForEditing(target, position);
+    if (tool != null) _drawing.tool = tool;
     if (mounted) setState(() => _mode = ClipEditMode.paint);
   }
 
-  /// Leaves paint mode and stores the drawing beside the clip, tied to the paused frame.
+  TelestratorElement? _layerToEditAt(int position) {
+    bool on(TelestratorElement l) => telestratorVisible(
+          l.timing,
+          positionMs: position,
+          holdFrameMs: l.isFreeze ? position : null,
+          toleranceMs: 34,
+        );
+    for (final l in _layers) {
+      if (l.id == _selectedLayerId && on(l)) return l;
+    }
+    for (final l in _layers) {
+      if (l.isFreeze && (on(l) || (l.endMs != null && position >= l.atMs && position < l.endMs!))) return l;
+    }
+    return null;
+  }
+
+  /// Loads [target] (or an empty drawing for a new layer at [position]) into the editor controller.
+  void _loadForEditing(TelestratorElement? target, int position) {
+    _drawing.replaceFromJson([
+      if (target != null)
+        for (final stroke in target.strokes) Map<String, dynamic>.from(stroke),
+    ]);
+    _draftSig = jsonEncode(_drawing.toJson());
+    _editingId = target?.id;
+    _editStartMs = target?.timing.startMs ?? _frameMs(position);
+    _editLegacyEndMs = target?.endMs;
+    if (target != null) {
+      _selectedLayerId = target.id;
+      _timingTouched = true;
+      _timing = _timing.copyWith(
+        mode: target.timing.mode,
+        freezeMs: target.timing.freezeMs ?? _timing.freezeMs,
+        windowMs: target.isWindow ? target.timing.windowMs : _timing.windowMs,
+      );
+    }
+  }
+
+  TelestratorTiming _timingFor(TelestratorTimingSelection selection, int startMs) =>
+      selection.mode == TelestratorTimingMode.freeze
+          ? TelestratorTiming.freeze(startMs: startMs, freezeMs: selection.freezeMs)
+          : TelestratorTiming.window(startMs: startMs, endMs: startMs + selection.windowMs);
+
+  /// Applies the toolbar selector to the layers being drawn (and shows them on the timeline at once).
+  void _onTimingSelection(TelestratorTimingSelection selection) {
+    setState(() {
+      _timing = selection;
+      _timingTouched = true;
+      for (final id in _editingIds) {
+        final i = _layers.indexWhere((l) => l.id == id);
+        if (i >= 0) {
+          _layers = upsertElement(_layers, _layers[i].copyWith(timing: _timingFor(selection, _editStartMs)));
+        }
+      }
+    });
+    if (_editingIds.isNotEmpty) _markDirty();
+  }
+
+  // region Persistence
+
+  /// Marks the layers as changed and writes them after 400 ms without further changes.
+  void _markDirty() {
+    _dirty = true;
+    _saveDebounce?.cancel();
+    _saveDebounce = Timer(const Duration(milliseconds: 400), () => unawaited(_flushLayers()));
+  }
+
+  /// Writes the in-memory layers to the sidecar (serialised, whole list). On failure the state stays
+  /// dirty and the user sees an error with a retry action; returns whether the write succeeded.
+  Future<bool> _flushLayers() {
+    _saveDebounce?.cancel();
+    final path = widget.clip.stored?.filePath;
+    // Never overwrite a sidecar that has not been read successfully.
+    if (path == null || !_layersLoaded || !_dirty) return Future.value(true);
+    final snapshot = _layers;
+    final run = _syncChain.then((_) async {
+      try {
+        await _layerRepo.replaceAll(path, snapshot);
+        if (identical(snapshot, _layers)) _dirty = false;
+        return true;
+      } catch (error) {
+        _dirty = true;
+        if (mounted) _showSaveError('$error');
+        return false;
+      }
+    });
+    _syncChain = run;
+    return run;
+  }
+
+  void _showSaveError(String detail) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(AppLocalizations.of(context).clipEditSaveError(detail)),
+        action: SnackBarAction(label: AppLocalizations.of(context).clipEditRetry, onPressed: () => unawaited(_flushLayers())),
+        duration: const Duration(seconds: 8),
+      ));
+  }
+
+  /// Last chance when the page closes (back gesture, system pop): stores the drawing in progress and
+  /// any pending change. The page is already going away, so failures can only be logged.
+  void _flushOnDispose() {
+    final path = widget.clip.stored?.filePath;
+    if (path == null || !_layersLoaded) return;
+    var layers = _layers;
+    var needed = _dirty;
+    var discarded = false;
+    if (_mode == ClipEditMode.paint) {
+      final plan = _planCommit(removeIfEmpty: false);
+      if (plan != null) {
+        if (plan.overLimit) {
+          discarded = true;
+        } else {
+          layers = plan.layers;
+          needed = true;
+        }
+      }
+    }
+    // The context is gone by now: the messenger and strings were captured while the page lived.
+    final messenger = _messenger;
+    final l10n = _l10n;
+    void notify(String Function(AppLocalizations l) text) {
+      if (messenger == null || l10n == null) return;
+      try {
+        messenger.showSnackBar(SnackBar(content: Text(text(l10n)), duration: const Duration(seconds: 8)));
+      } catch (_) {
+        // The messenger itself may be gone (app closing); nothing else can be done.
+      }
+    }
+
+    if (discarded) notify((l) => l.viewerEditExitDiscarded(telestratorMaxLayers));
+    if (!needed) return;
+    final repo = _layerRepo;
+    unawaited(_syncChain.then((_) async {
+      try {
+        await repo.replaceAll(path, layers);
+      } catch (_) {
+        // One retry (transient I/O); if it fails again the user is told the last edits were lost.
+        await repo.replaceAll(path, layers);
+      }
+    }).catchError((Object error) {
+      debugPrint('ClipEditPage: could not save drawings on exit: $error');
+      notify((l) => l.viewerEditExitSaveFailed);
+    }));
+  }
+
+  void _scheduleDraft() {
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 400), () {
+      if (mounted && _mode == ClipEditMode.paint) unawaited(_commitDrawing(draft: true));
+    });
+  }
+
+  /// Layers that result from storing the drawing on screen: one layer per element (see
+  /// `TelestratorController.toLayers`), reusing the ids of this session's layers of the same kind.
+  /// Pure (no state is touched), so it can also run from `dispose`. Null when there is nothing to do.
+  ({List<TelestratorElement> layers, List<String> ids, bool overLimit})? _planCommit({required bool removeIfEmpty}) {
+    final parts = _drawing.toLayers();
+    final session = _editingIds.toSet();
+    if (parts.isEmpty) {
+      if (!removeIfEmpty || session.isEmpty) return null;
+      return (layers: [for (final l in _layers) if (!session.contains(l.id)) l], ids: const [], overLimit: false);
+    }
+    final previous = {for (final l in _layers) l.id: l};
+    var next = [for (final l in _layers) if (!session.contains(l.id)) l];
+    final reusable = [...session];
+    final ids = <String>[];
+    var z = nextLayerZ(next);
+    for (final part in parts) {
+      final at = reusable.indexWhere((id) => previous[id]?.kind == part.kind);
+      final old = at >= 0 ? previous[reusable.removeAt(at)] : null;
+      final id = old?.id ?? const Uuid().v4();
+      final stored = [for (final s in part.strokes) Map<String, Object?>.from(s)];
+      // A new text appears over a short window (the picture keeps playing) unless the user chose.
+      var timing = part.kind == OverlayLayerKind.text && old == null && !_timingTouched
+          ? TelestratorTiming.window(startMs: _editStartMs, endMs: _editStartMs + telestratorWindowDefaultMs)
+          : _timingFor(_timing, _editStartMs);
+      if (timing.isWindow) {
+        // A recorded motion longer than the window extends it so the element is never cut off.
+        final needed = _editStartMs + strokesTrackDurationMs(stored);
+        if (needed > timing.endMs!) timing = TelestratorTiming.window(startMs: timing.startMs, endMs: needed);
+      }
+      next.add(TelestratorElement(
+        id: id,
+        atMs: timing.startMs,
+        strokes: stored,
+        timing: timing,
+        endMs: timing.isFreeze ? (old?.endMs ?? _editLegacyEndMs) : null,
+        origin: old?.origin ?? 'authored',
+        style: old?.style,
+        kind: part.kind,
+        z: old?.z ?? z++,
+      ));
+      ids.add(id);
+    }
+    final overLimit = next.length > telestratorMaxLayers && next.length > _layers.length;
+    next.sort((a, b) => a.atMs.compareTo(b.atMs));
+    return (layers: next, ids: ids, overLimit: overLimit);
+  }
+
+  /// Stores the drawing on screen as layers, one per element, and persists them at once (a
+  /// [draft] is stored after the debounce instead and never removes layers). Returns false when the
+  /// drawing was rejected (layer limit): the drawing stays on screen and the user is told.
+  /// A write failure is not a rejection: the layers stay in memory, dirty, with a retry offered.
+  Future<bool> _commitDrawing({bool draft = false}) async {
+    if (!mounted) return false;
+    final signature = jsonEncode(_drawing.toJson());
+    if (draft && signature == _draftSig) return true;
+    final plan = _planCommit(removeIfEmpty: !draft);
+    if (plan == null) return true;
+    if (plan.overLimit) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).telestratorLayerLimit(telestratorMaxLayers))),
+      );
+      return false;
+    }
+    _draftSig = signature;
+    setState(() {
+      _layers = plan.layers;
+      _editingIds
+        ..clear()
+        ..addAll(plan.ids);
+      if (plan.ids.isNotEmpty) {
+        _selectedLayerId = plan.ids.first;
+      } else if (_selectedLayerId != null && !_layers.any((l) => l.id == _selectedLayerId)) {
+        _selectedLayerId = null;
+      }
+    });
+    _dirty = true;
+    if (draft) {
+      _markDirty();
+    } else {
+      await _flushLayers();
+    }
+    return true;
+  }
+
+  // endregion
+
+  /// Leaves paint mode and stores the drawing beside the clip as temporal layers.
   Future<void> _exitPaint() async {
     if (_mode != ClipEditMode.paint) return;
     HapticFeedback.selectionClick();
+    _draftTimer?.cancel();
     _drawing.following = false; // restores the playback speed
     await _player?.pause();
-    final path = widget.clip.stored?.filePath;
-    final strokes = _drawing.toJson();
-    setState(() => _mode = _modeBeforePaint);
-    if (path == null || (strokes.isEmpty && !_hadStoredDrawing)) return;
-    try {
-      await ClipDrawingsStore.replaceAt(
-        path,
-        atMs: _storedAtMs ?? _paintAtMs,
-        endMs: _storedEndMs,
-        strokes: strokes,
-      );
-      _hadStoredDrawing = strokes.isNotEmpty;
-    } catch (_) {
-      // The drawing is still part of this editing session and will be baked into the export.
+    // Over the layer limit the drawing is kept on screen instead of being thrown away.
+    if (!await _commitDrawing()) return;
+    _editingId = null;
+    if (mounted) setState(() => _mode = _modeBeforePaint);
+  }
+
+  // endregion
+
+  // region Layers
+
+  Future<void> _selectLayer(String id) async {
+    final player = _player;
+    if (player == null || !player.value.isInitialized || _saving) return;
+    final layer = _layers.where((l) => l.id == id).firstOrNull;
+    if (layer == null) return;
+    if (_selectedLayerId == id && _mode != ClipEditMode.paint) {
+      setState(() => _selectedLayerId = null);
+      return;
     }
+    _cancelFreeze();
+    await player.pause();
+    if (_mode == ClipEditMode.paint && !_editingIds.contains(id)) {
+      // Switching layers while painting stores the current ones first.
+      _drawing.following = false;
+      _draftTimer?.cancel();
+      if (!await _commitDrawing()) return;
+      final fresh = _layers.where((l) => l.id == id).firstOrNull;
+      _loadForEditing(fresh, layer.timing.startMs);
+    }
+    await player.seekTo(Duration(milliseconds: layer.timing.startMs));
+    if (mounted) setState(() => _selectedLayerId = id);
+  }
+
+  Future<void> _onLayerTiming(String id, TelestratorTiming timing) async {
+    final i = _layers.indexWhere((l) => l.id == id);
+    if (i < 0) return;
+    final old = _layers[i];
+    if (timing.isFreeze && timing.startMs != old.timing.startMs) {
+      timing = timing.moveTo(_frameMs(timing.startMs));
+    }
+    final moved = timing.startMs != old.timing.startMs;
+    final element = TelestratorElement(
+      id: old.id,
+      atMs: timing.startMs,
+      strokes: old.strokes,
+      timing: timing,
+      endMs: timing.isFreeze && !moved ? old.endMs : null,
+      origin: old.origin,
+      kind: old.declaredKind,
+      z: old.z,
+      style: old.style,
+    );
+    setState(() {
+      _layers = upsertElement(_layers, element);
+      if (_mode == ClipEditMode.paint && _editingIds.contains(id)) {
+        _editStartMs = timing.startMs;
+        _timing = _timing.copyWith(
+          mode: timing.mode,
+          freezeMs: timing.freezeMs,
+          windowMs: timing.isWindow ? timing.windowMs : _timing.windowMs,
+        );
+      }
+    });
+    // Drags emit many changes: written once the layer rests (400 ms); failures are shown.
+    _markDirty();
+  }
+
+  Future<void> _deleteLayer(String id) async {
+    final layer = _layers.where((l) => l.id == id).firstOrNull;
+    if (layer == null) return;
+    setState(() {
+      _layers = removeElementById(_layers, id);
+      if (_selectedLayerId == id) _selectedLayerId = null;
+      if (_editingIds.remove(id) && _editingIds.isEmpty) {
+        _drawing.replaceFromJson(const []);
+        _draftSig = jsonEncode(_drawing.toJson());
+      }
+    });
+    _dirty = true;
+    await _flushLayers();
+  }
+  void _moveLayerZ(String id, int delta) {
+    setState(() => _layers = moveLayerZ(_layers, id, delta));
+    _markDirty();
+  }
+
+  void _duplicateLayer(String id) {
+    final layer = _layers.where((l) => l.id == id).firstOrNull;
+    if (layer == null) return;
+    if (_layers.length >= telestratorMaxLayers) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).telestratorLayerLimit(telestratorMaxLayers))),
+      );
+      return;
+    }
+    final copy = TelestratorElement(
+      id: const Uuid().v4(),
+      atMs: layer.timing.startMs,
+      strokes: [for (final s in layer.strokes) Map<String, Object?>.from(s)],
+      timing: layer.timing,
+      endMs: layer.endMs,
+      kind: layer.kind,
+      z: nextLayerZ(_layers),
+      style: layer.style,
+    );
+    setState(() {
+      _layers = upsertElement(_layers, copy);
+      _selectedLayerId = copy.id;
+    });
+    _markDirty();
+  }
+
+  /// Reopens [id] in the paint canvas (switching layer when already painting).
+  Future<void> _editLayer(String id) async {
+    final player = _player;
+    if (player == null || !player.value.isInitialized || _saving) return;
+    final layer = _layers.where((l) => l.id == id).firstOrNull;
+    if (layer == null) return;
+    if (_mode == ClipEditMode.paint) {
+      if (!_editingIds.contains(id)) await _selectLayer(id);
+      return;
+    }
+    _cancelFreeze();
+    await player.pause();
+    await player.seekTo(Duration(milliseconds: layer.timing.startMs));
+    _modeBeforePaint = _mode;
+    _loadForEditing(layer, layer.timing.startMs);
+    if (mounted) setState(() => _mode = ClipEditMode.paint);
+  }
+
+  Future<void> _seekTo(int ms) async {
+    final player = _player;
+    if (player == null || !player.value.isInitialized || _saving) return;
+    _cancelFreeze();
+    await player.pause();
+    await player.seekTo(Duration(milliseconds: ms.clamp(0, _durationMs).toInt()));
+  }
+
+  /// Stores the drawing as layers and leaves a clean canvas (still in paint mode) for the next one.
+  Future<void> _confirmLayer() async {
+    if (_mode != ClipEditMode.paint || _drawing.isEmpty) return;
+    _draftTimer?.cancel();
+    _drawing.following = false;
+    await _player?.pause();
+    if (!await _commitDrawing()) return;
+    _editingId = null;
+    _drawing.replaceFromJson(const []);
+    _draftSig = jsonEncode(_drawing.toJson());
+    _editLegacyEndMs = null;
+    final position = _player?.value.position.inMilliseconds ?? _editStartMs;
+    if (mounted) setState(() => _editStartMs = _frameMs(position));
+  }
+
+  Widget _layerTimeline({required bool enabled}) => TelestratorLayerTimeline(
+        layers: _layers,
+        selectedId: _selectedLayerId,
+        durationMs: _durationMs,
+        trimStartMs: _startMs.round(),
+        trimEndMs: _endMs.round(),
+        positionMs: _sourceMs,
+        enabled: enabled && !_saving,
+        editingIds: _editingIds,
+        onSelect: _selectLayer,
+        onTimingChanged: _onLayerTiming,
+        onDelete: _deleteLayer,
+        onEdit: _editLayer,
+        onDuplicate: _duplicateLayer,
+        onMoveZ: _moveLayerZ,
+        onSeek: _seekTo,
+        showBaseTrack: true,
+        trimEditing: _tool == ClipEditMode.trim,
+        minTrimMs: _minimumClipMs,
+        onTrimStart: () {
+          _cancelFreeze();
+          _player?.pause();
+        },
+        onTrimChanged: (s, e) => _changeRange(RangeValues(s.toDouble(), e.toDouble())),
+        speedSegments: _tool == ClipEditMode.speed ? _segments : null,
+        selectedSpeedIndex: _selectedSegment,
+        onSpeedSelect: _selectSegment,
+        onSpeedChanged: _changeSegmentRange,
+        onSpeedDragStart: () {
+          _cancelFreeze();
+          _player?.pause();
+        },
+        zoomRegions: _tool == ClipEditMode.zoom ? _zooms : null,
+        selectedZoomIndex: _selectedZoom,
+        onZoomSelect: _selectZoom,
+        onZoomChanged: _changeZoomRange,
+        onZoomDragStart: () {
+          _cancelFreeze();
+          _player?.pause();
+        },
+      );
+
+  // endregion
+
+  // region Zoom editing
+
+  ZoomRegion? get _selectedZoomRegion {
+    final i = _selectedZoom;
+    return i != null && i < _zooms.length ? _zooms[i] : null;
+  }
+
+  /// New region (3 s, ease 300 ms) at the playhead in the nearest free gap; never overlaps.
+  void _addZoom([ZoomRect? rect]) {
+    final player = _player;
+    if (player == null) return;
+    final range = freeZoomRange(
+      _zooms,
+      atMs: _relative(player.value.position.inMilliseconds).clamp(0, _trimLengthMs).toInt(),
+      lengthMs: _trimLengthMs,
+    );
+    if (range == null) return;
+    HapticFeedback.selectionClick();
+    final region = ZoomRegion(
+      id: const Uuid().v4(),
+      startMs: range.start,
+      endMs: range.end,
+      rect: rect ?? ZoomPresets.center,
+    );
+    setState(() {
+      _zooms = normalizeZoomRegions([..._zooms, region]);
+      _selectedZoom = _zooms.indexWhere((z) => z.id == region.id);
+    });
+  }
+
+  void _selectZoom(int? index) {
+    if (index == _selectedZoom) return;
+    if (index != null && index < _zooms.length) {
+      _player?.seekTo(Duration(milliseconds: _startMs.round() + _zooms[index].startMs));
+    }
+    setState(() => _selectedZoom = index);
+  }
+
+  void _deleteZoom() {
+    final i = _selectedZoom;
+    if (i == null || i >= _zooms.length) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _zooms = [..._zooms]..removeAt(i);
+      _selectedZoom = null;
+    });
+  }
+
+  /// The timeline already clamps the range to the neighbours, so order and no-overlap are kept.
+  void _changeZoomRange(int i, int start, int end) {
+    if (i >= _zooms.length || end - start < 1) return;
+    setState(() => _zooms = [..._zooms]..[i] = _zooms[i].copyWith(startMs: start, endMs: end));
+  }
+
+  void _setZoomRect(ZoomRect rect) {
+    final i = _selectedZoom;
+    if (i == null || i >= _zooms.length) return;
+    setState(() => _zooms = [..._zooms]..[i] = _zooms[i].copyWith(rect: rect));
+  }
+
+  /// A preset reframes the selected region, or creates a region when none is selected.
+  void _applyZoomPreset(ZoomRect rect) {
+    HapticFeedback.selectionClick();
+    if (_selectedZoomRegion == null) {
+      _addZoom(rect);
+    } else {
+      _setZoomRect(rect);
+    }
+  }
+
+  /// Accessible alternative to the pinch: grows / shrinks the framing by [factor] (>1 = closer).
+  void _nudgeZoom(double factor) {
+    final region = _selectedZoomRegion;
+    if (region == null) return;
+    HapticFeedback.selectionClick();
+    _setZoomRect(adjustZoomRect(region.rect, scale: factor));
   }
 
   // endregion
@@ -335,15 +978,32 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
     final player = _player;
     if (player == null) return;
     final length = _trimLengthMs;
-    if (length < _minimumClipMs) return;
-    var start = _relative(player.value.position.inMilliseconds).clamp(0, length - _minimumClipMs).toInt();
-    final end = (start + 2000).clamp(start + _minimumClipMs, length).toInt();
-    start = start.clamp(0, end - _minimumClipMs).toInt();
+    if (length < speedMinSegmentMs) return;
+    // Fits in the free gap nearest to the playhead; segments never overlap.
+    final range = freeSpeedRange(_segments, atMs: _relative(player.value.position.inMilliseconds), lengthMs: length);
+    if (range == null) return;
     HapticFeedback.selectionClick();
     setState(() {
-      _segments = [..._segments, SpeedSegment(startMs: start, endMs: end, rate: _pendingRate)]
-        ..sort((a, b) => a.startMs.compareTo(b.startMs));
-      _selectedSegment = _segments.indexWhere((s) => s.startMs == start && s.endMs == end);
+      _segments = normalizeSpeedSegments(
+          [..._segments, SpeedSegment(startMs: range.start, endMs: range.end, rate: _pendingRate)]);
+      _selectedSegment = _segments.indexWhere((s) => s.startMs == range.start && s.endMs == range.end);
+    });
+  }
+
+  void _selectSegment(int? index) {
+    if (index == _selectedSegment) return;
+    if (index != null && index < _segments.length) {
+      _player?.seekTo(Duration(milliseconds: _startMs.round() + _segments[index].startMs));
+    }
+    setState(() => _selectedSegment = index);
+  }
+
+  void _deleteSegment(int i) {
+    if (i >= _segments.length) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _segments = [..._segments]..removeAt(i);
+      _selectedSegment = null;
     });
   }
 
@@ -358,19 +1018,16 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
     });
   }
 
-  void _changeSegmentRange(RangeValues values) {
-    final i = _selectedSegment;
-    if (i == null || i >= _segments.length) return;
-    final start = values.start.round();
-    final end = values.end.round();
-    if (end - start < 100) return;
+  /// The timeline already clamps the range to the neighbours, so order and no-overlap are kept.
+  void _changeSegmentRange(int i, int start, int end) {
+    if (i >= _segments.length || end - start < 1) return;
     setState(() => _segments = [..._segments]..[i] = _segments[i].copyWith(startMs: start, endMs: end));
   }
 
   void _addFreeze() {
     final player = _player;
     if (player == null) return;
-    final at = _relative(player.value.position.inMilliseconds).clamp(0, _trimLengthMs).toInt();
+    final at = _relative(_frameMs(player.value.position.inMilliseconds)).clamp(0, _trimLengthMs).toInt();
     HapticFeedback.selectionClick();
     setState(() {
       _freezes = [..._freezes.where((f) => f.atMs != at), FreezePoint(atMs: at, holdMs: _pendingHoldMs)]
@@ -378,17 +1035,21 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
     });
   }
 
+  /// Speed segments exactly as the export receives them; the preview plays these.
+  List<SpeedSegment> get _effectiveSegments => normalizeSpeedSegments([
+        for (final s in _segments)
+          if (s.rate != 1) s,
+      ], lengthMs: _trimLengthMs);
+
   ClipAnalysis _analysisForSave() {
     final length = _trimLengthMs;
     return ClipAnalysis(
-      speedSegments: [
-        for (final s in _segments)
-          if (s.startMs < length && s.rate != 1) s.copyWith(endMs: s.endMs.clamp(s.startMs + 1, length).toInt()),
-      ],
+      speedSegments: _effectiveSegments,
       freezePoints: [
         for (final f in _freezes)
           if (f.atMs <= length) f,
       ],
+      zoomRegions: normalizeZoomRegions(_zooms, lengthMs: length),
     );
   }
 
@@ -409,70 +1070,88 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
       };
 
   Future<void> _saveEditedClip() async {
+    final l10n = AppLocalizations.of(context);
     if (_saving || _failed || _durationMs <= 0) return;
     final startMs = _startMs.round();
     final endMs = _endMs.round();
     if (endMs - startMs < _minimumClipMs) {
-      setState(() => _error = 'Selecciona al menos 0,3 segundos de vídeo.');
+      setState(() => _error = (l) => l.viewerEditMinSelection);
       return;
     }
     final sourcePath = widget.clip.stored?.filePath;
     if (sourcePath == null) return;
 
+    // Layers entirely outside the trim cannot be baked in: tell the user before they are left out.
+    final outside = layersOutsideTrim(_layers, trimStartMs: startMs, trimEndMs: endMs);
+    if (outside.isNotEmpty) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(AppLocalizations.of(dialogContext).clipEditOutsideTitle),
+          content: Text(
+            outside.length == 1
+                ? AppLocalizations.of(dialogContext).clipEditOutsideOne
+                : AppLocalizations.of(dialogContext).clipEditOutsideMany(outside.length),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(AppLocalizations.of(dialogContext).clipEditCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(AppLocalizations.of(dialogContext).clipEditContinue),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true || !mounted) return;
+    }
+
+    // The source sidecar must be on disk first; a failure is already reported to the user.
+    _draftTimer?.cancel();
+    await _flushLayers();
+    if (!mounted) return;
+
     setState(() { _saving = true; _error = null; });
-    _freezeTimer?.cancel();
+    _cancelFreeze();
+    TelestratorBitmaps? bitmaps;
     try {
       await _player?.pause();
       final db = ref.read(libraryDatabaseProvider);
       final sourceId = widget.clip.clipId;
-      if (sourceId == null) throw StateError('No se ha encontrado el identificador del clip original.');
+      if (sourceId == null) throw StateError(l10n.viewerEditMissingClipId);
       final sourceRow = await db.clip(sourceId);
-      if (sourceRow == null) {
-        throw StateError('No se ha encontrado la sesión original en la biblioteca. Vuelve a abrir el clip desde su sesión.');
-      }
+      if (sourceRow == null) throw StateError(l10n.viewerEditMissingSession);
 
       // A fresh file id guarantees the source recording is never overwritten.
       final newId = const Uuid().v4();
       final outputPath = p.join(p.dirname(sourcePath), '$newId.mp4');
-      final titleBase = (widget.clip.title ?? 'Clip').trim();
-      final title = titleBase.isEmpty ? 'Clip recortado' : '$titleBase (editado)';
-      // Deep, growable snapshot: the editor controller exposes immutable stroke/point lists.
-      // Native-channel serialization must never receive a state-owned unmodifiable collection.
-      // The exporter only understands coloured polylines (zones and spotlights arrive as their
+      final titleBase = (widget.clip.title ?? l10n.viewerEditDefaultTitle).trim();
+      final title = titleBase.isEmpty ? l10n.viewerEditTrimmedTitle : l10n.viewerEditEditedTitle(titleBase);
+      // Every layer visible inside the trim, bottom to top by z, each stroke carrying layerId/z/
+      // kind and its `visibility` on the trimmed-clip axis (see telestratorExportStrokes). The
+      // exporter only understands coloured polylines (zones and spotlights arrive as their
       // outline + hatching approximation).
-      final rawStrokes = _drawing.toJson();
-      // Groups whose element moves: their members carry the track contract (see MotionTrack).
-      final movingGroups = <String>{
-        for (final stroke in rawStrokes)
-          if (stroke['group'] is String && stroke['track'] != null) stroke['group'] as String,
-      };
-      // Entry start on the trimmed clip's timeline (the native overlay clock).
-      final entryStartMs = _entryAtMs - startMs;
-      final strokes = rawStrokes
-          .map((stroke) {
-            final moving = stroke['group'] is String && movingGroups.contains(stroke['group']);
-            return <String, Object>{
-                'color': stroke['color'] as int,
-                'points': [
-                  for (final point in stroke['points'] as List)
-                    List<double>.from(point as List),
-                ],
-                if (moving) ...{
-                  'group': stroke['group'] as String,
-                  'startMs': entryStartMs,
-                  if (stroke['role'] is String) 'role': stroke['role'] as String,
-                  if (stroke['anchor'] is List) 'anchor': List<double>.from(stroke['anchor'] as List),
-                  if (stroke['track'] is List)
-                    'track': [for (final key in stroke['track'] as List) List<num>.from(key as List)],
-                },
-                // Optional thickness (logical px, editor default 5) and opacity; legacy
-                // payloads omit them and the native side falls back to its defaults.
-                if (stroke['width'] is num) 'width': (stroke['width'] as num).toDouble(),
-                if (stroke['opacity'] is num) 'opacity': (stroke['opacity'] as num).toDouble(),
-            };
-          })
-          .toList(growable: true);
+      final strokes = telestratorExportStrokes(_layers, trimStartMs: startMs, trimEndMs: endMs);
+      // Texts are rasterised here (Dart, theme font) and travel as PNG `bitmaps` beside `strokes`.
+      bitmaps = await telestratorExportBitmaps(
+        _layers,
+        trimStartMs: startMs,
+        trimEndMs: endMs,
+        outputSize: telestratorRasterSize(_player?.value.size ?? Size.zero),
+      );
       final analysis = _analysisForSave();
+      // Manual freezes and the freezes of `freeze` layers become one list for the native side;
+      // only the manual analysis is kept in the clip's sidecar.
+      final nativeAnalysis = analysis.copyWith(
+        freezePoints: planFreezePoints(
+          manual: analysis.freezePoints,
+          elements: _layers,
+          trimStartMs: startMs,
+          trimEndMs: endMs,
+        ),
+      );
       final renderedPath = await _exportChannel.invokeMethod<String>('trimAnnotate', {
         'input': sourcePath,
         'output': outputPath,
@@ -484,22 +1163,28 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
         'tags': const <Object>[],
         'includeWatermark': false,
         'strokes': strokes,
+        if (!bitmaps.isEmpty) 'bitmaps': bitmaps.items,
         // Speed segments and freezes (times relative to the trimmed clip) are baked
         // in natively. Omitted when empty so the plain trim path stays untouched.
-        if (!analysis.isEmpty) 'analysis': _nativeAnalysis(analysis),
+        if (nativeAnalysis.speedSegments.isNotEmpty || nativeAnalysis.freezePoints.isNotEmpty)
+          'analysis': _nativeAnalysis(nativeAnalysis),
+        // Tactical zooms on the trimmed axis (before speed); applied after the drawings so they zoom with the picture.
+        if (nativeAnalysis.zoomRegions.isNotEmpty) 'zooms': nativeZoomsPayload(nativeAnalysis.zoomRegions),
       });
-      if (renderedPath == null) throw StateError('El exportador no ha devuelto el vídeo generado.');
+      if (renderedPath == null) throw StateError(l10n.viewerEditExporterNoOutput);
       final file = File(renderedPath);
       if (!await file.exists() || await file.length() == 0) {
-        throw StateError('El vídeo recortado no existe o está vacío.');
+        throw StateError(l10n.viewerEditOutputEmpty);
       }
 
       // The sidecar keeps the editable analysis beside the new clip (times relative to the source
       // trim, i.e. the pre-speed timeline).
+      String? sidecarWarning;
       try {
         await ClipAnalysisStore.save(renderedPath, analysis);
-      } catch (_) {
+      } catch (error) {
         // The analysis is an optional sidecar; the exported clip itself is already valid.
+        sidecarWarning = l10n.viewerEditSidecarWarning('$error');
       }
 
       final now = DateTime.now();
@@ -521,13 +1206,26 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
       ));
       await db.setClipTags(newId, [for (final tag in widget.tags) tag.id]);
       if (!mounted) return;
+      // The drawings are baked into the new video (not written as a sidecar: that would draw them
+      // twice, and speed changes / holds shift the timeline). Say so explicitly.
+      final baked = strokes.isNotEmpty || !bitmaps.isEmpty;
+      final zoomed = analysis.zoomRegions.isNotEmpty;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Clip recortado y guardado como una copia nueva en la biblioteca.')),
+        SnackBar(
+          content: Text(
+            l10n.viewerEditSavedCopy +
+                (baked ? ' ${l10n.viewerEditSavedBaked}' : '') +
+                (zoomed ? ' ${l10n.viewerZoomSavedBaked}' : '') +
+                (sidecarWarning == null ? '' : ' $sidecarWarning'),
+          ),
+          duration: Duration(seconds: baked || sidecarWarning != null ? 8 : 4),
+        ),
       );
       Navigator.of(context).pop(true);
     } catch (error) {
-      if (mounted) setState(() => _error = 'No se pudo guardar el clip editado: $error');
+      if (mounted) setState(() => _error = (l) => l.viewerEditSaveFailed('$error'));
     } finally {
+      await bitmaps?.dispose();
       if (mounted) setState(() => _saving = false);
     }
   }
@@ -535,11 +1233,28 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
   // region Build
 
   Widget _videoStack(VideoPlayerController player, {required bool painting}) {
+    final framing = !painting && _tool == ClipEditMode.zoom ? _selectedZoomRegion : null;
+    // Drawings and texts are anchored to the picture, so they sit inside the zoomed content. While a
+    // framing is being edited (or painting) the full frame is shown.
     return AspectRatio(
       aspectRatio: player.value.aspectRatio,
       child: Stack(fit: StackFit.expand, children: [
-        VideoPlayer(player),
-        TelestratorCanvas(controller: _drawing, enabled: painting, clock: _clock),
+        ZoomPreview(
+          zooms: _zooms,
+          trimStartMs: _startMs.round(),
+          sourceMs: _sourceMs,
+          enabled: !painting && framing == null,
+          child: Stack(fit: StackFit.expand, children: [
+            VideoPlayer(player),
+            if (painting)
+              TelestratorCanvas(controller: _drawing, enabled: true, clock: _clock)
+            else
+              IgnorePointer(
+                child: _LayersOverlay(layers: _layers, sourceMs: _sourceMs, hold: _hold, paused: !player.value.isPlaying),
+              ),
+          ]),
+        ),
+        if (framing != null) ZoomFrameEditor(rect: framing.rect, enabled: !_saving, onChanged: _setZoomRect),
       ]),
     );
   }
@@ -552,33 +1267,19 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
 
     final l10n = AppLocalizations.of(context);
     final reduce = MediaQuery.disableAnimationsOf(context);
-    return Scaffold(
+    return PopScope(
+      canPop: !_saving,
+      child: Scaffold(
       appBar: AppBar(
         leading: const VincereNavigationLeading(),
         leadingWidth: 104,
-        title: const Text('Editor de clip'),
+        title: Text(AppLocalizations.of(context).viewerEditTitle),
       ),
       body: SafeArea(
-        child: Column(
+        child: WideContentFrame(
+          maxWidth: 1280,
+          child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<ClipEditMode>(
-                  key: const ValueKey('clip-edit-modes'),
-                  showSelectedIcon: false,
-                  style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                  segments: [
-                    ButtonSegment(value: ClipEditMode.trim, icon: const Icon(Icons.content_cut, size: 18), label: Text(l10n.clipEditModeTrim)),
-                    ButtonSegment(value: ClipEditMode.paint, icon: const Icon(Icons.draw_outlined, size: 18), label: Text(l10n.clipEditModePaint)),
-                    ButtonSegment(value: ClipEditMode.speed, icon: const Icon(Icons.speed, size: 18), label: Text(l10n.clipEditModeSpeed)),
-                  ],
-                  selected: {_mode},
-                  onSelectionChanged: initialized && !_saving ? (s) => _selectMode(s.first) : null,
-                ),
-              ),
-            ),
             Expanded(
               child: Center(
                 child: initialized
@@ -586,7 +1287,7 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
                     : _failed
                         ? Padding(
                             padding: const EdgeInsets.all(20),
-                            child: Text(_error ?? 'No se pudo abrir el vídeo.', textAlign: TextAlign.center),
+                            child: Text(_error?.call(AppLocalizations.of(context)) ?? AppLocalizations.of(context).viewerEditOpenFallback, textAlign: TextAlign.center),
                           )
                         : const CircularProgressIndicator(),
               ),
@@ -595,14 +1296,8 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 IconButton(
-                  tooltip: 'Fotograma anterior',
-                  onPressed: initialized && !_saving ? () async {
-                    _freezeTimer?.cancel();
-                    await player!.pause();
-                    final fps = 30.0;
-                    final next = (player.value.position.inMilliseconds - (1000 / fps).round()).clamp(0, _durationMs).toInt();
-                    await player.seekTo(Duration(milliseconds: next));
-                  } : null,
+                  tooltip: l10n.viewerReviewPrevFrame,
+                  onPressed: initialized && !_saving ? () => _stepFrame(-1) : null,
                   icon: const Icon(Icons.skip_previous),
                 ),
                 IconButton.filled(
@@ -612,13 +1307,8 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
                   icon: Icon(player?.value.isPlaying == true ? Icons.pause : Icons.play_arrow),
                 ),
                 IconButton(
-                  tooltip: 'Fotograma siguiente',
-                  onPressed: initialized && !_saving ? () async {
-                    _freezeTimer?.cancel();
-                    await player!.pause();
-                    final next = (player.value.position.inMilliseconds +(1000 / 30).round()).clamp(0, _durationMs).toInt();
-                    await player.seekTo(Duration(milliseconds: next));
-                  } : null,
+                  tooltip: l10n.viewerReviewNextFrame,
+                  onPressed: initialized && !_saving ? () => _stepFrame(1) : null,
                   icon: const Icon(Icons.skip_next),
                 ),
               ],
@@ -638,7 +1328,7 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
                           min: 0,
                           max: _durationMs.toDouble().clamp(1, double.infinity).toDouble(),
                           value: position.clamp(0, _durationMs.toDouble().clamp(1, double.infinity)).toDouble(),
-                          onChangeStart: !_saving ? (_) { _freezeTimer?.cancel(); player.pause(); } : null,
+                          onChangeStart: !_saving ? (_) { _cancelFreeze(); player.pause(); } : null,
                           onChanged: !_saving ? (ms) {
                             player.seekTo(Duration(milliseconds: ms.round()));
                           } : null,
@@ -649,6 +1339,14 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
                   );
                 },
               ),
+            if (initialized)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.4),
+                  child: SingleChildScrollView(child: _layerTimeline(enabled: true)),
+                ),
+              ),
             AnimatedSize(
               duration: reduce ? Duration.zero : const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
@@ -656,7 +1354,7 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
               child: AnimatedSwitcher(
                 duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
                 child: KeyedSubtree(
-                  key: ValueKey(_mode),
+                  key: ValueKey(_tool),
                   child: _modePanel(context, initialized),
                 ),
               ),
@@ -664,8 +1362,9 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                child: Text(_error!(AppLocalizations.of(context)), style: TextStyle(color: Theme.of(context).colorScheme.error)),
               ),
+            _toolBar(context, enabled: initialized && !_saving),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
               child: SizedBox(
@@ -676,12 +1375,14 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
                   icon: _saving
                       ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.save_outlined),
-                  label: Text(_saving ? 'Guardando…' : 'Guardar como nuevo clip'),
+                  label: Text(_saving ? AppLocalizations.of(context).viewerEditSaving : AppLocalizations.of(context).viewerEditSaveNew),
                 ),
               ),
             ),
           ],
         ),
+        ),
+      ),
       ),
     );
   }
@@ -695,9 +1396,11 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
         if (!didPop) _exitPaint();
       },
       child: Scaffold(
-        backgroundColor: Colors.black,
+        backgroundColor: VincerePalette.of(context).heroSurface,
         body: SafeArea(
-          child: Stack(children: [
+          child: Column(children: [
+            Expanded(
+              child: Stack(children: [
             Positioned.fill(child: Center(child: _videoStack(player, painting: true))),
             Positioned(
               top: 8,
@@ -733,7 +1436,24 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
               bottom: 8,
               child: Align(
                 alignment: Alignment.bottomCenter,
-                child: TelestratorToolbar(controller: _drawing),
+                child: TelestratorToolbar(
+                  controller: _drawing,
+                  timing: _timing,
+                  onTimingChanged: _onTimingSelection,
+                  onConfirmLayer: _confirmLayer,
+                ),
+              ),
+            ),
+              ]),
+            ),
+            Material(
+              color: Theme.of(context).colorScheme.surface,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.42),
+                  child: SingleChildScrollView(child: _layerTimeline(enabled: true)),
+                ),
               ),
             ),
           ]),
@@ -742,44 +1462,140 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
     );
   }
 
+  /// Extensible tool list (zoom, board, text can be appended later).
+  List<({ClipEditMode mode, IconData icon, String label, String key})> _tools(AppLocalizations l10n) => [
+        (mode: ClipEditMode.trim, icon: Icons.content_cut, label: l10n.clipEditModeTrim, key: 'clip-tool-trim'),
+        (mode: ClipEditMode.paint, icon: Icons.draw_outlined, label: l10n.clipEditModePaint, key: 'clip-tool-paint'),
+        (mode: ClipEditMode.speed, icon: Icons.speed, label: l10n.clipEditModeSpeed, key: 'clip-tool-speed'),
+        (mode: ClipEditMode.zoom, icon: Icons.zoom_in_map, label: l10n.viewerZoomTool, key: 'clip-tool-zoom'),
+        (mode: ClipEditMode.board, icon: Icons.sports_handball, label: l10n.viewerZoomBoard, key: 'clip-tool-board'),
+      ];
+
+  Widget _toolBar(BuildContext context, {required bool enabled}) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      container: true,
+      label: l10n.viewerNleToolbar,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+        child: Row(children: [
+          for (final t in _tools(l10n))
+            Expanded(
+              child: Tooltip(
+                message: t.mode == ClipEditMode.trim ? l10n.viewerNleTrimHint : t.label,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: AnimatedContainer(
+                    duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    decoration: BoxDecoration(
+                      color: _tool == t.mode ? scheme.secondaryContainer : Colors.transparent,
+                      borderRadius: BorderRadius.circular(kControlRadius),
+                    ),
+                    child: InkWell(
+                      key: ValueKey(t.key),
+                      borderRadius: BorderRadius.circular(kControlRadius),
+                      onTap: enabled ? () => _toggleTool(t.mode) : null,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 56),
+                        child: Semantics(
+                          button: true,
+                          selected: _tool == t.mode,
+                          label: t.label,
+                          excludeSemantics: true,
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+                            Icon(
+                              t.icon,
+                              size: 24,
+                              color: !enabled
+                                  ? scheme.onSurface.withValues(alpha: 0.38)
+                                  : _tool == t.mode
+                                      ? scheme.onSecondaryContainer
+                                      : scheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(t.label, style: Theme.of(context).textTheme.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ]),
+      ),
+    );
+  }
+
   Widget _modePanel(BuildContext context, bool initialized) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final small = Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
-    switch (_mode) {
+    switch (_tool) {
+      case null:
       case ClipEditMode.trim:
       case ClipEditMode.paint:
-        final duration = _durationMs.toDouble().clamp(1, double.infinity).toDouble();
-        final values = RangeValues(
-          _startMs.clamp(0, duration).toDouble(),
-          _endMs.clamp(_startMs, duration).toDouble(),
-        );
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Row(children: [
-              const Icon(Icons.content_cut, size: 18),
-              const SizedBox(width: 8),
-              Expanded(child: Text(l10n.clipEditTrimHint)),
-              Text(_time(_endMs - _startMs)),
+      case ClipEditMode.board:
+        return const SizedBox.shrink();
+      case ClipEditMode.zoom:
+        final region = _selectedZoomRegion;
+        Widget preset(String key, String label, ZoomRect rect) => ActionChip(
+              key: ValueKey(key),
+              label: Text(label),
+              onPressed: initialized && !_saving ? () => _applyZoomPreset(rect) : null,
+            );
+        return ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.3),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                FilledButton.tonalIcon(
+                  key: const ValueKey('clip-zoom-add'),
+                  onPressed: initialized && !_saving ? _addZoom : null,
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Text(l10n.viewerZoomAdd),
+                ),
+                preset('clip-zoom-preset-6m', l10n.viewerZoomPreset6m, ZoomPresets.zone6m),
+                preset('clip-zoom-preset-9m', l10n.viewerZoomPreset9m, ZoomPresets.zone9m),
+                preset('clip-zoom-preset-goal', l10n.viewerZoomPresetGoal, ZoomPresets.goal),
+                if (region != null) ...[
+                  IconButton(
+                    key: const ValueKey('clip-zoom-out'),
+                    tooltip: l10n.telestratorTimelineZoomOut,
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    onPressed: _saving ? null : () => _nudgeZoom(1 / 1.15),
+                    icon: const Icon(Icons.remove),
+                  ),
+                  IconButton(
+                    key: const ValueKey('clip-zoom-in'),
+                    tooltip: l10n.telestratorTimelineZoomIn,
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    onPressed: _saving ? null : () => _nudgeZoom(1.15),
+                    icon: const Icon(Icons.add),
+                  ),
+                  IconButton(
+                    key: const ValueKey('clip-zoom-delete'),
+                    tooltip: l10n.telestratorLayerDelete,
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    color: scheme.error,
+                    onPressed: _saving ? null : _deleteZoom,
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                ],
+              ]),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(_zooms.isEmpty ? l10n.viewerZoomEmpty : l10n.viewerZoomHint,
+                    key: const ValueKey('clip-zoom-hint'), style: small),
+              ),
             ]),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [Text('Inicio ${_time(_startMs)}', style: small), Text('Fin ${_time(_endMs)}', style: small)],
-            ),
-            RangeSlider(
-              values: values,
-              min: 0,
-              max: duration,
-              divisions: (duration / 100).round().clamp(1, 1000).toInt(),
-              onChangeStart: initialized && !_saving ? (_) { _freezeTimer?.cancel(); _player?.pause(); } : null,
-              onChanged: initialized && !_saving ? _changeRange : null,
-            ),
-            Align(alignment: Alignment.centerLeft, child: Text(l10n.clipEditDrawingsNote, style: small)),
-          ]),
+          ),
         );
       case ClipEditMode.speed:
-        final length = _trimLengthMs.toDouble().clamp(1, double.infinity).toDouble();
         final selected = _selectedSegment != null && _selectedSegment! < _segments.length ? _segments[_selectedSegment!] : null;
         final activeRate = selected?.rate ?? _pendingRate;
         return ConstrainedBox(
@@ -791,7 +1607,7 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
                 for (final r in speedRates)
                   ChoiceChip(
                     key: ValueKey('clip-speed-rate-$r'),
-                    label: Text('${r == r.roundToDouble() ? r.toInt() : r}×'),
+                    label: Text(speedRateLabel(r)),
                     selected: activeRate == r,
                     onSelected: (_) => _setRate(r),
                   ),
@@ -801,6 +1617,15 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
                   icon: const Icon(Icons.add, size: 18),
                   label: Text(l10n.clipEditSpeedAdd),
                 ),
+                if (selected != null)
+                  IconButton(
+                    key: const ValueKey('clip-speed-delete'),
+                    tooltip: l10n.telestratorLayerDelete,
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    color: scheme.error,
+                    onPressed: _saving ? null : () => _deleteSegment(_selectedSegment!),
+                    icon: const Icon(Icons.delete_outline),
+                  ),
               ]),
               Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 for (final h in _holdOptionsMs)
@@ -819,18 +1644,10 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
                   label: Text(l10n.clipEditFreezeAdd),
                 ),
               ]),
-              if (selected != null)
-                RangeSlider(
-                  key: const ValueKey('clip-speed-range'),
-                  min: 0,
-                  max: length,
-                  values: () {
-                    final s = selected.startMs.clamp(0, length > 1 ? length - 1 : 0).toDouble();
-                    final e = selected.endMs.clamp(s + 1 <= length ? s + 1 : length, length).toDouble();
-                    return RangeValues(s, e);
-                  }(),
-                  onChanged: _changeSegmentRange,
-                ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(l10n.viewerSpeedLayersNote, key: const ValueKey('clip-speed-layers-note'), style: small),
+              ),
               if (_segments.isEmpty && _freezes.isEmpty)
                 Padding(padding: const EdgeInsets.only(top: 6), child: Text(l10n.clipEditSpeedEmpty, style: small))
               else
@@ -842,7 +1659,7 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
                         padding: const EdgeInsets.only(right: 6),
                         child: InputChip(
                           selected: _selectedSegment == i,
-                          label: Text('${s.rate}× ${_time(s.startMs.toDouble())}'),
+                          label: Text('${speedRateLabel(s.rate)} ${_time(s.startMs.toDouble())}'),
                           onPressed: () {
                             _player?.seekTo(Duration(milliseconds: _startMs.round() + s.startMs));
                             setState(() => _selectedSegment = _selectedSegment == i ? null : i);
@@ -891,7 +1708,7 @@ class _FollowTransport extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surface.withValues(alpha: 0.78),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6), width: 0.5),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -966,4 +1783,110 @@ class _RecordingBadgeState extends State<_RecordingBadge> with SingleTickerProvi
       ]),
     );
   }
+}
+
+/// Read-only layers over the paused/playing preview: each visible layer (see
+/// [telestratorVisible]) is drawn with its own controller, so windows hide outside their range and
+/// freezes appear only while their hold lasts.
+class _LayersOverlay extends StatelessWidget {
+  const _LayersOverlay({required this.layers, required this.sourceMs, required this.hold, required this.paused});
+
+  final List<TelestratorElement> layers;
+  final ValueListenable<int> sourceMs;
+  final ValueListenable<int?> hold;
+  final bool paused;
+
+  @override
+  Widget build(BuildContext context) {
+    if (layers.isEmpty) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: Listenable.merge([sourceMs, hold]),
+      builder: (context, _) {
+        final held = hold.value;
+        // A paused preview rarely lands on the exact millisecond: allow one frame of tolerance.
+        final tolerance = paused && held == null ? 34 : 0;
+        return Stack(fit: StackFit.expand, children: [
+          for (final layer in layers)
+            if (telestratorVisible(
+              layer.timing,
+              positionMs: sourceMs.value,
+              holdFrameMs: held ?? (paused ? sourceMs.value : null),
+              toleranceMs: tolerance,
+            ))
+              _LayerView(key: ValueKey(layer.id), element: layer, sourceMs: sourceMs, hold: hold),
+        ]);
+      },
+    );
+  }
+}
+
+/// Clock of one layer: source time (or the held frame) relative to the layer's own start.
+class _LayerClock implements ValueListenable<int> {
+  _LayerClock(this.source, this.hold, this.startMs);
+
+  final ValueListenable<int> source;
+  final ValueListenable<int?> hold;
+  final int startMs;
+
+  @override
+  int get value => (hold.value ?? source.value) - startMs;
+
+  @override
+  void addListener(VoidCallback listener) {
+    source.addListener(listener);
+    hold.addListener(listener);
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    source.removeListener(listener);
+    hold.removeListener(listener);
+  }
+}
+
+class _LayerView extends StatefulWidget {
+  const _LayerView({super.key, required this.element, required this.sourceMs, required this.hold});
+
+  final TelestratorElement element;
+  final ValueListenable<int> sourceMs;
+  final ValueListenable<int?> hold;
+
+  @override
+  State<_LayerView> createState() => _LayerViewState();
+}
+
+class _LayerViewState extends State<_LayerView> {
+  final _controller = TelestratorController();
+  late _LayerClock _clock = _LayerClock(widget.sourceMs, widget.hold, widget.element.timing.startMs);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  void _load() => _controller.replaceFromJson([for (final s in widget.element.strokes) Map<String, dynamic>.from(s)]);
+
+  @override
+  void didUpdateWidget(_LayerView old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.element.strokes, widget.element.strokes)) _load();
+    if (old.element.timing.startMs != widget.element.timing.startMs) {
+      _clock = _LayerClock(widget.sourceMs, widget.hold, widget.element.timing.startMs);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TelestratorCanvas(
+        controller: _controller,
+        enabled: false,
+        // A freeze rests where it was drawn; only windows move.
+        clock: widget.element.isWindow ? _clock : null,
+      );
 }

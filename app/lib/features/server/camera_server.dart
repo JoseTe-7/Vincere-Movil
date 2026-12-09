@@ -352,8 +352,16 @@ compilación que incluya el visor web.</p>
     );
   }
 
+  /// Largest frame the Camera accepts from a Viewer or tagger (they only send small control messages).
+  static const maxFrameBytes = 64 * 1024;
+
   Future<void> _onMessage(_ViewerSocket s, Object? raw) async {
     s.lastSeen = DateTime.now();
+    if (raw is String && raw.length > maxFrameBytes) {
+      s.send(const ErrorMessage(code: 'message_too_large'));
+      _closeSocket(s, WsCloseCodes.tooLarge);
+      return;
+    }
     final WsMessage? message;
     try {
       message = raw is String ? WsMessage.decode(raw) : throw const FormatException('binary frame');
@@ -440,7 +448,11 @@ compilación que incluya el visor web.</p>
     }
     hub.join(
       s.connId,
-      TaggerPeerLink(send: s.send, close: () => _closeSocket(s, WsCloseCodes.kicked)),
+      TaggerPeerLink(
+        send: s.send,
+        close: () => _closeSocket(s, WsCloseCodes.kicked),
+        replace: () => _closeSocket(s, WsCloseCodes.replaced),
+      ),
       join,
     );
   }
@@ -632,4 +644,10 @@ abstract final class WsCloseCodes {
 
   /// The host removed this tagger.
   static const kicked = 4003;
+
+  /// The same tagger device joined on a newer socket (not a removal).
+  static const replaced = 4004;
+
+  /// A frame over [maxFrameBytes].
+  static const tooLarge = 4005;
 }

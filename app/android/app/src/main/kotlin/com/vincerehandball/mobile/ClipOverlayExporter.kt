@@ -12,6 +12,8 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.media.MediaMetadataRetriever
+import android.os.Handler
+import android.os.Looper
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -37,7 +39,15 @@ import java.util.concurrent.atomic.AtomicReference
 @OptIn(UnstableApi::class)
 object ClipOverlayExporter {
     data class Label(val name: String, val color: Int)
-    data class Drawing(val atMs: Long, val endMs: Long?, val strokes: List<ClipEditExporter.Stroke>)
+    /** [holdMs] overrides the global pause for this drawing (per-layer freeze duration). */
+    data class Drawing(
+        val atMs: Long,
+        val endMs: Long?,
+        val strokes: List<ClipEditExporter.Stroke>,
+        val holdMs: Long? = null,
+        /** Non-null for a `window` layer: shown over [atMs, windowEndMs), never pauses the video. */
+        val windowEndMs: Long? = null,
+    )
     data class IntroSlide(
         val path: String,
         val isVideo: Boolean,
@@ -70,6 +80,7 @@ object ClipOverlayExporter {
         notesTextColor: Int,
         notesBackgroundImagePath: String?,
         notesLogoPath: String?,
+        bitmaps: List<ClipEditExporter.BitmapLayer> = emptyList(),
         onSuccess: (String) -> Unit,
         onFailure: (Throwable) -> Unit,
     ) {
@@ -91,7 +102,9 @@ object ClipOverlayExporter {
         } else null
         val uniqueTags = tags.distinctBy { it.name.trim().lowercase(java.util.Locale.ROOT) }
         val overlays = mutableListOf<ClipTextOverlay>()
+        val editOverlays = mutableListOf<ClipEditExporter.EditOverlay>()
         val customLogoBitmaps = mutableListOf<Bitmap>()
+        val loadedBitmaps = ClipEditExporter.BitmapLayers.load(bitmaps)
         val overlay = ClipTextOverlay(title, uniqueTags, showTitle, showTags, includeWatermark, watermark)
         overlays += overlay
         val completed = AtomicBoolean(false)
@@ -105,8 +118,10 @@ object ClipOverlayExporter {
             transformerRef.set(null)
             try {
                 overlays.forEach { it.release() }
+                editOverlays.forEach { it.release() }
                 customLogoBitmaps.forEach { if (!it.isRecycled) it.recycle() }
                 watermark?.recycle()
+                ClipEditExporter.BitmapLayers.recycle(loadedBitmaps)
             } catch (releaseError: Throwable) {
                 if (error == null) {
                     File(output).delete()
@@ -126,11 +141,29 @@ object ClipOverlayExporter {
             }
         }
 
+        // Preparing slides and freeze-frame stills (getFrameAtTime + PNG encoding) is slow, so it runs
+        // off the platform thread; the Transformer itself is built and started back on the main looper.
+        val sequenceItems = mutableListOf<EditedMediaItem>()
+        val main = Handler(Looper.getMainLooper())
+        Thread {
         try {
-            val clipEffects = if (includeWatermark || showTitle || (showTags && tags.isNotEmpty())) {
-                Effects(emptyList(), listOf(OverlayEffect(listOf(overlay))))
-            } else {
-                Effects(emptyList(), emptyList())
+            // `window` layers are drawn over the moving video with their visibility range and motion
+            // track (same renderer and rule as the clip editor); only `freeze` layers pause it.
+            val windowStrokes = drawings.filter { it.windowEndMs != null }.flatMap { it.strokes }
+            // Bitmap layers: `freeze` ones are painted on the held still; every other one (window or no
+            // visibility) rides the moving video through the same overlay as window strokes.
+            val freezeBitmaps = loadedBitmaps.filter { it.layer.visibility?.kind == "freeze" }
+            val videoBitmaps = loadedBitmaps - freezeBitmaps.toSet()
+            val textEffects = includeWatermark || showTitle || (showTags && tags.isNotEmpty())
+            fun clipEffectsAt(sourceStartMs: Long): Effects {
+                val video = mutableListOf<androidx.media3.common.Effect>()
+                if (textEffects) video += OverlayEffect(listOf(overlay))
+                if (windowStrokes.isNotEmpty() || videoBitmaps.isNotEmpty()) {
+                    val windowOverlay = ClipEditExporter.EditOverlay("", emptyList(), windowStrokes, null, sourceStartMs, 1f, videoBitmaps)
+                    editOverlays += windowOverlay
+                    video += OverlayEffect(listOf(windowOverlay))
+                }
+                return Effects(emptyList(), video)
             }
             fun clipSegment(startMs: Long?, endMs: Long?): EditedMediaItem {
                 val mediaBuilder = MediaItem.Builder().setUri(inputFile.toURI().toString())
@@ -143,10 +176,9 @@ object ClipOverlayExporter {
                             .build(),
                     )
                 }
-                return EditedMediaItem.Builder(mediaBuilder.build()).setEffects(clipEffects).build()
+                return EditedMediaItem.Builder(mediaBuilder.build()).setEffects(clipEffectsAt(startMs ?: 0L)).build()
             }
 
-            val sequenceItems = mutableListOf<EditedMediaItem>()
             for (path in introVideos) {
                 val intro = File(path)
                 if (!intro.isFile || intro.length() <= 0L) throw IOException("No se encuentra un vídeo de intro: $path")
@@ -207,9 +239,14 @@ object ClipOverlayExporter {
                 if (!notesAfterClip) sequenceItems += noteItem
             }
 
-            val orderedDrawings = drawings
-                .filter { it.strokes.isNotEmpty() }
-                .sortedBy { it.atMs }
+            // A freeze-only bitmap layer (text with no stroke drawing at its instant) still pauses the video.
+            val strokeDrawings = drawings.filter { it.strokes.isNotEmpty() && it.windowEndMs == null }
+            val bitmapOnlyFreezes = freezeBitmaps
+                .mapNotNull { it.layer.visibility?.atMs }
+                .distinct()
+                .filter { at -> strokeDrawings.none { it.atMs == at } }
+                .map { Drawing(it, null, emptyList()) }
+            val orderedDrawings = (strokeDrawings + bitmapOnlyFreezes).sortedBy { it.atMs }
             if (orderedDrawings.isEmpty()) {
                 sequenceItems += clipSegment(null, null)
             } else {
@@ -233,7 +270,10 @@ object ClipOverlayExporter {
                         output,
                         index,
                         atMs,
-                        drawing.strokes,
+                        // Window layers active at this instant stay visible during the hold.
+                        ClipEditExporter.orderByZ(drawing.strokes + ClipEditExporter.heldStrokes(windowStrokes, atMs)),
+                        loadedBitmaps,
+                        drawing.atMs,
                         title,
                         uniqueTags,
                         showTitle,
@@ -244,7 +284,7 @@ object ClipOverlayExporter {
                     drawingSlideFiles += still
                     val stillMedia = MediaItem.Builder()
                         .setUri(still.toURI().toString())
-                        .setImageDurationMs(pauseMs)
+                        .setImageDurationMs(drawing.holdMs ?: pauseMs)
                         .build()
                     sequenceItems += EditedMediaItem.Builder(stillMedia).setFrameRate(30).build()
                     // Replace the selected source frame rather than inserting a still before it.
@@ -270,37 +310,47 @@ object ClipOverlayExporter {
             }
 
             if (sequenceItems.isEmpty()) throw IOException("No hay segmentos que exportar")
-            val transformer = Transformer.Builder(context.applicationContext)
-                .setVideoMimeType(MimeTypes.VIDEO_H264)
-                .setAudioMimeType(MimeTypes.AUDIO_AAC)
-                .addListener(object : Transformer.Listener {
-                    override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                        finish(null)
-                    }
+            main.post {
+                try {
+                    val transformer = Transformer.Builder(context.applicationContext)
+                        .setVideoMimeType(MimeTypes.VIDEO_H264)
+                        .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                        .addListener(object : Transformer.Listener {
+                            override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                                finish(null)
+                            }
 
-                    override fun onError(
-                        composition: Composition,
-                        exportResult: ExportResult,
-                        exportException: ExportException,
-                    ) {
-                        finish(IOException("No se pudieron renderizar las herramientas de exportación: ${exportException.message}", exportException))
+                            override fun onError(
+                                composition: Composition,
+                                exportResult: ExportResult,
+                                exportException: ExportException,
+                            ) {
+                                finish(IOException("No se pudieron renderizar las herramientas de exportación: ${exportException.message}", exportException))
+                            }
+                        })
+                        .build()
+                    transformerRef.set(transformer)
+                    if (sequenceItems.size == 1) {
+                        transformer.start(sequenceItems.single(), output)
+                    } else {
+                        val sequence = EditedMediaItemSequence.withAudioAndVideoFrom(sequenceItems)
+                        val composition = Composition.Builder(listOf(sequence))
+                            .setTransmuxVideo(false)
+                            .build()
+                        transformer.start(composition, output)
                     }
-                })
-                .build()
-            transformerRef.set(transformer)
-            if (sequenceItems.size == 1) {
-                transformer.start(sequenceItems.single(), output)
-            } else {
-                val sequence = EditedMediaItemSequence.withAudioAndVideoFrom(sequenceItems)
-                val composition = Composition.Builder(listOf(sequence))
-                    .setTransmuxVideo(false)
-                    .build()
-                transformer.start(composition, output)
+                } catch (error: Throwable) {
+                    cleanupGeneratedFiles()
+                    finish(error)
+                }
             }
         } catch (error: Throwable) {
-            cleanupGeneratedFiles()
-            finish(error)
+            main.post {
+                cleanupGeneratedFiles()
+                finish(error)
+            }
         }
+        }.start()
     }
 
     /** Creates a still of the marked frame with the coach's normalized strokes burned into it. */
@@ -310,6 +360,8 @@ object ClipOverlayExporter {
         index: Int,
         atMs: Long,
         strokes: List<ClipEditExporter.Stroke>,
+        bitmaps: List<ClipEditExporter.LoadedBitmap>,
+        drawingAtMs: Long,
         title: String,
         tags: List<Label>,
         showTitle: Boolean,
@@ -356,16 +408,21 @@ object ClipOverlayExporter {
             sourceFrame = null
 
             val canvas = Canvas(target)
-            val strokeWidth = (minOf(target.width, target.height) * 0.012f).coerceIn(3f, 12f)
+            val baseWidth = (minOf(target.width, target.height) * 0.012f).coerceIn(3f, 12f)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeCap = Paint.Cap.ROUND
                 strokeJoin = Paint.Join.ROUND
-                this.strokeWidth = strokeWidth
+                this.strokeWidth = baseWidth
             }
-            for (stroke in strokes) {
-                if (stroke.points.isEmpty()) continue
-                paint.color = stroke.color
+            ClipEditExporter.BitmapLayers.paintWithStrokes(
+                canvas, bitmaps, strokes, target.width.toFloat(), target.height.toFloat(), drawingAtMs, true,
+            ) { _, stroke ->
+                // Same width/opacity mapping as ClipEditExporter.EditOverlay.
+                val strokeWidth = if (stroke.width == null) baseWidth else (baseWidth * stroke.width / 5f).coerceIn(2f, 36f)
+                paint.strokeWidth = strokeWidth
+                val alpha = (Color.alpha(stroke.color) * stroke.opacity.coerceIn(0f, 1f)).toInt().coerceIn(0, 255)
+                paint.color = Color.argb(alpha, Color.red(stroke.color), Color.green(stroke.color), Color.blue(stroke.color))
                 if (stroke.points.size == 1) {
                     val point = stroke.points.single()
                     canvas.drawCircle(point.x * target.width, point.y * target.height, strokeWidth / 2f, paint)

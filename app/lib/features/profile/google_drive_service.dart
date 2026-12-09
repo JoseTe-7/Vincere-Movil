@@ -131,7 +131,20 @@ class GoogleDriveService {
 
   /// Access token for Drive. [forceRefresh] asks Google for a new one (the cached token lasts about
   /// an hour; a 401 after that must not surface as "Drive failed").
-  Future<String> _accessToken({bool forceRefresh = false}) async {
+  ///
+  /// Single-flight: concurrent callers share one token/consent request (a second consent prompt
+  /// while the first is open fails or double-prompts). A forced refresh never joins a plain request.
+  Future<String> _accessToken({bool forceRefresh = false}) {
+    if (forceRefresh) {
+      return _refreshingToken ??= _fetchAccessToken(forceRefresh: true).whenComplete(() => _refreshingToken = null);
+    }
+    return _pendingToken ??= _fetchAccessToken().whenComplete(() => _pendingToken = null);
+  }
+
+  Future<String>? _pendingToken;
+  Future<String>? _refreshingToken;
+
+  Future<String> _fetchAccessToken({bool forceRefresh = false}) async {
     await _initialize();
     final user = _account ?? await restoreAccount();
     if (user == null) throw StateError('Conecta Google Drive desde Perfil antes de exportar.');
@@ -288,7 +301,50 @@ class GoogleDriveService {
     return DriveFolder(id: data['id'] as String, name: data['name'] as String? ?? name);
   }
 
-  Future<void> upload({
+  /// Reads a folder by id (also one shared with this account), proving it can be reached.
+  Future<DriveFolder> getFolder(String folderId) async {
+    final response = await _authorized((token) => http.get(
+          Uri.https('www.googleapis.com', '/drive/v3/files/$folderId', {'fields': 'id,name,mimeType,trashed'}),
+          headers: {'Authorization': 'Bearer $token'},
+        ));
+    final data = _decodeResponse(response);
+    if (data['mimeType'] != 'application/vnd.google-apps.folder' || data['trashed'] == true) {
+      throw const GoogleDriveException('El elemento indicado no es una carpeta de Drive.', statusCode: 404);
+    }
+    return DriveFolder(id: data['id'] as String? ?? folderId, name: data['name'] as String? ?? '');
+  }
+
+  /// The subfolder of [parentId] called [name], or null when there is none.
+  Future<DriveFolder?> findChildFolder(String parentId, String name) async {
+    final escaped = name.replaceAll(r'\', r'\\').replaceAll("'", r"\'");
+    final uri = Uri.https('www.googleapis.com', '/drive/v3/files', {
+      'q': "mimeType = 'application/vnd.google-apps.folder' and trashed = false and '$parentId' in parents "
+          "and name = '$escaped'",
+      'pageSize': '1',
+      'fields': 'files(id,name)',
+    });
+    final response = await _authorized((token) => http.get(uri, headers: {'Authorization': 'Bearer $token'}));
+    final files = _decodeResponse(response)['files'] as List<dynamic>? ?? const [];
+    for (final item in files) {
+      if (item is Map<String, dynamic> && item['id'] is String) {
+        return DriveFolder(id: item['id'] as String, name: item['name'] as String? ?? name);
+      }
+    }
+    return null;
+  }
+
+  /// Moves a file to the Drive trash (recoverable by the owner).
+  Future<void> trashFile(String fileId) async {
+    final response = await _authorized((token) => http.patch(
+          Uri.https('www.googleapis.com', '/drive/v3/files/$fileId', {'fields': 'id'}),
+          headers: {'Authorization': 'Bearer $token', 'Content-Type': 'application/json; charset=UTF-8'},
+          body: jsonEncode({'trashed': true}),
+        ));
+    _decodeResponse(response);
+  }
+
+  /// Uploads a file and returns its Drive id (null when Drive did not report it).
+  Future<String?> upload({
     required String filePath,
     required String fileName,
     required String mimeType,
@@ -300,7 +356,7 @@ class GoogleDriveService {
       mimeType: mimeType,
       parentFolderId: parentFolderId,
     );
-    Future<void> run(String token) => uploadDriveFile(
+    Future<String?> run(String token) => uploadDriveFile(
       accessToken: token,
       filePath: arguments.filePath,
       fileName: arguments.fileName,
@@ -309,19 +365,22 @@ class GoogleDriveService {
     );
     final token = await _accessToken();
     try {
-      await run(token);
+      return await run(token);
     } on HttpException catch (error) {
       // The resumable upload may be rejected before or during transfer if its bearer token expired.
       // Restart it once with an authorization token that was explicitly evicted from the cache.
       if (!error.message.contains('(401)')) rethrow;
-      await run(await _accessToken(forceRefresh: true));
+      return await run(await _accessToken(forceRefresh: true));
     }
   }
 
   Map<String, dynamic> _decodeResponse(http.Response response) {
     final body = response.body;
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw GoogleDriveException(describeDriveHttpError(response.statusCode, body.isEmpty ? (response.reasonPhrase ?? '') : body));
+      throw GoogleDriveException(
+        describeDriveHttpError(response.statusCode, body.isEmpty ? (response.reasonPhrase ?? '') : body),
+        statusCode: response.statusCode,
+      );
     }
     final decoded = jsonDecode(body);
     if (decoded is! Map<String, dynamic>) throw const FormatException('Respuesta inesperada de Google Drive.');
@@ -330,8 +389,11 @@ class GoogleDriveService {
 }
 
 class GoogleDriveException implements Exception {
-  const GoogleDriveException(this.message);
+  const GoogleDriveException(this.message, {this.statusCode});
   final String message;
+
+  /// HTTP status of the failed Drive call, when there was one.
+  final int? statusCode;
   @override
   String toString() => message;
 }

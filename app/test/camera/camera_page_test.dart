@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,11 +61,10 @@ Future<void> _dismissSheet(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Taps [finder]; inside the technical panel it scrolls to it first (it may be below the fold).
+/// Taps [finder]; inside the technical sheet it scrolls to it first (it may be below the fold).
 Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
-  final lists = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable));
-  if (lists.evaluate().isNotEmpty) {
-    await tester.scrollUntilVisible(finder, 100, scrollable: lists.first);
+  if (finder.evaluate().isNotEmpty) {
+    await tester.ensureVisible(finder.first);
     await tester.pumpAndSettle();
   }
   await tester.tap(finder);
@@ -89,10 +87,10 @@ void main() {
 
   testWidgets('setup has a back arrow that returns to the main menu', (tester) async {
     await _pumpCamera(tester, FakeCaptureLayer());
-    expect(find.byTooltip('Volver'), findsOneWidget);
-    await tester.tap(find.byTooltip('Volver'));
+    expect(find.byTooltip('Back'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(find.text('How would you like to use it?'), findsOneWidget);
+    expect(find.byKey(const Key('home-greeting')), findsOneWidget);
   });
 
   testWidgets('asks for permissions and auto-starts the default profile', (tester) async {
@@ -251,7 +249,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Switch role'));
     await tester.pumpAndSettle();
-    expect(find.text('How would you like to use it?'), findsOneWidget);
+    expect(find.byKey(const Key('home-greeting')), findsOneWidget);
     expect(fake.calls.last, 'stop');
     expect(prefs.getString('role'), isNull);
   });
@@ -308,6 +306,67 @@ void main() {
     expect(_operating(tester), isTrue);
     expect(find.text('Severe'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('adaptive layout', () {
+    // Portrait phone, landscape phone and a large text scale: nothing may overflow in either mode.
+    for (final (name, w, h, scale) in [
+      ('portrait 390x844', 390.0, 844.0, 1.0),
+      ('landscape 844x390', 844.0, 390.0, 1.0),
+      ('portrait 390x844 text x2', 390.0, 844.0, 2.0),
+      ('landscape 844x390 text x2', 844.0, 390.0, 2.0),
+    ]) {
+      testWidgets('setup and power-saving fit in $name', (tester) async {
+        final server = FakeServerPlatform();
+        final fake = FakeCaptureLayer(notificationsGranted: false);
+        // The app starts on the default view (the role menu is not under test) and is then resized.
+        await _pumpCamera(tester, fake, server: server);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        tester.view.physicalSize = Size(w * 2.5, h * 2.5); // devicePixelRatio is 2.5
+        await tester.pumpAndSettle();
+        fake.statsController.add(stats(plugged: false));
+        fake.thermalController.add(ThermalEvent(status: 3, action: ThermalAction.none));
+        fake.errorsController.add('Camera device disconnected');
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('camera-live-pill')), findsOneWidget);
+        expect(find.byKey(const Key('camera-code-chip')), findsOneWidget);
+        expect(find.byKey(const Key('camera-power-saver')), findsOneWidget);
+        expect(find.byKey(const Key('camera-invite-button')), findsOneWidget);
+        expect(find.byTooltip('Back'), findsOneWidget);
+
+        await _openInvite(tester);
+        expect(find.byKey(const Key('camera-pairing-code')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await _dismissSheet(tester);
+        await _openAdvanced(tester);
+        expect(find.byKey(const Key('camera-profile')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await _dismissSheet(tester);
+
+        server.last!.viewers.add(1);
+        await tester.pumpAndSettle();
+        expect(_operating(tester), isTrue);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('rotating the device reflows the HUD without losing state', (tester) async {
+      final fake = FakeCaptureLayer();
+      await _pumpCamera(tester, fake);
+      tester.view.physicalSize = const Size(390 * 2.5, 844 * 2.5);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('hud-portrait'), skipOffstage: false), findsOneWidget);
+
+      tester.view.physicalSize = const Size(844 * 2.5, 390 * 2.5);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('hud-landscape'), skipOffstage: false), findsOneWidget);
+      expect(find.byKey(const Key('hud-portrait'), skipOffstage: false), findsNothing);
+      expect(find.byType(Texture), findsOneWidget);
+      expect(fake.starts, ['1080p30'], reason: 'rotating must not restart capture');
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('full-session recording', () {
@@ -408,9 +467,15 @@ void main() {
       expect(secrets.code, matches(RegExp(r'^\d{6}$')));
       expect(secrets.token, matches(RegExp(r'^[0-9a-f]{32}$')));
 
-      final url = 'http://192.168.43.1:8080/?k=${secrets.token}&m=${api.config.taggerHub!.signer.secret}';
+      final viewerUrl = 'http://192.168.43.1:8080/?k=${secrets.token}';
+      final url = '$viewerUrl&m=${api.config.taggerHub!.signer.secret}';
       await _openInvite(tester);
       expect(find.text('${secrets.code.substring(0, 3)} ${secrets.code.substring(3)}'), findsOneWidget);
+      // Least privilege: the default invitation carries no tagging key.
+      expect(find.text(viewerUrl), findsOneWidget);
+      expect(tester.widget<QrImageView>(find.byType(QrImageView)).semanticsLabel, viewerUrl);
+      await tester.tap(find.text('Tagger'));
+      await tester.pumpAndSettle();
       expect(find.text(url), findsOneWidget);
       expect(tester.widget<QrImageView>(find.byType(QrImageView)).semanticsLabel, url);
       expect(find.text('No viewers connected'), findsOneWidget);

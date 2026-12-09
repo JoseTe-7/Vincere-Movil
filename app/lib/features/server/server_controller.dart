@@ -65,14 +65,19 @@ class CameraServerState {
   /// carries the relay room and server, so the Viewer can fall back to the internet when the
   /// Camera is not on its network. When there is no local address (mobile data only) the QR is
   /// still useful for a remote Viewer, so it falls back to a placeholder host.
-  String? get url {
+  String? get url => urlFor(tagger: true);
+
+  /// The same link with or without the multi-tagger secret: [tagger] false is a viewer-only
+  /// invitation (it can watch and save clips, but cannot join the tagging team).
+  String? urlFor({required bool tagger}) {
     final remote = relayRoom != null && relayUrl != null
         ? '&r=$relayRoom&s=${Uri.encodeQueryComponent(relayUrl.toString())}'
         : '';
     final host = address ?? (remote.isEmpty ? null : '192.0.2.1');
     if (host == null) return null;
-    final tagger = taggerSecret == null ? '' : '&${taggerSecretParam}=$taggerSecret';
-    return 'http://$host:$port/?${Api.tokenParam}=$token$remote$tagger';
+    final secret = tagger ? taggerSecret : null;
+    final team = secret == null ? '' : '&$taggerSecretParam=$secret';
+    return 'http://$host:$port/?${Api.tokenParam}=$token$remote$team';
   }
 
   CameraServerState copyWith({

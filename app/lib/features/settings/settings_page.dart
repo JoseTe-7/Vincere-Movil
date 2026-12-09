@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:vincere_handball/app/navigation_leading.dart';
+import 'package:vincere_handball/app/ui_kit.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../library/library_providers.dart';
@@ -33,8 +34,8 @@ enum SettingsSection {
   final String title;
 }
 
-/// Settings hub. Instead of one long list, a module picker (side rail on wide screens, pill tabs on
-/// phones) opens one focused section at a time, and a floating bar confirms that every change is
+/// Settings hub. Instead of one long list, a module picker (pill tabs, never a fixed side rail)
+/// opens one focused section at a time, and a floating bar confirms that every change is
 /// already applied and offers the section's main action.
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
@@ -46,14 +47,12 @@ class SettingsPage extends ConsumerStatefulWidget {
 class _SettingsPageState extends ConsumerState<SettingsPage> {
   /// Language names are shown in their own language, whatever the current one is.
   static const _languageNames = {'es': 'Español', 'en': 'English'};
-  static const _wideBreakpoint = 840.0;
 
   SettingsSection _section = SettingsSection.appearance;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final wide = MediaQuery.sizeOf(context).width >= _wideBreakpoint;
     final showStorage = ref.watch(libraryEnabledProvider);
     // The permission manager talks to the OS, which a browser tab has no equivalent of.
     final sections = [
@@ -78,18 +77,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       body: SafeArea(
         child: Stack(children: [
           Positioned.fill(
-            child: wide
-                ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    SizedBox(
-                      width: 252,
-                      child: _SectionRail(sections: sections, selected: _section, onSelected: _select),
-                    ),
-                    Expanded(child: Align(alignment: Alignment.topCenter, child: _constrained(content))),
-                  ])
-                : Column(children: [
-                    _SectionTabs(sections: sections, selected: _section, onSelected: _select),
-                    Expanded(child: content),
-                  ]),
+            child: Column(children: [
+              _SectionTabs(sections: sections, selected: _section, onSelected: _select),
+              Expanded(child: Align(alignment: Alignment.topCenter, child: _constrained(content))),
+            ]),
           ),
           Positioned(
             left: 12,
@@ -110,50 +101,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Widget _constrained(Widget child) => ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: child);
 
   void _select(SettingsSection section) => setState(() => _section = section);
-}
-
-class _SectionRail extends StatelessWidget {
-  const _SectionRail({required this.sections, required this.selected, required this.onSelected});
-
-  final List<SettingsSection> sections;
-  final SettingsSection selected;
-  final ValueChanged<SettingsSection> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ListView(padding: const EdgeInsets.fromLTRB(12, 8, 8, 100), children: [
-      for (final section in sections)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Material(
-            key: ValueKey('settings-section-${section.name}'),
-            color: section == selected ? scheme.secondaryContainer : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => onSelected(section),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                child: Row(children: [
-                  Icon(section.icon, color: section == selected ? scheme.primary : scheme.onSurfaceVariant),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      section.title,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: section == selected ? FontWeight.w800 : FontWeight.w600,
-                            color: scheme.onSurface,
-                          ),
-                    ),
-                  ),
-                ]),
-              ),
-            ),
-          ),
-        ),
-    ]);
-  }
 }
 
 class _SectionTabs extends StatelessWidget {
@@ -179,7 +126,10 @@ class _SectionTabs extends StatelessWidget {
           return Material(
             key: ValueKey('settings-section-${section.name}'),
             color: isSelected ? scheme.primary : scheme.surfaceContainerHigh,
-            shape: StadiumBorder(side: BorderSide(color: isSelected ? scheme.primary : scheme.outlineVariant)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(kChipRadius),
+              side: BorderSide(color: isSelected ? scheme.primary : scheme.outlineVariant),
+            ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () => onSelected(section),
@@ -232,7 +182,7 @@ class _FloatingBar extends ConsumerWidget {
       elevation: 6,
       shadowColor: Colors.black54,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(kControlRadius),
         side: BorderSide(color: scheme.outlineVariant),
       ),
       child: Padding(
@@ -322,14 +272,14 @@ class _SectionBody extends ConsumerWidget {
           const SizedBox(height: 16),
           Text('Orden predeterminado de los clips', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
-          DropdownButtonFormField<LibraryClipSortOrder>(
+          PickerField<LibraryClipSortOrder>(
             key: const ValueKey('settings-library-sort'),
-            initialValue: libraryClipSort,
-            decoration: const InputDecoration(border: OutlineInputBorder()),
+            label: 'Orden',
+            selected: libraryClipSort,
             items: [
-              DropdownMenuItem(value: LibraryClipSortOrder.newest, child: Text(l10n.librarySortNewest)),
-              DropdownMenuItem(value: LibraryClipSortOrder.oldest, child: Text(l10n.librarySortOldest)),
-              DropdownMenuItem(value: LibraryClipSortOrder.title, child: Text(l10n.librarySortTitle)),
+              PickerItem(value: LibraryClipSortOrder.newest, label: l10n.librarySortNewest),
+              PickerItem(value: LibraryClipSortOrder.oldest, label: l10n.librarySortOldest),
+              PickerItem(value: LibraryClipSortOrder.title, label: l10n.librarySortTitle),
             ],
             onChanged: (value) {
               if (value != null) ref.read(libraryClipSortProvider.notifier).set(value);

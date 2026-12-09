@@ -4,19 +4,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../club/club_providers.dart';
+import '../library/library_providers.dart';
+import 'team_repository.dart';
 
-/// Read-only team identity shared with the library. The complete player/exercise catalogue
-/// remains managed by TeamsPage in SharedPreferences; sessions only store the stable team id.
+/// Team identity shared with the library. It lives in the library database ([TeamRepository]); the
+/// player/exercise catalogue remains managed by TeamsPage in SharedPreferences, keyed by [id], and
+/// sessions only store the stable team id.
 class TeamSummary {
-  const TeamSummary({required this.id, required this.name});
+  const TeamSummary({required this.id, required this.name, this.category, this.season, this.clubId});
   final String id;
   final String name;
+  final String? category;
+  final String? season;
+  final String? clubId;
 
   @override
-  bool operator ==(Object other) => other is TeamSummary && other.id == id && other.name == name;
+  bool operator ==(Object other) =>
+      other is TeamSummary && other.id == id && other.name == name && other.category == category && other.season == season;
 
   @override
-  int get hashCode => Object.hash(id, name);
+  int get hashCode => Object.hash(id, name, category, season);
 }
 
 
@@ -46,7 +53,15 @@ class TeamCatalog {
   static const teamsKey = 'vincerehandball.teams.v1';
   static const sessionTeamsKey = 'vincerehandball.sessionTeams.v1';
 
-  static Future<List<TeamSummary>> load() async {
+  /// The teams, from [repo] (the library database) or, where there is no library (web), from the
+  /// legacy SharedPreferences list.
+  static Future<List<TeamSummary>> load({TeamRepository? repo}) async {
+    if (repo != null) return repo.all();
+    return loadLegacy();
+  }
+
+  /// The team list as stored in SharedPreferences (source of the v7 migration).
+  static Future<List<TeamSummary>> loadLegacy() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(teamsKey);
     if (raw == null) return const [];
@@ -55,7 +70,11 @@ class TeamCatalog {
       return [
         for (final value in decoded)
           if (value is Map && value['id'] is String && value['name'] is String)
-            TeamSummary(id: value['id'] as String, name: value['name'] as String),
+            TeamSummary(
+              id: value['id'] as String,
+              name: value['name'] as String,
+              category: value['category'] is String ? value['category'] as String : null,
+            ),
       ];
     } catch (_) {
       return const [];
@@ -63,16 +82,21 @@ class TeamCatalog {
   }
 
   /// Every team with its players sorted by number. Positions come from the player categories.
-  static Future<List<TeamRoster>> loadRosters() async {
+  static Future<List<TeamRoster>> loadRosters({TeamRepository? repo}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(teamsKey);
-      if (raw == null) return const [];
-      final decoded = jsonDecode(raw) as List<dynamic>;
+      final decoded = raw == null ? const <dynamic>[] : jsonDecode(raw) as List<dynamic>;
+      final blobs = <String, Map>{
+        for (final v in decoded)
+          if (v is Map && v['id'] is String && v['name'] is String) v['id'] as String: v,
+      };
+      // With a library the stored teams decide which teams exist and how they are named.
+      final stored = repo == null ? null : await repo.all();
       final rosters = <TeamRoster>[];
-      for (final value in decoded) {
-        if (value is! Map || value['id'] is! String || value['name'] is! String) continue;
-        final teamId = value['id'] as String;
+      for (final team in stored ?? [for (final b in blobs.values) TeamSummary(id: b['id'] as String, name: b['name'] as String)]) {
+        final value = blobs[team.id] ?? const <String, dynamic>{};
+        final teamId = team.id;
         final categories = <String, String>{
           for (final c in (value['categories'] as List<dynamic>? ?? const []))
             if (c is Map && c['id'] is String && c['name'] is String) c['id'] as String: c['name'] as String,
@@ -88,7 +112,7 @@ class TeamCatalog {
                 teamId: teamId,
               ),
         ]..sort((a, b) => a.number.compareTo(b.number));
-        rosters.add(TeamRoster(id: teamId, name: value['name'] as String, players: players));
+        rosters.add(TeamRoster(id: teamId, name: team.name, players: players));
       }
       return rosters;
     } catch (_) {
@@ -153,9 +177,23 @@ class TeamCatalog {
   }
 }
 
+/// The team store: the library database, or null where there is no library (web keeps the legacy
+/// SharedPreferences list).
+final teamRepositoryProvider = Provider<TeamRepository?>((ref) {
+  if (!ref.watch(libraryEnabledProvider)) return null;
+  return TeamRepository(ref.watch(libraryDatabaseProvider));
+});
+
+/// Every team as stored, kept up to date while something listens (rename, create, delete).
+final _storedTeamsProvider = StreamProvider.autoDispose<List<TeamSummary>>((ref) {
+  final repo = ref.watch(teamRepositoryProvider);
+  return repo == null ? Stream.fromFuture(TeamCatalog.load()) : repo.watch();
+});
+
 /// Teams with their players. Re-read each time a screen that needs it opens.
 final teamRostersProvider = FutureProvider.autoDispose<List<TeamRoster>>((ref) async {
-  final rosters = await TeamCatalog.loadRosters();
+  await ref.watch(_storedTeamsProvider.future);
+  final rosters = await TeamCatalog.loadRosters(repo: ref.read(teamRepositoryProvider));
   final visible = ref.watch(visibleTeamIdsProvider);
   return visible == null ? rosters : [for (final r in rosters) if (visible.contains(r.id)) r];
 });
@@ -171,7 +209,7 @@ final playerDirectoryProvider = Provider.autoDispose<Map<String, TeamPlayerSumma
 
 /// The teams the active coach may see (see [visibleTeamIdsProvider]).
 final teamCatalogProvider = FutureProvider.autoDispose<List<TeamSummary>>((ref) async {
-  final teams = await TeamCatalog.load();
+  final teams = await ref.watch(_storedTeamsProvider.future);
   final visible = ref.watch(visibleTeamIdsProvider);
   return visible == null ? teams : [for (final t in teams) if (visible.contains(t.id)) t];
 });
@@ -179,4 +217,4 @@ final sessionTeamAssignmentsProvider = FutureProvider<Map<String, String>>((ref)
 
 /// Every team of the catalogue, unfiltered: for naming teams and for the club administration,
 /// which must see all of them. Screens that list teams for use read [teamCatalogProvider].
-final allTeamsProvider = FutureProvider.autoDispose<List<TeamSummary>>((ref) => TeamCatalog.load());
+final allTeamsProvider = FutureProvider.autoDispose<List<TeamSummary>>((ref) => ref.watch(_storedTeamsProvider.future));

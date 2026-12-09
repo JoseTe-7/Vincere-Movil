@@ -10,6 +10,7 @@ import 'package:uuid/uuid.dart';
 
 import 'clip_batch_export.dart';
 import 'clip_drawings.dart';
+import 'telestrator_bitmaps.dart';
 import 'clip_export.dart';
 import 'gallery_save_access.dart';
 
@@ -49,14 +50,19 @@ Future<List<BatchClip>> _renderAll(List<BatchClip> clips, Directory dir, {Map<St
     final introSlides = applyTools ? (introSlidesByClip[clip.path] ?? const <Map<String, Object?>>[]) : const <Map<String, Object?>>[];
     final hasNotes = applyTools && includeNotesSlide && clip.notes.trim().isNotEmpty;
     final drawings = applyTools && includeDrawings ? await ClipDrawingsStore.load(clip.path) : const <Map<String, dynamic>>[];
-    final renderTools = applyTools && (intros.isNotEmpty || introSlides.isNotEmpty || showTags || hasNotes || drawings.isNotEmpty);
+    // Text layers are rasterised in Dart and sent as `bitmaps` beside `drawings`.
+    final bitmaps = applyTools && includeDrawings
+        ? await telestratorBitmapsForClip(clip.path, await ClipDrawingsStore.loadElements(clip.path))
+        : TelestratorBitmaps.empty;
+    final renderTools = applyTools && (intros.isNotEmpty || introSlides.isNotEmpty || showTags || hasNotes || drawings.isNotEmpty || !bitmaps.isEmpty);
     final renderTitle = showTitle && clip.title.trim().isNotEmpty;
     if (!includeWatermark && !renderTools && !renderTitle) {
+      await bitmaps.dispose();
       rendered.add(clip);
       continue;
     }
     try {
-      await _channel.invokeMethod<void>('overlay', {
+      final arguments = <String, Object?>{
         'input': clip.path,
         'output': output,
         'title': renderTitle ? clip.title : '',
@@ -76,7 +82,9 @@ Future<List<BatchClip>> _renderAll(List<BatchClip> clips, Directory dir, {Map<St
         'notesTextColor': notesTextColor,
         'notesBackgroundImagePath': notesBackgroundImagePath,
         'notesLogoPath': notesLogoPath,
-      });
+      };
+      bitmaps.addTo(arguments);
+      await _channel.invokeMethod<void>('overlay', arguments);
       final file = File(output);
       if (await file.exists() && await file.length() > 0) {
         exportPath = output;
@@ -86,6 +94,8 @@ Future<List<BatchClip>> _renderAll(List<BatchClip> clips, Directory dir, {Map<St
     } catch (_) {
       if (includeWatermark || renderTools || renderTitle) rethrow;
       // Keep the original recording in the batch if optional overlay rendering fails.
+    } finally {
+      await bitmaps.dispose();
     }
     rendered.add((path: exportPath, name: clip.name, title: clip.title, tags: clip.tags, notes: clip.notes));
   }

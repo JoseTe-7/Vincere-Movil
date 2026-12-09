@@ -76,11 +76,22 @@ final activeCoachProvider = Provider<CoachProfileRow?>((ref) {
       coaches.first;
 });
 
-/// What the active coach may see. [ClubScope.open] until the club is loaded.
+/// What the active coach may see.
+///
+/// Fail-closed: while the club or its coaches load (with a coach already chosen on this device)
+/// and when reading them fails, the scope is [ClubScope.closed]. It is [ClubScope.open] only where
+/// there is no club to apply (no library) or no coach profile exists yet (fresh install).
 final clubScopeProvider = Provider<ClubScope>((ref) {
-  final club = ref.watch(clubProvider).value;
+  final clubAsync = ref.watch(clubProvider);
+  final coachesAsync = ref.watch(clubCoachesProvider);
+  if (clubAsync.hasError || coachesAsync.hasError) return ClubScope.closed;
+  final club = clubAsync.value;
   final coach = ref.watch(activeCoachProvider);
-  if (club == null || coach == null) return ClubScope.open;
+  if (club == null || coach == null) {
+    final loading = clubAsync.isLoading || coachesAsync.isLoading;
+    final knownCoach = ref.watch(activeCoachIdProvider) != null;
+    return loading && knownCoach ? ClubScope.closed : ClubScope.open;
+  }
   final device = ref.watch(analystProfileProvider.select((p) => p.analystId));
   final all = ref.watch(clubAssignmentsProvider).value ?? const <TeamAssignmentRow>[];
   return ClubScope(

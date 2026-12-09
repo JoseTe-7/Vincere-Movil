@@ -57,6 +57,7 @@ class _QrScanPageState extends ConsumerState<QrScanPage> {
           right: 16,
           bottom: 32,
           child: Card(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             key: const ValueKey('viewer-scan-message'),
             color: _wrongCode ? theme.colorScheme.errorContainer : null,
             child: Padding(

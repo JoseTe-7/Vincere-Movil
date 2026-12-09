@@ -24,6 +24,7 @@ class ClubRepository {
           // New club: everything created before it (sessions of a fresh install) belongs to it.
           await _db.customStatement('UPDATE sessions SET club_id = ? WHERE club_id IS NULL', [club.id]);
         }
+        await _db.adoptOrphanTeams(club.id);
         final ownerId = seed?.ownerAnalystId;
         if (ownerId != null) await _ensureOwner(club.id, ownerId, seed?.ownerName ?? '');
         return club;

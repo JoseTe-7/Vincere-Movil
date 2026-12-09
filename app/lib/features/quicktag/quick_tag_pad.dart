@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
+import '../../app/ui_kit.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/data/clip_meta.dart';
 import '../library/library_providers.dart';
@@ -39,12 +40,12 @@ final quickTagRosterProvider = Provider.autoDispose<TeamRoster?>((ref) {
 
 /// Colour of a rating, kept readable on the current theme's surface.
 Color ratingColor(BuildContext context, ClipRating rating) {
-  final base = switch (rating) {
-    ClipRating.positive => const Color(0xFF43A047),
-    ClipRating.negative => const Color(0xFFE53935),
-    ClipRating.favorite => const Color(0xFFFFB300),
+  final palette = VincerePalette.of(context);
+  return switch (rating) {
+    ClipRating.positive => palette.success,
+    ClipRating.negative => palette.danger,
+    ClipRating.favorite => palette.favorite,
   };
-  return AppTheme.readableOn(Theme.of(context).colorScheme.surface, base);
 }
 
 IconData ratingIcon(ClipRating rating) => switch (rating) {
@@ -185,7 +186,7 @@ class _QuickTagPadState extends ConsumerState<QuickTagPad> {
         Row(children: [
           Expanded(
             child: Text(
-              hidden > 0 ? 'Etiquetado rápido · +$hidden oculta${hidden == 1 ? '' : 's'}' : 'Etiquetado rápido',
+              hidden > 0 ? AppLocalizations.of(context).l10nFixQuickTagTitleHidden(hidden) : AppLocalizations.of(context).l10nFixQuickTagTitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelLarge,
@@ -194,22 +195,20 @@ class _QuickTagPadState extends ConsumerState<QuickTagPad> {
           if (config.ratingEnabled) const _RatingSelector(),
           IconButton(
             key: const Key('quicktag-pads'),
-            tooltip: 'Botoneras visibles',
-            visualDensity: VisualDensity.compact,
+            tooltip: AppLocalizations.of(context).l10nFixQuickTagVisiblePads,
             icon: const Icon(Icons.dashboard_customize_outlined),
             onPressed: () => showQuickTagPadPicker(context, limit: limit),
           ),
           IconButton(
             key: const Key('quicktag-edit'),
-            tooltip: 'Configurar botonera',
-            visualDensity: VisualDensity.compact,
+            tooltip: AppLocalizations.of(context).l10nFixQuickTagConfigure,
             icon: const Icon(Icons.tune),
             onPressed: () => showQuickTagEditor(context),
           ),
         ]),
         if (config.playersEnabled) const _PlayerStrip(),
         if (shown.every((p) => p.buttons.isEmpty))
-          Text('Sin botones. Pulsa el icono de ajustes para añadir.', style: theme.textTheme.bodySmall)
+          Text(AppLocalizations.of(context).l10nFixQuickTagNoButtons, style: theme.textTheme.bodySmall)
         else if (widget.grid)
           Expanded(
             child: _PadBlocks(
@@ -258,7 +257,7 @@ class _PadTitle extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: theme.textTheme.labelSmall?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           letterSpacing: .8,
         ),
       ),
@@ -266,12 +265,19 @@ class _PadTitle extends StatelessWidget {
   }
 }
 
+String _ratingName(AppLocalizations l10n, ClipRating rating) => switch (rating) {
+      ClipRating.positive => l10n.libraryRatingPositive,
+      ClipRating.negative => l10n.libraryRatingNegative,
+      ClipRating.favorite => l10n.libraryRatingFavorite,
+    };
+
 /// The three-state rating of the next clip, as icon toggles that fit in the console header.
 class _RatingSelector extends ConsumerWidget {
   const _RatingSelector();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final selected = ref.watch(quickTagSelectionProvider.select((s) => s.rating));
     final scheme = Theme.of(context).colorScheme;
     return Row(key: const Key('quicktag-rating'), mainAxisSize: MainAxisSize.min, children: [
@@ -281,9 +287,9 @@ class _RatingSelector extends ConsumerWidget {
           child: Semantics(
             button: true,
             selected: selected == rating,
-            label: 'Valoración: ${rating.label}',
+            label: l10n.l10nFixQuickTagRatingSemantics(_ratingName(l10n, rating)),
             child: Tooltip(
-              message: rating.label,
+              message: _ratingName(l10n, rating),
               child: Material(
                 key: Key('quicktag-rating-${rating.name}'),
                 color: selected == rating
@@ -321,6 +327,7 @@ class _PlayerStrip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final roster = ref.watch(quickTagRosterProvider);
     if (roster == null || roster.players.isEmpty) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
     final rosters = ref.watch(teamRostersProvider).value ?? const <TeamRoster>[];
     final selection = ref.watch(quickTagSelectionProvider);
     final notifier = ref.read(quickTagSelectionProvider.notifier);
@@ -330,16 +337,20 @@ class _PlayerStrip extends ConsumerWidget {
       height: 46,
       child: Row(children: [
         if (rosters.length > 1)
-          PopupMenuButton<String>(
+          IconButton(
             key: const Key('quicktag-team'),
-            tooltip: 'Equipo: ${roster.name}',
+            tooltip: l10n.l10nFixQuickTagTeamTooltip(roster.name),
             icon: const Icon(Icons.groups_2_outlined, size: 20),
             padding: EdgeInsets.zero,
-            onSelected: notifier.setTeam,
-            itemBuilder: (_) => [
-              for (final team in rosters)
-                CheckedPopupMenuItem<String>(value: team.id, checked: team.id == roster.id, child: Text(team.name)),
-            ],
+            onPressed: () async {
+              final r = await showAppPicker<String>(
+                context,
+                title: l10n.libraryTeam,
+                selected: roster.id,
+                items: [for (final team in rosters) PickerItem(value: team.id, label: team.name)],
+              );
+              if (r?.value != null) notifier.setTeam(r!.value!);
+            },
           ),
         Expanded(
           child: ListView.separated(
@@ -353,7 +364,7 @@ class _PlayerStrip extends ConsumerWidget {
               return Semantics(
                 button: true,
                 selected: chosen,
-                label: 'Jugador ${player.number} ${player.name}',
+                label: l10n.l10nFixQuickTagPlayerSemantics(player.number, player.name),
                 child: Tooltip(
                   message: [player.name, if (player.position != null) player.position!].join(' · '),
                   child: Material(
@@ -368,14 +379,14 @@ class _PlayerStrip extends ConsumerWidget {
                         notifier.pinPlayer(player.id);
                       },
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(minWidth: 52, minHeight: 38),
+                        constraints: const BoxConstraints(minWidth: 52, minHeight: 48),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
                             Text(
                               '${player.number}',
                               style: TextStyle(
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w600,
                                 fontSize: 16,
                                 color: chosen ? scheme.onPrimary : scheme.onSurface,
                               ),
@@ -400,8 +411,7 @@ class _PlayerStrip extends ConsumerWidget {
         ),
         IconButton(
           key: const Key('quicktag-player-pin'),
-          tooltip: selection.pinned ? 'Jugador fijado: se mantiene entre clips' : 'Fijar jugador entre clips',
-          visualDensity: VisualDensity.compact,
+          tooltip: selection.pinned ? l10n.l10nFixQuickTagPinned : l10n.l10nFixQuickTagPin,
           isSelected: selection.pinned,
           icon: const Icon(Icons.lock_open_rounded, size: 20),
           selectedIcon: Icon(Icons.lock_rounded, size: 20, color: scheme.primary),
@@ -552,14 +562,14 @@ class _PadButton extends StatelessWidget {
   Widget _label(Color fg) {
     final key = shortcut;
     final row = Row(mainAxisSize: MainAxisSize.min, children: [
-      Text('${button.label} ${button.seconds}s', style: const TextStyle(fontWeight: FontWeight.w800)),
+      Text('${button.label} ${button.seconds}s', style: const TextStyle(fontWeight: FontWeight.w600)),
       if (showKey && key != null) ...[
         const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
           decoration: BoxDecoration(
             border: Border.all(color: fg.withValues(alpha: .7)),
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(AppTheme.radiusControl),
           ),
           child: Text(key == spaceShortcut ? '␣' : key.toUpperCase(), style: const TextStyle(fontSize: 11)),
         ),
@@ -590,15 +600,15 @@ class _PadPicker extends ConsumerWidget {
     final notifier = ref.read(quickTagProvider.notifier);
     final theme = Theme.of(context);
     final active = config.activePads;
+    final l10n = AppLocalizations.of(context);
     return ListView(
       shrinkWrap: true,
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
       children: [
-        Text('Botoneras visibles', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        Text(l10n.l10nFixQuickTagVisiblePads, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
         const SizedBox(height: 4),
         Text(
-          'Esta vista muestra hasta $limit a la vez (2 en Estándar, 3 en Compacta, 4 en Solo etiquetado). '
-          'Las demás se conservan activadas para vistas más grandes.',
+          l10n.l10nFixQuickTagVisibleHint(limit),
           style: theme.textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
@@ -611,15 +621,15 @@ class _PadPicker extends ConsumerWidget {
             subtitle: Text(
               [
                 if (pad.category != null) pad.category!.label,
-                '${pad.buttons.length} botones',
-                if (active.contains(pad.id) && active.indexOf(pad.id) >= limit) 'oculta en esta vista',
+                l10n.l10nFixQuickTagButtonCount(pad.buttons.length),
+                if (active.contains(pad.id) && active.indexOf(pad.id) >= limit) l10n.l10nFixQuickTagHiddenInView,
               ].join(' · '),
             ),
             onChanged: (_) {
               if (!notifier.togglePad(pad.id)) {
                 final message = active.contains(pad.id)
-                    ? 'Debe quedar al menos una botonera activa.'
-                    : 'Máximo $maxActivePads botoneras activas.';
+                    ? l10n.l10nFixQuickTagMinOne
+                    : l10n.l10nFixQuickTagMaxActive(maxActivePads);
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
               }
             },
@@ -647,6 +657,7 @@ class _QuickTagEditor extends ConsumerWidget {
     final config = ref.watch(quickTagProvider);
     final notifier = ref.read(quickTagProvider.notifier);
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: .85,
@@ -656,10 +667,10 @@ class _QuickTagEditor extends ConsumerWidget {
         controller: controller,
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
-          Text('Botoneras de etiquetado rápido',
-              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(l10n.l10nFixQuickTagEditorTitle,
+              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
-          Text('Cada botón guarda un clip con su duración y le pone su etiqueta.',
+          Text(l10n.l10nFixQuickTagEditorHint,
               style: theme.textTheme.bodySmall),
           const SizedBox(height: 12),
           const _TemplatesSection(),
@@ -672,45 +683,50 @@ class _QuickTagEditor extends ConsumerWidget {
               key: const Key('quicktag-add'),
               onPressed: notifier.create,
               icon: const Icon(Icons.add),
-              label: const Text('Añadir botón'),
+              label: Text(l10n.l10nFixQuickTagAddButton),
             ),
           ),
           const Divider(height: 28),
           SwitchListTile(
             key: const Key('quicktag-rating-enabled'),
             contentPadding: EdgeInsets.zero,
-            title: const Text('Valoración rápida'),
-            subtitle: const Text('Positivo, Negativo o Favorito para la siguiente jugada'),
+            title: Text(l10n.l10nFixQuickTagRating),
+            subtitle: Text(l10n.l10nFixQuickTagRatingHint),
             value: config.ratingEnabled,
             onChanged: notifier.setRatingEnabled,
           ),
           SwitchListTile(
             key: const Key('quicktag-players-enabled'),
             contentPadding: EdgeInsets.zero,
-            title: const Text('Fila de jugadores'),
-            subtitle: const Text('Elige dorsal y luego la acción: el clip queda con jugador y etiqueta'),
+            title: Text(l10n.l10nFixQuickTagPlayers),
+            subtitle: Text(l10n.l10nFixQuickTagPlayersHint),
             value: config.playersEnabled,
             onChanged: notifier.setPlayersEnabled,
           ),
           SwitchListTile(
             key: const Key('quicktag-keyboard'),
             contentPadding: EdgeInsets.zero,
-            title: const Text('Atajos de teclado'),
-            subtitle: const Text('Teclas físicas en tablet u ordenador'),
+            title: Text(l10n.l10nFixQuickTagKeyboard),
+            subtitle: Text(l10n.l10nFixQuickTagKeyboardHint),
             value: config.keyboardEnabled,
             onChanged: notifier.setKeyboardEnabled,
           ),
           Row(children: [
-            const Expanded(child: Text('Tecla de «Guardar» normal')),
-            DropdownButton<String?>(
-              key: const Key('quicktag-default-key'),
-              value: config.defaultKey,
-              items: [
-                const DropdownMenuItem(value: null, child: Text('Ninguna')),
-                const DropdownMenuItem(value: spaceShortcut, child: Text('Espacio')),
-                for (final k in quickTagShortcutKeys) DropdownMenuItem(value: k, child: Text(k.toUpperCase())),
-              ],
-              onChanged: notifier.setDefaultKey,
+            Expanded(child: Text(l10n.l10nFixQuickTagDefaultKeyLabel)),
+            SizedBox(
+              width: 140,
+              child: PickerField<String>(
+                key: const Key('quicktag-default-key'),
+                label: l10n.l10nFixQuickTagKey,
+                selected: config.defaultKey,
+                noneLabel: l10n.l10nFixNone,
+                searchable: true,
+                items: [
+                  PickerItem(value: spaceShortcut, label: l10n.l10nFixQuickTagSpace),
+                  for (final k in quickTagShortcutKeys) PickerItem(value: k, label: k.toUpperCase()),
+                ],
+                onChanged: notifier.setDefaultKey,
+              ),
             ),
           ]),
         ],
@@ -757,37 +773,49 @@ class _ButtonEditorState extends ConsumerState<_ButtonEditor> {
             Expanded(
               child: TextField(
                 controller: _name,
-                decoration: const InputDecoration(labelText: 'Nombre', isDense: true, border: OutlineInputBorder()),
+                decoration: InputDecoration(labelText: l10n.viewerTagName, isDense: true, border: const OutlineInputBorder()),
                 onChanged: (v) => notifier.update(b.copyWith(label: v.trim().isEmpty ? b.label : v.trim())),
               ),
             ),
             IconButton(
-              tooltip: 'Eliminar',
+              tooltip: l10n.l10nFixDelete,
               icon: const Icon(Icons.delete_outline),
               onPressed: () => notifier.remove(b.id),
             ),
           ]),
           const SizedBox(height: 10),
-          Wrap(spacing: 8, runSpacing: 8, children: [
+          Wrap(spacing: 0, runSpacing: 0, children: [
             for (final c in tagPalette)
-              GestureDetector(
-                onTap: () => notifier.update(b.copyWith(color: c)),
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: Color(c),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: b.color == c ? theme.colorScheme.onSurface : Colors.transparent,
-                      width: 3,
+              Semantics(
+                button: true,
+                selected: b.color == c,
+                label: l10n.l10nFixQuickTagPadColor,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => notifier.update(b.copyWith(color: c)),
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: Color(c),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: b.color == c ? theme.colorScheme.onSurface : Colors.transparent,
+                            width: 3,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
           ]),
           Row(children: [
-            Text('Duración: ${b.seconds} s'),
+            Text(l10n.l10nFixQuickTagDuration(b.seconds)),
             Expanded(
               child: Slider(
                 min: quickTagMinSeconds.toDouble(),
@@ -800,29 +828,28 @@ class _ButtonEditorState extends ConsumerState<_ButtonEditor> {
           ]),
           Row(children: [
             Expanded(
-              child: DropdownButtonFormField<String?>(
-                initialValue: tags.any((t) => t.id == b.tagId) ? b.tagId : null,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Etiqueta', isDense: true, border: OutlineInputBorder()),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('Sin etiqueta')),
-                  for (final t in tags)
-                    DropdownMenuItem(value: t.id, child: Text(t.label(l10n), overflow: TextOverflow.ellipsis)),
-                ],
+              child: PickerField<String>(
+                key: const Key('quicktag-button-tag'),
+                label: l10n.l10nFixQuickTagTag,
+                selected: tags.any((t) => t.id == b.tagId) ? b.tagId : null,
+                noneLabel: l10n.l10nFixQuickTagNoTag,
+                searchable: true,
+                items: [for (final t in tags) PickerItem(value: t.id, label: t.label(l10n))],
                 onChanged: (v) => notifier.update(v == null ? b.copyWith(clearTag: true) : b.copyWith(tagId: v)),
               ),
             ),
             const SizedBox(width: 10),
             SizedBox(
               width: 120,
-              child: DropdownButtonFormField<String?>(
-                initialValue: b.shortcut,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Tecla', isDense: true, border: OutlineInputBorder()),
+              child: PickerField<String>(
+                key: const Key('quicktag-button-key'),
+                label: l10n.l10nFixQuickTagKey,
+                selected: b.shortcut,
+                noneLabel: '—',
+                searchable: true,
                 items: [
-                  const DropdownMenuItem(value: null, child: Text('—')),
                   for (final k in quickTagShortcutKeys)
-                    if (!taken.contains(k)) DropdownMenuItem(value: k, child: Text(k.toUpperCase())),
+                    if (!taken.contains(k) || k == b.shortcut) PickerItem(value: k, label: k.toUpperCase()),
                 ],
                 onChanged: (v) => notifier.update(v == null ? b.copyWith(clearShortcut: true) : b.copyWith(shortcut: v)),
               ),
@@ -842,6 +869,7 @@ class _TemplatesSection extends ConsumerWidget {
     final config = ref.watch(quickTagProvider);
     final notifier = ref.read(quickTagProvider.notifier);
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     Widget chip(QuickTagTemplate t, {bool custom = false}) => InputChip(
           key: Key('quicktag-template-${t.id}'),
           avatar: const Icon(Icons.dashboard_customize_outlined, size: 18),
@@ -850,11 +878,10 @@ class _TemplatesSection extends ConsumerWidget {
           onDeleted: custom ? () => notifier.deleteTemplate(t.id) : null,
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Plantillas por categoría', style: theme.textTheme.titleSmall),
+      Text(l10n.l10nFixQuickTagTemplates, style: theme.textTheme.titleSmall),
       const SizedBox(height: 4),
       Text(
-        'Toca una plantilla para cargarla en «Mi botonera» y editarla; guárdala con el mismo nombre '
-        'para actualizarla. Para ver varias a la vez usa el icono de botoneras visibles de la consola.',
+        l10n.l10nFixQuickTagTemplatesHint,
         style: theme.textTheme.bodySmall,
       ),
       const SizedBox(height: 8),
@@ -872,7 +899,7 @@ class _TemplatesSection extends ConsumerWidget {
         child: TextButton.icon(
           key: const Key('quicktag-save-template'),
           icon: const Icon(Icons.save_outlined),
-          label: const Text('Guardar botonera como plantilla'),
+          label: Text(l10n.l10nFixQuickTagSaveAsTemplate),
           onPressed: () => _askTemplate(context, notifier),
         ),
       ),
@@ -880,19 +907,20 @@ class _TemplatesSection extends ConsumerWidget {
   }
 
   Future<void> _askTemplate(BuildContext context, QuickTagNotifier notifier) async {
+    final l10n = AppLocalizations.of(context);
     final name = TextEditingController();
     var category = QuickTagCategory.attack;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: const Text('Guardar plantilla'),
+          title: Text(l10n.l10nFixQuickTagSaveTemplate),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(
               key: const Key('quicktag-template-name'),
               controller: name,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'Nombre'),
+              decoration: InputDecoration(labelText: l10n.viewerTagName),
             ),
             const SizedBox(height: 12),
             Wrap(spacing: 8, children: [
@@ -901,8 +929,8 @@ class _TemplatesSection extends ConsumerWidget {
             ]),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Guardar')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.viewerTagCancel)),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.libraryDialogSave)),
           ],
         ),
       ),
