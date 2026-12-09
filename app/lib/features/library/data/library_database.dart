@@ -178,6 +178,12 @@ class PublishedClips extends Table {
   TextColumn get localClipId => text().nullable()();
   TextColumn get localPath => text().nullable()();
 
+  /// Drive file id of the published `<key>.thumb.jpg` (null: published without one).
+  TextColumn get thumbFileId => text().nullable()();
+
+  /// Stable id of the collection it was published with (null for metas that predate it).
+  TextColumn get collectionId => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -312,8 +318,9 @@ class LibraryDatabase extends _$LibraryDatabase {
   /// clip tags record their author; quick notes are gone.
   /// 7: teams move from SharedPreferences to the [teams] table (same ids).
   /// 8: the club's public library: [publishedClips] cache and the linked shared folder on [clubs].
+  /// 9: published clips cache the thumbnail file id and the stable collection id.
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -338,6 +345,7 @@ class LibraryDatabase extends _$LibraryDatabase {
           if (from < 6) await _migrateToClubs(m);
           if (from < 7 && to >= 7) await _migrateTeams(m);
           if (from < 8 && to >= 8) await _migratePublicLibrary(m);
+          if (from < 9 && to >= 9) await _migrateCloudIndex(m);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -967,6 +975,17 @@ class LibraryDatabase extends _$LibraryDatabase {
     if (!columns.contains('public_folder_id')) await m.addColumn(clubs, clubs.publicFolderId);
     if (!columns.contains('public_folder_name')) await m.addColumn(clubs, clubs.publicFolderName);
     await m.createTable(publishedClips);
+  }
+
+  /// v8 to v9: thumbnail and collection id of published clips. Both nullable, so existing rows stay
+  /// valid (the next refresh fills them). Idempotent: the table `published_clips` just created by
+  /// the v7 to v8 step of this same upgrade already has them.
+  Future<void> _migrateCloudIndex(Migrator m) async {
+    final columns = {
+      for (final r in await customSelect('PRAGMA table_info(published_clips)').get()) r.read<String>('name'),
+    };
+    if (!columns.contains('thumb_file_id')) await m.addColumn(publishedClips, publishedClips.thumbFileId);
+    if (!columns.contains('collection_id')) await m.addColumn(publishedClips, publishedClips.collectionId);
   }
 
   /// Links (or, with a null [folderId], unlinks) the shared Drive folder of [clubId]. Switching to

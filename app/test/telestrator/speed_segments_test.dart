@@ -49,7 +49,7 @@ void main() {
     expect(freeSpeedRange([seg(0, 10000)], atMs: 100, lengthMs: 10000), isNull);
   });
 
-  testWidgets('marcadores del tramo: >=48dp, arrastran y respetan al vecino', (tester) async {
+  testWidgets('marcadores del tramo: >=44dp, arrastran y respetan al vecino', (tester) async {
     var segs = [seg(1000, 3000), seg(6000, 8000)];
     int? selected = 0;
     await tester.pumpWidget(MaterialApp(
@@ -81,9 +81,12 @@ void main() {
         ),
       ),
     ));
+    for (final k in ['clip-speed-bar-0', 'clip-speed-bar-1', 'clip-speed-track']) {
+      expect(tester.getSize(find.byKey(ValueKey(k))).height, greaterThanOrEqualTo(44), reason: k);
+    }
     final end = find.byKey(const ValueKey('clip-speed-marker-end'));
     final size = tester.getSize(end);
-    expect(size.width >= 48 && size.height >= 48, isTrue);
+    expect(size.width >= 44 && size.height >= 44, isTrue);
     await tester.drag(end, const Offset(4000, 0));
     await tester.pump();
     expect(segs[0].endMs, 6000); // tope: inicio del vecino

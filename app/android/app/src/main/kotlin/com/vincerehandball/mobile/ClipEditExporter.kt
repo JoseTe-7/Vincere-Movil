@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.util.Log
 import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.C
@@ -130,12 +131,12 @@ object ClipEditExporter {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
 
         /** Paints one layer into the normalized rect of a [width]x[height] canvas. */
-        fun draw(canvas: Canvas, item: LoadedBitmap, width: Float, height: Float) {
+        fun draw(canvas: Canvas, item: LoadedBitmap, width: Float, height: Float, scratch: RectF = RectF()) {
             if (item.bitmap.isRecycled) return
             val l = item.layer
             canvas.drawBitmap(
                 item.bitmap, null,
-                RectF(l.x * width, l.y * height, (l.x + l.w) * width, (l.y + l.h) * height),
+                scratch.apply { set(l.x * width, l.y * height, (l.x + l.w) * width, (l.y + l.h) * height) },
                 paint,
             )
         }
@@ -150,13 +151,14 @@ object ClipEditExporter {
         fun paintWithStrokes(
             canvas: Canvas, items: List<LoadedBitmap>, strokes: List<Stroke>,
             width: Float, height: Float, sourceMs: Long, held: Boolean,
+            scratch: RectF = RectF(),
             drawStroke: (Int, Stroke) -> Unit,
         ) {
             var next = 0
             fun below(z: Int?) {
                 while (next < items.size && (z == null || items[next].layer.z < z)) {
                     val item = items[next++]
-                    if (visible(item, sourceMs, held)) draw(canvas, item, width, height)
+                    if (visible(item, sourceMs, held)) draw(canvas, item, width, height, scratch)
                 }
             }
             for ((index, stroke) in strokes.withIndex()) {
@@ -340,23 +342,21 @@ object ClipEditExporter {
         File(output).parentFile?.mkdirs()
         File(output).delete()
 
-        val watermark = if (!includeWatermark) null else try {
-            context.assets.open("flutter_assets/assets/branding/vincere_mark.png").use {
-                BitmapFactory.decodeStream(it) ?: throw IOException("El logo oficial está vacío o no se puede decodificar")
-            }
-        } catch (error: Throwable) {
-            onFailure(IOException("No se pudo cargar el logo oficial de VincereHandball", error))
-            return
-        }
-        val loadedBitmaps = BitmapLayers.load(bitmaps)
+        var watermark: Bitmap? = null
+        var loadedBitmaps: List<LoadedBitmap> = emptyList()
         // Only draw an overlay when there is something to draw: a plain trim needs no GL effect.
-        val hasOverlay = strokes.isNotEmpty() || loadedBitmaps.isNotEmpty() || watermark != null || title.isNotBlank() || tags.isNotEmpty()
+        val hasOverlay = strokes.isNotEmpty() || bitmaps.isNotEmpty() || includeWatermark || title.isNotBlank() || tags.isNotEmpty()
         val pieces = plan(endMs - startMs, analysis)
         val hasFreeze = pieces.any { it is Piece.Freeze }
         // One overlay per output item: its clock restarts with every item, so each knows where in
         // the source (and at what rate) its frames come from to place moving drawings.
-        val overlays = mutableListOf<EditOverlay>()
-        val freezeFrames = mutableListOf<File>()
+        // Touched by the worker thread and by Transformer callbacks: thread-safe collections.
+        val overlays = java.util.concurrent.CopyOnWriteArrayList<EditOverlay>()
+        val freezeFrames = java.util.concurrent.CopyOnWriteArrayList<File>()
+        val freezeFileByIndex = java.util.concurrent.ConcurrentHashMap<Int, File>()
+        val diagnostics = ExportEncoders.Diagnostics()
+        // Upright size of the source (null if unreadable) for the even-size composition cap.
+        var sourceSize: Pair<Int, Int>? = null
         val completed = AtomicBoolean(false)
         val transformerRef = AtomicReference<Transformer?>(null)
         fun finish(error: Throwable?) {
@@ -427,12 +427,23 @@ object ClipEditExporter {
         // A freeze is a still image of the source frame shown for holdMs (no audio: the sequence
         // forces an audio track so the gap is silent). Must run off the main thread.
         fun freezeItem(piece: Piece.Freeze, index: Int): EditedMediaItem {
+            // Retries rebuild items (GL effects are single use) but reuse the PNG already written.
+            freezeFileByIndex[index]?.let { cached ->
+                return EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(cached)))
+                    .setDurationUs(piece.holdMs * 1000L)
+                    .setFrameRate(30)
+                    .setEffects(Effects(emptyList(), overlayEffects(piece.atMs, 0f) + zoomEffects(piece.atMs, 0f)))
+                    .build()
+            }
             val retriever = MediaMetadataRetriever()
-            val frame = try {
+            val raw: Bitmap
+            val rotation: Int
+            try {
                 retriever.setDataSource(input)
+                rotation = StillFrames.readRotation(retriever)
                 val atUs = (startMs + maxOf(piece.atMs - 1L, 0L)) * 1000L
                 // Retry around the target and with the closest sync frame before giving up.
-                retriever.getFrameAtTime(atUs, MediaMetadataRetriever.OPTION_CLOSEST)
+                raw = retriever.getFrameAtTime(atUs, MediaMetadataRetriever.OPTION_CLOSEST)
                     ?: retriever.getFrameAtTime((atUs - 33_000L).coerceAtLeast(0L), MediaMetadataRetriever.OPTION_CLOSEST)
                     ?: retriever.getFrameAtTime(atUs + 33_000L, MediaMetadataRetriever.OPTION_CLOSEST)
                     ?: retriever.getFrameAtTime(atUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
@@ -440,10 +451,17 @@ object ClipEditExporter {
             } finally {
                 retriever.release()
             }
+            // Upright + even size, the same preparation as the overlay exporter drawing stills.
+            val frame = try {
+                StillFrames.orient(raw, rotation)
+            } finally {
+                raw.recycle()
+            }
             // App cache (never next to the output): orphans from a killed process are swept by the OS.
             val freezeDir = File(context.cacheDir, "clip_freeze").apply { mkdirs() }
             val file = File(freezeDir, "freeze_${System.nanoTime()}_$index.png")
             freezeFrames += file
+            freezeFileByIndex[index] = file
             try {
                 FileOutputStream(file).use { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }
             } finally {
@@ -456,52 +474,87 @@ object ClipEditExporter {
                 .build()
         }
 
-        fun startTransformer(items: List<EditedMediaItem>) {
+        fun buildItems(attempt: Int = 0): List<EditedMediaItem> = pieces.mapIndexed { index, piece ->
+            ExportEncoders.applyAudioPolicy(
+                when (piece) {
+                    is Piece.Play -> playItem(piece)
+                    is Piece.Freeze -> freezeItem(piece, index)
+                },
+                attempt,
+            )
+        }
+
+        fun startTransformer(items: List<EditedMediaItem>, attempt: Int) {
             val sequence = EditedMediaItemSequence.Builder().addItems(items)
-                .apply { if (hasFreeze) experimentalSetForceAudioTrack(true) }
+                .apply { if (hasFreeze && !ExportEncoders.configFor(attempt).removeAudio) experimentalSetForceAudioTrack(true) }
                 .build()
-            val transformer = Transformer.Builder(context.applicationContext)
+            val builder = Transformer.Builder(context.applicationContext)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) = finish(null)
                     override fun onError(
                         composition: Composition,
                         exportResult: ExportResult,
                         exportException: ExportException,
-                    ) = finish(IOException("No se pudo guardar el recorte: ${exportException.message}", exportException))
+                    ) {
+                        val next = ExportEncoders.nextAttempt(attempt, exportException)
+                        if (next == null) {
+                            Log.e("ClipEditExporter", "Recorte fallido tras ${attempt + 1} intento(s): ${ExportEncoders.describe(exportException, ExportEncoders.configFor(attempt), diagnostics)}", exportException)
+                            finish(ExportEncoders.finalError("No se pudo guardar el recorte", exportException, attempt + 1))
+                            return
+                        }
+                        Log.w("ClipEditExporter", "Fallo en el intento $attempt, reintentando con el intento $next: ${ExportEncoders.describe(exportException, ExportEncoders.configFor(attempt), diagnostics)}", exportException)
+                        if (completed.get()) return
+                        try {
+                            // Drop everything of the failed attempt: partial MP4, transformer and
+                            // single-use GL overlays. PNG stills and bitmaps stay until finish().
+                            transformerRef.set(null)
+                            File(output).delete()
+                            overlays.forEach { try { it.release() } catch (_: Throwable) {} }
+                            overlays.clear()
+                            startTransformer(buildItems(next), next)
+                        } catch (retryError: Throwable) {
+                            Log.e("ClipEditExporter", "No se pudo reintentar el recorte", retryError)
+                            finish(retryError)
+                        }
+                    }
                 })
-                .build()
+            val transformer = ExportEncoders.configure(builder, context, attempt, diagnostics).build()
             transformerRef.set(transformer)
-            transformer.start(Composition.Builder(listOf(sequence)).build(), output)
+            val composition = Composition.Builder(listOf(sequence))
+                .setTransmuxVideo(false)
+                .apply { ExportEncoders.compositionEffects(attempt, sourceSize?.first ?: 0, sourceSize?.second ?: 0)?.let { setEffects(it) } }
+                .build()
+            transformer.start(composition, output)
         }
 
-        try {
-            if (!hasFreeze) {
-                startTransformer(pieces.map { playItem(it as Piece.Play) })
-            } else {
-                val main = Handler(Looper.getMainLooper())
-                Thread {
-                    try {
-                        val items = pieces.mapIndexed { index, piece ->
-                            when (piece) {
-                                is Piece.Play -> playItem(piece)
-                                is Piece.Freeze -> freezeItem(piece, index)
-                            }
-                        }
-                        main.post {
-                            try {
-                                startTransformer(items)
-                            } catch (error: Throwable) {
-                                finish(error)
-                            }
+        // PNG decoding (logo, bitmap layers) and freeze stills run off the main thread; the
+        // Transformer is started back on the main looper.
+        val main = Handler(Looper.getMainLooper())
+        Thread {
+            try {
+                if (includeWatermark) {
+                    watermark = try {
+                        context.assets.open("flutter_assets/assets/branding/vincere_mark.png").use {
+                            BitmapFactory.decodeStream(it) ?: throw IOException("El logo oficial está vacío o no se puede decodificar")
                         }
                     } catch (error: Throwable) {
-                        main.post { finish(error) }
+                        throw IOException("No se pudo cargar el logo oficial de VincereHandball", error)
                     }
-                }.start()
+                }
+                loadedBitmaps = BitmapLayers.load(bitmaps)
+                sourceSize = StillFrames.readOrientedSize(input)
+                val items = buildItems()
+                main.post {
+                    try {
+                        startTransformer(items, 0)
+                    } catch (error: Throwable) {
+                        finish(error)
+                    }
+                }
+            } catch (error: Throwable) {
+                main.post { finish(error) }
             }
-        } catch (error: Throwable) {
-            finish(error)
-        }
+        }.start()
     }
 
     /**
@@ -539,6 +592,10 @@ object ClipEditExporter {
             textAlign = Paint.Align.LEFT
         }
         private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val logoPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        // Reused every frame: onDraw must not allocate.
+        private val rect = RectF()
+        private val path = Path()
         private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
@@ -568,7 +625,8 @@ object ClipEditExporter {
                 if (text.isBlank()) continue
                 val width = textPaint.measureText(text) + horizontalPad * 2
                 backgroundPaint.color = tag.color
-                canvas.drawRoundRect(RectF(left, top, left + width, top + height), radius, radius, backgroundPaint)
+                rect.set(left, top, left + width, top + height)
+                canvas.drawRoundRect(rect, radius, radius, backgroundPaint)
                 val baseline = top + (height - (textPaint.ascent() + textPaint.descent())) / 2f
                 canvas.drawText(text, left + horizontalPad, baseline, textPaint)
                 left += width + 10f * scale
@@ -582,7 +640,8 @@ object ClipEditExporter {
                 if (text.isNotBlank()) {
                     val width = textPaint.measureText(text) + horizontalPad * 2
                     backgroundPaint.color = 0xE6071426.toInt()
-                    canvas.drawRoundRect(RectF(right - width, top, right, top + height), radius, radius, backgroundPaint)
+                    rect.set(right - width, top, right, top + height)
+                    canvas.drawRoundRect(rect, radius, radius, backgroundPaint)
                     val baseline = top + (height - (textPaint.ascent() + textPaint.descent())) / 2f
                     canvas.drawText(text, right - width + horizontalPad, baseline, textPaint)
                 }
@@ -591,7 +650,8 @@ object ClipEditExporter {
                 val logoSize = minOf(height * 1.08f, canvas.width * 0.075f)
                 val left = canvas.width - margin - logoSize
                 val topLogo = top - (logoSize - height) / 2f
-                canvas.drawBitmap(watermark, null, RectF(left, topLogo, left + logoSize, topLogo + logoSize), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                rect.set(left, topLogo, left + logoSize, topLogo + logoSize)
+                canvas.drawBitmap(watermark, null, rect, logoPaint)
             }
 
             // Points are normalized to the visible video area, so the annotations scale with it.
@@ -600,7 +660,7 @@ object ClipEditExporter {
             // elements stay put while the picture is frozen.
             val sourceMs = sourceStartMs + (presentationTimeUs / 1000f * rate).toLong()
             val held = rate == 0f
-            BitmapLayers.paintWithStrokes(canvas, bitmapLayers, strokes, canvas.width.toFloat(), canvas.height.toFloat(), sourceMs, held) { index, stroke ->
+            BitmapLayers.paintWithStrokes(canvas, bitmapLayers, strokes, canvas.width.toFloat(), canvas.height.toFloat(), sourceMs, held, rect) { index, stroke ->
                 if (!isVisible(stroke.visibility, sourceMs, held)) return@paintWithStrokes
                 val motion = motions[index]
                 var dx = 0f
@@ -614,10 +674,6 @@ object ClipEditExporter {
                 strokePaint.strokeWidth = if (stroke.width == null) baseWidth else (baseWidth * stroke.width / 5f).coerceIn(2f, 36f)
                 val alpha = (Color.alpha(stroke.color) * stroke.opacity.coerceIn(0f, 1f)).toInt().coerceIn(0, 255)
                 strokePaint.color = Color.argb(alpha, Color.red(stroke.color), Color.green(stroke.color), Color.blue(stroke.color))
-                val path = Path().apply {
-                    moveTo(stroke.points.first().x * canvas.width + dx, stroke.points.first().y * canvas.height + dy)
-                    for (point in stroke.points.drop(1)) lineTo(point.x * canvas.width + dx, point.y * canvas.height + dy)
-                }
                 if (stroke.points.size == 1) {
                     canvas.drawCircle(
                         stroke.points[0].x * canvas.width + dx,
@@ -626,6 +682,12 @@ object ClipEditExporter {
                         strokePaint,
                     )
                 } else {
+                    path.rewind()
+                    path.moveTo(stroke.points[0].x * canvas.width + dx, stroke.points[0].y * canvas.height + dy)
+                    for (i in 1 until stroke.points.size) {
+                        val point = stroke.points[i]
+                        path.lineTo(point.x * canvas.width + dx, point.y * canvas.height + dy)
+                    }
                     canvas.drawPath(path, strokePaint)
                 }
             }

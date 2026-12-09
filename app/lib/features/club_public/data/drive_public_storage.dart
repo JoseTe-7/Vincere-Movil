@@ -65,6 +65,33 @@ class DrivePublicStorage implements PublicStorage {
             PublicFile(id: f.id, name: f.name, sizeBytes: f.sizeBytes),
       ]);
 
+  static const _folderMime = 'application/vnd.google-apps.folder';
+  static const _shortcutMime = 'application/vnd.google-apps.shortcut';
+
+  @override
+  Future<PublicListing> listChildren(String folderId) => _run(() async {
+        final res = await _drive.listChildren(folderId);
+        final out = <PublicFile>[];
+        for (final f in res.files) {
+          if (f.mimeType == _shortcutMime) {
+            // Only shortcuts to folders are followed; the visited set of the walk breaks loops.
+            if (f.shortcutTargetMimeType == _folderMime && f.shortcutTargetId != null) {
+              out.add(PublicFile(id: f.shortcutTargetId!, name: f.name, mimeType: _folderMime, isFolder: true));
+            }
+            continue;
+          }
+          out.add(PublicFile(
+            id: f.id,
+            name: f.name,
+            sizeBytes: f.sizeBytes,
+            mimeType: f.mimeType,
+            isFolder: f.mimeType == _folderMime,
+            modifiedTime: f.modifiedTime,
+          ));
+        }
+        return PublicListing(out, truncated: res.truncated);
+      });
+
   @override
   Future<String> upload({
     required String path,
@@ -84,6 +111,19 @@ class DrivePublicStorage implements PublicStorage {
 
   @override
   Future<String> readText(String fileId) => _run(() => _drive.downloadText(fileId));
+
+  @override
+  Uri streamUri(String fileId) => _drive.streamUri(fileId);
+
+  @override
+  Future<Map<String, String>> authHeaders({bool forceRefresh = false}) =>
+      _run(() => _drive.authHeaders(forceRefresh: forceRefresh));
+
+  @override
+  Future<List<int>> readBytes(String fileId) => _run(() => _drive.downloadBytes(fileId));
+
+  @override
+  Future<List<int>?> generatedPreview(String fileId) => _run(() => _drive.driveThumbnail(fileId));
 
   @override
   Future<void> trash(String fileId) => _run(() => _drive.trashFile(fileId));

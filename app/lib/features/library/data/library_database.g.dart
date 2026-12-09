@@ -4715,6 +4715,28 @@ class $PublishedClipsTable extends PublishedClips
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _thumbFileIdMeta = const VerificationMeta(
+    'thumbFileId',
+  );
+  @override
+  late final GeneratedColumn<String> thumbFileId = GeneratedColumn<String>(
+    'thumb_file_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _collectionIdMeta = const VerificationMeta(
+    'collectionId',
+  );
+  @override
+  late final GeneratedColumn<String> collectionId = GeneratedColumn<String>(
+    'collection_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4742,6 +4764,8 @@ class $PublishedClipsTable extends PublishedClips
     downloaded,
     localClipId,
     localPath,
+    thumbFileId,
+    collectionId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4932,6 +4956,24 @@ class $PublishedClipsTable extends PublishedClips
         localPath.isAcceptableOrUnknown(data['local_path']!, _localPathMeta),
       );
     }
+    if (data.containsKey('thumb_file_id')) {
+      context.handle(
+        _thumbFileIdMeta,
+        thumbFileId.isAcceptableOrUnknown(
+          data['thumb_file_id']!,
+          _thumbFileIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('collection_id')) {
+      context.handle(
+        _collectionIdMeta,
+        collectionId.isAcceptableOrUnknown(
+          data['collection_id']!,
+          _collectionIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5043,6 +5085,14 @@ class $PublishedClipsTable extends PublishedClips
         DriftSqlType.string,
         data['${effectivePrefix}local_path'],
       ),
+      thumbFileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thumb_file_id'],
+      ),
+      collectionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}collection_id'],
+      ),
     );
   }
 
@@ -5088,6 +5138,12 @@ class PublishedClipRow extends DataClass
   final bool downloaded;
   final String? localClipId;
   final String? localPath;
+
+  /// Drive file id of the published `<key>.thumb.jpg` (null: published without one).
+  final String? thumbFileId;
+
+  /// Stable id of the collection it was published with (null for metas that predate it).
+  final String? collectionId;
   const PublishedClipRow({
     required this.id,
     required this.clipId,
@@ -5114,6 +5170,8 @@ class PublishedClipRow extends DataClass
     required this.downloaded,
     this.localClipId,
     this.localPath,
+    this.thumbFileId,
+    this.collectionId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5179,6 +5237,12 @@ class PublishedClipRow extends DataClass
     if (!nullToAbsent || localPath != null) {
       map['local_path'] = Variable<String>(localPath);
     }
+    if (!nullToAbsent || thumbFileId != null) {
+      map['thumb_file_id'] = Variable<String>(thumbFileId);
+    }
+    if (!nullToAbsent || collectionId != null) {
+      map['collection_id'] = Variable<String>(collectionId);
+    }
     return map;
   }
 
@@ -5243,6 +5307,12 @@ class PublishedClipRow extends DataClass
       localPath: localPath == null && nullToAbsent
           ? const Value.absent()
           : Value(localPath),
+      thumbFileId: thumbFileId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thumbFileId),
+      collectionId: collectionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(collectionId),
     );
   }
 
@@ -5279,6 +5349,8 @@ class PublishedClipRow extends DataClass
       downloaded: serializer.fromJson<bool>(json['downloaded']),
       localClipId: serializer.fromJson<String?>(json['localClipId']),
       localPath: serializer.fromJson<String?>(json['localPath']),
+      thumbFileId: serializer.fromJson<String?>(json['thumbFileId']),
+      collectionId: serializer.fromJson<String?>(json['collectionId']),
     );
   }
   @override
@@ -5312,6 +5384,8 @@ class PublishedClipRow extends DataClass
       'downloaded': serializer.toJson<bool>(downloaded),
       'localClipId': serializer.toJson<String?>(localClipId),
       'localPath': serializer.toJson<String?>(localPath),
+      'thumbFileId': serializer.toJson<String?>(thumbFileId),
+      'collectionId': serializer.toJson<String?>(collectionId),
     };
   }
 
@@ -5341,6 +5415,8 @@ class PublishedClipRow extends DataClass
     bool? downloaded,
     Value<String?> localClipId = const Value.absent(),
     Value<String?> localPath = const Value.absent(),
+    Value<String?> thumbFileId = const Value.absent(),
+    Value<String?> collectionId = const Value.absent(),
   }) => PublishedClipRow(
     id: id ?? this.id,
     clipId: clipId ?? this.clipId,
@@ -5373,6 +5449,8 @@ class PublishedClipRow extends DataClass
     downloaded: downloaded ?? this.downloaded,
     localClipId: localClipId.present ? localClipId.value : this.localClipId,
     localPath: localPath.present ? localPath.value : this.localPath,
+    thumbFileId: thumbFileId.present ? thumbFileId.value : this.thumbFileId,
+    collectionId: collectionId.present ? collectionId.value : this.collectionId,
   );
   PublishedClipRow copyWithCompanion(PublishedClipsCompanion data) {
     return PublishedClipRow(
@@ -5425,6 +5503,12 @@ class PublishedClipRow extends DataClass
           ? data.localClipId.value
           : this.localClipId,
       localPath: data.localPath.present ? data.localPath.value : this.localPath,
+      thumbFileId: data.thumbFileId.present
+          ? data.thumbFileId.value
+          : this.thumbFileId,
+      collectionId: data.collectionId.present
+          ? data.collectionId.value
+          : this.collectionId,
     );
   }
 
@@ -5455,7 +5539,9 @@ class PublishedClipRow extends DataClass
           ..write('sizeBytes: $sizeBytes, ')
           ..write('downloaded: $downloaded, ')
           ..write('localClipId: $localClipId, ')
-          ..write('localPath: $localPath')
+          ..write('localPath: $localPath, ')
+          ..write('thumbFileId: $thumbFileId, ')
+          ..write('collectionId: $collectionId')
           ..write(')'))
         .toString();
   }
@@ -5487,6 +5573,8 @@ class PublishedClipRow extends DataClass
     downloaded,
     localClipId,
     localPath,
+    thumbFileId,
+    collectionId,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -5516,7 +5604,9 @@ class PublishedClipRow extends DataClass
           other.sizeBytes == this.sizeBytes &&
           other.downloaded == this.downloaded &&
           other.localClipId == this.localClipId &&
-          other.localPath == this.localPath);
+          other.localPath == this.localPath &&
+          other.thumbFileId == this.thumbFileId &&
+          other.collectionId == this.collectionId);
 }
 
 class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
@@ -5545,6 +5635,8 @@ class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
   final Value<bool> downloaded;
   final Value<String?> localClipId;
   final Value<String?> localPath;
+  final Value<String?> thumbFileId;
+  final Value<String?> collectionId;
   final Value<int> rowid;
   const PublishedClipsCompanion({
     this.id = const Value.absent(),
@@ -5572,6 +5664,8 @@ class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
     this.downloaded = const Value.absent(),
     this.localClipId = const Value.absent(),
     this.localPath = const Value.absent(),
+    this.thumbFileId = const Value.absent(),
+    this.collectionId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PublishedClipsCompanion.insert({
@@ -5600,6 +5694,8 @@ class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
     this.downloaded = const Value.absent(),
     this.localClipId = const Value.absent(),
     this.localPath = const Value.absent(),
+    this.thumbFileId = const Value.absent(),
+    this.collectionId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        clipId = Value(clipId),
@@ -5633,6 +5729,8 @@ class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
     Expression<bool>? downloaded,
     Expression<String>? localClipId,
     Expression<String>? localPath,
+    Expression<String>? thumbFileId,
+    Expression<String>? collectionId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5661,6 +5759,8 @@ class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
       if (downloaded != null) 'downloaded': downloaded,
       if (localClipId != null) 'local_clip_id': localClipId,
       if (localPath != null) 'local_path': localPath,
+      if (thumbFileId != null) 'thumb_file_id': thumbFileId,
+      if (collectionId != null) 'collection_id': collectionId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5691,6 +5791,8 @@ class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
     Value<bool>? downloaded,
     Value<String?>? localClipId,
     Value<String?>? localPath,
+    Value<String?>? thumbFileId,
+    Value<String?>? collectionId,
     Value<int>? rowid,
   }) {
     return PublishedClipsCompanion(
@@ -5719,6 +5821,8 @@ class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
       downloaded: downloaded ?? this.downloaded,
       localClipId: localClipId ?? this.localClipId,
       localPath: localPath ?? this.localPath,
+      thumbFileId: thumbFileId ?? this.thumbFileId,
+      collectionId: collectionId ?? this.collectionId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5803,6 +5907,12 @@ class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
     if (localPath.present) {
       map['local_path'] = Variable<String>(localPath.value);
     }
+    if (thumbFileId.present) {
+      map['thumb_file_id'] = Variable<String>(thumbFileId.value);
+    }
+    if (collectionId.present) {
+      map['collection_id'] = Variable<String>(collectionId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5837,6 +5947,8 @@ class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
           ..write('downloaded: $downloaded, ')
           ..write('localClipId: $localClipId, ')
           ..write('localPath: $localPath, ')
+          ..write('thumbFileId: $thumbFileId, ')
+          ..write('collectionId: $collectionId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -9012,6 +9124,8 @@ typedef $$PublishedClipsTableCreateCompanionBuilder =
       Value<bool> downloaded,
       Value<String?> localClipId,
       Value<String?> localPath,
+      Value<String?> thumbFileId,
+      Value<String?> collectionId,
       Value<int> rowid,
     });
 typedef $$PublishedClipsTableUpdateCompanionBuilder =
@@ -9041,6 +9155,8 @@ typedef $$PublishedClipsTableUpdateCompanionBuilder =
       Value<bool> downloaded,
       Value<String?> localClipId,
       Value<String?> localPath,
+      Value<String?> thumbFileId,
+      Value<String?> collectionId,
       Value<int> rowid,
     });
 
@@ -9178,6 +9294,16 @@ class $$PublishedClipsTableFilterComposer
     column: $table.localPath,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get thumbFileId => $composableBuilder(
+    column: $table.thumbFileId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get collectionId => $composableBuilder(
+    column: $table.collectionId,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$PublishedClipsTableOrderingComposer
@@ -9313,6 +9439,16 @@ class $$PublishedClipsTableOrderingComposer
     column: $table.localPath,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get thumbFileId => $composableBuilder(
+    column: $table.thumbFileId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get collectionId => $composableBuilder(
+    column: $table.collectionId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PublishedClipsTableAnnotationComposer
@@ -9423,6 +9559,16 @@ class $$PublishedClipsTableAnnotationComposer
 
   GeneratedColumn<String> get localPath =>
       $composableBuilder(column: $table.localPath, builder: (column) => column);
+
+  GeneratedColumn<String> get thumbFileId => $composableBuilder(
+    column: $table.thumbFileId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get collectionId => $composableBuilder(
+    column: $table.collectionId,
+    builder: (column) => column,
+  );
 }
 
 class $$PublishedClipsTableTableManager
@@ -9487,6 +9633,8 @@ class $$PublishedClipsTableTableManager
                 Value<bool> downloaded = const Value.absent(),
                 Value<String?> localClipId = const Value.absent(),
                 Value<String?> localPath = const Value.absent(),
+                Value<String?> thumbFileId = const Value.absent(),
+                Value<String?> collectionId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PublishedClipsCompanion(
                 id: id,
@@ -9514,6 +9662,8 @@ class $$PublishedClipsTableTableManager
                 downloaded: downloaded,
                 localClipId: localClipId,
                 localPath: localPath,
+                thumbFileId: thumbFileId,
+                collectionId: collectionId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -9543,6 +9693,8 @@ class $$PublishedClipsTableTableManager
                 Value<bool> downloaded = const Value.absent(),
                 Value<String?> localClipId = const Value.absent(),
                 Value<String?> localPath = const Value.absent(),
+                Value<String?> thumbFileId = const Value.absent(),
+                Value<String?> collectionId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PublishedClipsCompanion.insert(
                 id: id,
@@ -9570,6 +9722,8 @@ class $$PublishedClipsTableTableManager
                 downloaded: downloaded,
                 localClipId: localClipId,
                 localPath: localPath,
+                thumbFileId: thumbFileId,
+                collectionId: collectionId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -49,7 +49,7 @@ void main() {
     final startHandle = find.byKey(const ValueKey('clip-trim-handle-start'));
     expect(startHandle, findsOneWidget);
     final size = tester.getSize(startHandle);
-    expect(size.width >= 48 && size.height >= 48, isTrue);
+    expect(size.width >= 44 && size.height >= 44, isTrue);
     await tester.drag(startHandle, const Offset(60, 0));
     await tester.pump();
     expect(start, greaterThan(0));

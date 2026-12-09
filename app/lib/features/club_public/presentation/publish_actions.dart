@@ -78,17 +78,28 @@ Future<void> publishClipsToClub(
     content: Text(l10n.clubPublicPublishing(0, requests.length)),
     duration: const Duration(minutes: 10),
   ));
-  final result = await repo.publishAll(
-    requests,
-    onProgress: (done, total) {
-      messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(SnackBar(
-        content: Text(l10n.clubPublicPublishing(done, total)),
-        duration: const Duration(minutes: 10),
-      ));
-    },
-  );
-  messenger.hideCurrentSnackBar();
+  PublishBatchResult result;
+  try {
+    result = await repo.publishAll(
+      requests,
+      onProgress: (done, total) {
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(SnackBar(
+          content: Text(l10n.clubPublicPublishing(done, total)),
+          duration: const Duration(minutes: 10),
+        ));
+      },
+    );
+  } catch (e) {
+    result = PublishBatchResult(
+      published: 0,
+      failed: requests.length,
+      firstError: e is ClubPublicException ? e : ClubPublicException(ClubPublicErrorKind.unknown, '$e'),
+    );
+  } finally {
+    // The progress bar never outlives the batch, whatever happened.
+    messenger.hideCurrentSnackBar();
+  }
   HapticFeedback.lightImpact();
   final failure = result.firstError;
   messenger.showSnackBar(SnackBar(
@@ -101,14 +112,18 @@ Future<void> publishClipsToClub(
         ? null
         : SnackBarAction(
             label: l10n.clubPublicRetry,
-            onPressed: () => publishClipsToClub(
-              context,
-              ref,
-              subject: subject,
-              clipIds: clipIds,
-              collectionName: collectionName,
-              collectionKind: collectionKind,
-            ),
+            onPressed: () {
+              // The snackbar can outlive the screen: `context`/`ref` are only valid while mounted.
+              if (!context.mounted) return;
+              publishClipsToClub(
+                context,
+                ref,
+                subject: subject,
+                clipIds: clipIds,
+                collectionName: collectionName,
+                collectionKind: collectionKind,
+              );
+            },
           ),
   ));
   // What was just published is already in the cache; nothing else to pull.

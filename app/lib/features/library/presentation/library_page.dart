@@ -51,7 +51,6 @@ import '../../profile/analyst_profile.dart';
 import '../../profile/drive_folder_picker.dart';
 import '../../profile/google_drive_service.dart';
 import '../../settings/settings_providers.dart';
-import '../../data_export/data_export_actions.dart';
 import '../../playlists/library_clips_provider.dart';
 import '../../playlists/playlists_view.dart';
 import '../../quicktag/quick_tag_pad.dart' show ratingColor, ratingIcon;
@@ -313,33 +312,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           if (publicAvailable)
             Tab(key: const ValueKey('library-tab-public'), icon: const Icon(Icons.groups_outlined), text: l10n.clubPublicTab),
         ]),
-        actions: [
-          if (canLinkPublic)
-            IconButton(
-              key: const ValueKey('library-public-link'),
-              tooltip: l10n.clubPublicLinkTooltip,
-              icon: const Icon(Icons.groups_outlined),
-              onPressed: () => showClubPublicFolderSheet(context),
-            ),
-          IconButton(
-            key: const ValueKey('library-import-drive'),
-            tooltip: l10n.libraryImportTooltip,
-            icon: const Icon(Icons.cloud_download_outlined),
-            onPressed: () => _importTrainingFromDrive(context, ref),
-          ),
-          IconButton(
-            tooltip: l10n.libraryTemplatesTitle,
-            icon: const Icon(Icons.sell_outlined),
-            onPressed: () {
-              final router = GoRouter.maybeOf(context);
-              if (router != null) {
-                router.push('/library/templates');
-              } else {
-                Navigator.of(context).push(TemplatesPage.route());
-              }
-            },
-          ),
-        ],
       ),
       body: TabBarView(children: [
         SafeArea(
@@ -347,59 +319,63 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-              child: TextField(
+            LibraryToolbar(
+              moreLabel: l10n.toolbarMore,
+              search: LibrarySearch(
                 key: const ValueKey('library-session-search'),
                 controller: _searchController,
-                textInputAction: TextInputAction.search,
+                hint: l10n.librarySearchSessionHint,
+                clearTooltip: l10n.libraryClearSearch,
                 onChanged: (value) => setState(() => _searchQuery = value.trim().toLowerCase()),
-                decoration: InputDecoration(
-                  hintText: l10n.librarySearchSessionHint,
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _searchQuery.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: l10n.libraryClearSearch,
-                          icon: const Icon(Icons.close),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _searchQuery = '');
-                          },
-                        ),
+              ),
+              actions: [
+                if (canLinkPublic)
+                  ToolbarAction(
+                    key: const ValueKey('library-public-link'),
+                    tooltip: l10n.clubPublicLinkTooltip,
+                    icon: Icons.groups_outlined,
+                    onPressed: () => showClubPublicFolderSheet(context),
+                  ),
+                ToolbarAction(
+                  key: const ValueKey('library-import-drive'),
+                  tooltip: l10n.libraryImportTooltip,
+                  icon: Icons.cloud_download_outlined,
+                  onPressed: () => _importTrainingFromDrive(context, ref),
                 ),
-              ),
-            ),
-            SizedBox(
-              height: 58,
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                scrollDirection: Axis.horizontal,
-                children: [
-                  ChoiceChip(
-                    key: const ValueKey('library-team-filter-all'),
-                    label: Text(l10n.viewerFilterAll),
-                    selected: selectedTeamId == null,
-                    onSelected: (_) => setState(() => _override = _allFilter),
+                ToolbarAction(
+                  tooltip: l10n.libraryTemplatesTitle,
+                  icon: Icons.sell_outlined,
+                  onPressed: () {
+                    final router = GoRouter.maybeOf(context);
+                    if (router != null) {
+                      router.push('/library/templates');
+                    } else {
+                      Navigator.of(context).push(TemplatesPage.route());
+                    }
+                  },
+                ),
+              ],
+              filters: [
+                ToolbarFilter(
+                  key: const ValueKey('library-team-filter-all'),
+                  label: l10n.viewerFilterAll,
+                  selected: selectedTeamId == null,
+                  onTap: () => setState(() => _override = _allFilter),
+                ),
+                for (final team in teams)
+                  ToolbarFilter(
+                    key: ValueKey('library-team-filter-${team.id}'),
+                    label: team.name,
+                    selected: selectedTeamId == team.id,
+                    onTap: () => _pickTeam(team.id),
                   ),
-                  const SizedBox(width: 8),
-                  for (final team in teams) ...[
-                    ChoiceChip(
-                      key: ValueKey('library-team-filter-${team.id}'),
-                      label: Text(team.name),
-                      selected: selectedTeamId == team.id,
-                      onSelected: (_) => _pickTeam(team.id),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  ChoiceChip(
-                    key: const ValueKey('library-team-filter-unassigned'),
-                    label: Text(l10n.libraryNoTeam),
-                    selected: selectedTeamId == _unassignedFilter,
-                    onSelected: (_) => setState(() => _override = _unassignedFilter),
-                  ),
-                ],
-              ),
+                ToolbarFilter(
+                  key: const ValueKey('library-team-filter-unassigned'),
+                  label: l10n.libraryNoTeam,
+                  selected: selectedTeamId == _unassignedFilter,
+                  onTap: () => setState(() => _override = _unassignedFilter),
+                ),
+              ],
             ),
             Expanded(
               child: switch (sessions) {
@@ -448,25 +424,23 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     if (list.isEmpty) {
       return Center(child: Text(l10n.libraryNoSessionMatches));
     }
-    return ListView.builder(
+    return ListView.separated(
       itemCount: list.length,
+      separatorBuilder: (_, _) => const FlatDivider(),
       itemBuilder: (context, i) {
         final summary = list[i];
         final session = summary.session;
         final assignedTeam = teamById[assignments[session.id]];
-        return ListTile(
+        return FlatListRow(
           key: ValueKey('session-${session.id}'),
-          minTileHeight: 72,
-          leading: Icon(switch (session.type) {
+          icon: switch (session.type) {
             SessionType.match => Icons.sports,
             SessionType.training => Icons.fitness_center,
             SessionType.other => Icons.video_library_outlined,
-          }),
-          title: Text(session.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: Text([
-            sessionSubtitle(l10n, summary),
-            if (assignedTeam != null) assignedTeam,
-          ].join(' · ')),
+          },
+          title: session.name,
+          titleMaxLines: 1,
+          meta: [sessionSubtitle(l10n, summary), ?assignedTeam],
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -476,7 +450,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: () => _editLibrarySession(context, ref, session),
               ),
-              const Icon(Icons.chevron_right),
+              Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurfaceVariant),
             ],
           ),
           onTap: () => Navigator.of(context).push(SessionClipsPage.route(session)),
@@ -1555,158 +1529,144 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(selecting ? l10n.librarySelected(_selected.length) : _sessionName),
-          leading: VincereNavigationLeading(
-            showBack: !selecting,
-            prefix: selecting ? IconButton(icon: const Icon(Icons.close), onPressed: () => setState(_selected.clear)) : null,
-          ),
+          title: Text(_sessionName),
+          leading: VincereNavigationLeading(showBack: !selecting),
           leadingWidth: 104,
-          actions: [
-            IconButton(
-              key: const ValueKey('library-select-all-always-visible'),
-              tooltip: l10n.librarySelectAll,
-              icon: const Icon(Icons.select_all),
-              onPressed: shown.isEmpty ? null : () => setState(() => _selected
-                ..clear()
-                ..addAll([for (final e in shown) e.clip.id])),
-            ),
-            if (!selecting)
-              IconButton(
-                key: const ValueKey('library-configure-intros'),
-                tooltip: l10n.libraryExportSettings,
-                color: Theme.of(context).colorScheme.onSurface,
-                icon: const Icon(Icons.tune_rounded),
-                onPressed: _exporting ? null : () => _configureIntros(labels),
-              ),
-            if (selecting) ...[
-              if (publicAvailable)
-                IconButton(
-                  key: const ValueKey('library-publish-selected'),
-                  tooltip: l10n.clubPublicPublishAction,
-                  icon: const Icon(Icons.groups_outlined),
-                  onPressed: _exporting ? null : () => _publishSelected(clips),
-                ),
-              IconButton(
-                key: const ValueKey('library-export-selected-unified'),
-                tooltip: l10n.libraryExport,
-                icon: _exporting
-                    ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.ios_share),
-                onPressed: _exporting ? null : () => _chooseSelectedExportDestination(clips, labels),
-              ),
-              IconButton(
-                key: const ValueKey('library-delete-selected'),
-                tooltip: l10n.libraryDelete,
-                icon: const Icon(Icons.delete_outline),
-                onPressed: _deleteSelected,
-              ),
-            ] else ...[
-              if (publicAvailable)
-                IconButton(
-                  key: const ValueKey('library-publish-session'),
-                  tooltip: l10n.clubPublicPublishAction,
-                  icon: const Icon(Icons.groups_outlined),
-                  onPressed: _exporting || clips.isEmpty ? null : () => _publishSession(clips),
-                ),
-              IconButton(
-                key: const ValueKey('library-upload-drive'),
-                tooltip: l10n.libraryUploadSession,
-                icon: _exporting ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cloud_upload_outlined),
-                onPressed: _exporting || clips.isEmpty ? null : () => _uploadToDrive(clips, labels),
-              ),
-              DataExportMenuButton(
-                name: _sessionName,
-                enabled: !_exporting && clips.isNotEmpty,
-                loadClips: (ref) async => [
-                  for (final c in await ref.read(libraryClipsProvider.future))
-                    if (c.session.id == widget.session.id) c,
-                ]..sort((a, b) => a.entry.clip.requestedAt.compareTo(b.entry.clip.requestedAt)),
-              ),
-            ],
-          ],
         ),
         body: SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-                child: TextField(
+              LibraryToolbar(
+                moreLabel: l10n.toolbarMore,
+                search: LibrarySearch(
                   key: const ValueKey('library-search-clips'),
                   controller: _searchController,
+                  hint: l10n.librarySearchHint,
+                  clearTooltip: l10n.viewerTagCancel,
                   onChanged: (value) => setState(() => _search = value),
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: l10n.librarySearchHint,
-                    labelText: l10n.librarySearch,
-                    isDense: true,
-                    border: const OutlineInputBorder(),
-                    suffixIcon: _search.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: l10n.viewerTagCancel,
-                            icon: const Icon(Icons.close),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _search = '');
-                            },
-                          ),
-                  ),
                 ),
+                selection: selecting
+                    ? ToolbarSelection(
+                        label: l10n.librarySelected(_selected.length),
+                        clearTooltip: l10n.toolbarClearSelection,
+                        onClear: () => setState(_selected.clear),
+                        actions: [
+                          ToolbarAction(
+                            key: const ValueKey('library-export-selected-unified'),
+                            tooltip: l10n.libraryExport,
+                            icon: Icons.ios_share_rounded,
+                            busy: _exporting,
+                            onPressed: () => _chooseSelectedExportDestination(clips, labels),
+                          ),
+                          ToolbarAction(
+                            key: const ValueKey('library-delete-selected'),
+                            tooltip: l10n.libraryDelete,
+                            icon: Icons.delete_outline_rounded,
+                            onPressed: _deleteSelected,
+                          ),
+                          if (publicAvailable)
+                            ToolbarAction(
+                              key: const ValueKey('library-publish-selected'),
+                              tooltip: l10n.clubPublicPublishAction,
+                              icon: Icons.groups_outlined,
+                              onPressed: _exporting ? null : () => _publishSelected(clips),
+                            ),
+                          ToolbarAction(
+                            key: const ValueKey('library-select-all-always-visible'),
+                            tooltip: l10n.librarySelectAll,
+                            icon: Icons.select_all_rounded,
+                            onPressed: shown.isEmpty
+                                ? null
+                                : () => setState(() => _selected
+                                  ..clear()
+                                  ..addAll([for (final e in shown) e.clip.id])),
+                          ),
+                        ],
+                      )
+                    : null,
+                actions: [
+                  ToolbarAction(
+                    key: const ValueKey('library-select-all-always-visible'),
+                    tooltip: l10n.librarySelectAll,
+                    icon: Icons.select_all_rounded,
+                    onPressed: shown.isEmpty
+                        ? null
+                        : () => setState(() => _selected
+                          ..clear()
+                          ..addAll([for (final e in shown) e.clip.id])),
+                  ),
+                  ToolbarAction(
+                    key: const ValueKey('library-configure-intros'),
+                    tooltip: l10n.libraryExportSettings,
+                    icon: Icons.tune_rounded,
+                    onPressed: _exporting ? null : () => _configureIntros(labels),
+                  ),
+                  if (publicAvailable)
+                    ToolbarAction(
+                      key: const ValueKey('library-publish-session'),
+                      tooltip: l10n.clubPublicPublishAction,
+                      icon: Icons.groups_outlined,
+                      onPressed: _exporting || clips.isEmpty ? null : () => _publishSession(clips),
+                    ),
+                  ToolbarAction(
+                    key: const ValueKey('library-upload-drive'),
+                    tooltip: l10n.libraryUploadSession,
+                    icon: Icons.cloud_upload_outlined,
+                    busy: _exporting,
+                    onPressed: clips.isEmpty ? null : () => _uploadToDrive(clips, labels),
+                  ),
+                  dataExportToolbarAction(
+                    context,
+                    ref,
+                    name: _sessionName,
+                    enabled: !_exporting && clips.isNotEmpty,
+                    loadClips: (ref) async => [
+                      for (final c in await ref.read(libraryClipsProvider.future))
+                        if (c.session.id == widget.session.id) c,
+                    ]..sort((a, b) => a.entry.clip.requestedAt.compareTo(b.entry.clip.requestedAt)),
+                  ),
+                ],
               ),
               if (clips.isNotEmpty) SessionStatsPanel(entries: clips, labels: labels),
               if (clips.any((e) => e.meta.rating != null))
-                SizedBox(
-                  height: 52,
-                  child: ListView(
-                    key: const ValueKey('library-rating-filter'),
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    children: [
-                      for (final rating in ClipRating.values)
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(start: 8),
-                          child: ChoiceChip(
-                            key: ValueKey('library-rating-${rating.name}'),
-                            avatar: Icon(ratingIcon(rating), size: 18, color: ratingColor(context, rating)),
-                            label: Text('${ratingLabel(l10n, rating)} (${clips.where((e) => e.meta.rating == rating).length})'),
-                            selected: _rating == rating,
-                            onSelected: (_) => setState(() {
-                              _rating = _rating == rating ? null : rating;
-                              _selected.clear();
-                            }),
-                          ),
-                        ),
-                    ],
-                  ),
+                LibraryToolbar(
+                  key: const ValueKey('library-rating-filter'),
+                  filters: [
+                    for (final rating in ClipRating.values)
+                      ToolbarFilter(
+                        key: ValueKey('library-rating-${rating.name}'),
+                        icon: ratingIcon(rating),
+                        iconColor: ratingColor(context, rating),
+                        label: ratingLabel(l10n, rating),
+                        count: clips.where((e) => e.meta.rating == rating).length,
+                        selected: _rating == rating,
+                        onTap: () => setState(() {
+                          _rating = _rating == rating ? null : rating;
+                          _selected.clear();
+                        }),
+                      ),
+                  ],
                 ),
               if (tags.isNotEmpty)
-                SizedBox(
-                  height: 52,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    children: [
-                      ChoiceChip(
-                        key: const ValueKey('library-filter-all'),
-                        label: Text(l10n.viewerFilterAll),
-                        selected: _tag == null,
-                        onSelected: (_) => _filter(null, clips),
+                LibraryToolbar(
+                  filters: [
+                    ToolbarFilter(
+                      key: const ValueKey('library-filter-all'),
+                      label: l10n.viewerFilterAll,
+                      selected: _tag == null,
+                      onTap: () => _filter(null, clips),
+                    ),
+                    for (final t in tags)
+                      ToolbarFilter(
+                        key: ValueKey('library-filter-${t.id}'),
+                        icon: Icons.circle,
+                        iconColor: t.colour,
+                        label: t.label(l10n),
+                        selected: _tag == t.id,
+                        onTap: () => _filter(_tag == t.id ? null : t.id, clips),
                       ),
-                      for (final t in tags)
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(start: 8),
-                          child: ChoiceChip(
-                            key: ValueKey('library-filter-${t.id}'),
-                            avatar: Icon(Icons.circle, size: 18, color: t.colour),
-                            label: Text(t.label(l10n)),
-                            selected: _tag == t.id,
-                            onSelected: (_) => _filter(_tag == t.id ? null : t.id, clips),
-                          ),
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
               Expanded(
                 child: clips.isEmpty

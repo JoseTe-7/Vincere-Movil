@@ -2542,6 +2542,36 @@ class AppLocalizationsEs extends AppLocalizations {
   String get clubPublicNoMatches => 'Ningún clip coincide con los filtros.';
 
   @override
+  String clubIndexSummary(int videos, int folders) {
+    String _temp0 = intl.Intl.pluralLogic(
+      videos,
+      locale: localeName,
+      other: '$videos vídeos',
+      one: '1 vídeo',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      folders,
+      locale: localeName,
+      other: '$folders carpetas',
+      one: '1 carpeta',
+    );
+    return '$_temp0 en $_temp1';
+  }
+
+  @override
+  String get clubIndexTruncated =>
+      'Carpeta muy grande: se muestran solo los primeros resultados. Organiza los vídeos en menos niveles para verlos todos.';
+
+  @override
+  String clubIndexEmpty(String folder) {
+    return 'No se han encontrado vídeos en $folder';
+  }
+
+  @override
+  String get clubIndexEmptyHint =>
+      'Sube vídeos a esa carpeta de Drive (o a sus subcarpetas) o publica clips desde la biblioteca. Desliza hacia abajo para actualizar.';
+
+  @override
   String get clubPublicFilterAuthor => 'Autor';
 
   @override
@@ -3739,4 +3769,233 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get l10nFixYtLoadAnother => 'Cargar otro vídeo';
+
+  @override
+  String get viewerLayoutSave => 'Guardar';
+
+  @override
+  String get clubCloudBuffering => 'Cargando vídeo…';
+
+  @override
+  String get clubCloudReconnecting => 'Renovando la sesión de Google…';
+
+  @override
+  String get clubCloudPlayerOffline =>
+      'Sin conexión. Necesitas internet para ver este clip; guárdalo en tu biblioteca para verlo sin conexión.';
+
+  @override
+  String get clubCloudSaveToLibrary => 'Guardar en mi biblioteca';
+
+  @override
+  String clubCloudThumbnailOf(String title) {
+    return 'Miniatura de $title';
+  }
+
+  @override
+  String get toolbarMore => 'Más acciones';
+
+  @override
+  String get toolbarClearSelection => 'Quitar selección';
+
+  @override
+  String get toolbarExportData => 'Exportar datos';
+
+  @override
+  String get toolbarSearchCollections => 'Buscar recopilaciones';
+
+  @override
+  String get clubTreeRoot => 'Club';
+
+  @override
+  String get clubTreeBack => 'Atrás';
+
+  @override
+  String get clubTreeLoose => 'Clips sueltos';
+
+  @override
+  String get clubTreeKindSession => 'Sesión';
+
+  @override
+  String get clubTreeKindCollection => 'Recopilación';
+
+  @override
+  String clubTreeLatest(String date) {
+    return 'Última: $date';
+  }
+
+  @override
+  String clubTreeBy(String names) {
+    return 'De $names';
+  }
+
+  @override
+  String get clubTreeCloudOnly => 'Solo en la nube';
+
+  @override
+  String clubTreeSavedCount(int saved, int total) {
+    return '$saved de $total guardados';
+  }
+
+  @override
+  String get clubTreeAllSaved => 'Todo guardado';
+
+  @override
+  String get clubTreeSaveGroup => 'Guardar todo en mi biblioteca';
+
+  @override
+  String clubTreeSaveTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '¿Guardar $count clips en tu biblioteca?',
+      one: '¿Guardar 1 clip en tu biblioteca?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String clubTreeSaveMessage(String size) {
+    return 'Tamaño de la descarga: $size. Los clips se guardan en este teléfono y luego puedes verlos sin conexión. No se descarga nada hasta que confirmes.';
+  }
+
+  @override
+  String get clubTreeSizeUnknown => 'desconocido';
+
+  @override
+  String clubTreeSizeAtLeast(String size) {
+    return 'al menos $size';
+  }
+
+  @override
+  String get clubTreeSaveConfirm => 'Guardar';
+
+  @override
+  String clubTreeSaving(int done, int total) {
+    return 'Guardando $done de $total…';
+  }
+
+  @override
+  String get clubTreeStop => 'Parar';
+
+  @override
+  String clubTreeSaveDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clips guardados en tu biblioteca',
+      one: '1 clip guardado en tu biblioteca',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String clubTreeSavePartial(int ok, int failed, String reason) {
+    return 'Guardados $ok; $failed han fallado. $reason';
+  }
+
+  @override
+  String clubTreeSaveStopped(int ok) {
+    return 'Detenido tras guardar $ok.';
+  }
+
+  @override
+  String get clubTreeNothingToSave =>
+      'Todo lo de aquí ya está en tu biblioteca.';
+
+  @override
+  String get clubTreeOfflinePlay =>
+      'Sin conexión. Este clip solo está en la nube: guárdalo con conexión para verlo sin ella.';
+
+  @override
+  String get clubTreeOfflineCached => 'Se muestra lo último sincronizado.';
+
+  @override
+  String clubTreeLastSync(String when) {
+    return 'Última sincronización: $when';
+  }
+
+  @override
+  String get clubTreeAgoNow => 'ahora mismo';
+
+  @override
+  String clubTreeAgoMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'hace $count min',
+      one: 'hace 1 min',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String clubTreeAgoHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'hace $count horas',
+      one: 'hace 1 hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String clubTreeAgoDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'hace $count días',
+      one: 'hace 1 día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clubTreeSearch => 'Buscar en la biblioteca del club';
+
+  @override
+  String get clubTreeResults => 'Resultados';
+
+  @override
+  String get clubTreeClearFilters => 'Quitar filtros';
+
+  @override
+  String get clubTreeLoadError => 'No se pudo cargar la biblioteca del club';
+
+  @override
+  String get viewerAuditExporting =>
+      'Exportando el clip… puede tardar unos minutos.';
+
+  @override
+  String get viewerAuditExportTimeout =>
+      'La exportación tardó demasiado y se ha cancelado. Prueba con un recorte más corto o menos efectos.';
+
+  @override
+  String get viewerAuditLeaveTitle => '¿Salir durante la exportación?';
+
+  @override
+  String get viewerAuditLeaveBody =>
+      'No se puede cancelar la exportación: seguirá en segundo plano, pero su resultado se descartará y no se guardará ningún clip.';
+
+  @override
+  String get viewerAuditLeaveStay => 'Seguir esperando';
+
+  @override
+  String get viewerAuditLeaveExit => 'Salir y descartar';
+
+  @override
+  String get viewerAuditNoSource =>
+      'Este clip no tiene un archivo local que se pueda editar.';
+
+  @override
+  String get viewerExportPlayerReleased =>
+      'Vista previa en pausa durante la exportación';
+
+  @override
+  String viewerExportRestoreFailed(String detail) {
+    return 'No se pudo reabrir la vista previa: $detail';
+  }
+
+  @override
+  String get viewerExportRetry => 'Reintentar';
 }

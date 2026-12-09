@@ -70,6 +70,8 @@ class TelestratorLayerTimeline extends StatefulWidget {
     this.editingIds = const {},
     this.enabled = true,
     this.fallbackHoldMs = telestratorFreezeDefaultMs,
+    this.maxHeight,
+    this.maxLaneRows,
     this.showBaseTrack = false,
     this.trimEditing = false,
     this.onTrimChanged,
@@ -153,6 +155,14 @@ class TelestratorLayerTimeline extends StatefulWidget {
   final bool enabled;
   final int fallbackHoldMs;
 
+  /// When set, the whole timeline is capped to this height: ruler and base / speed / zoom tracks stay
+  /// fixed on top and the layer lanes scroll vertically inside the remaining space.
+  final double? maxHeight;
+
+  /// Cap (in rows) of the layer lanes viewport. Defaults to 3.5 rows (2 on short screens) when
+  /// [maxHeight] is null and to "whatever fits" otherwise.
+  final double? maxLaneRows;
+
   @override
   State<TelestratorLayerTimeline> createState() => _TelestratorLayerTimelineState();
 }
@@ -162,10 +172,11 @@ enum _Drag { move, start, end }
 enum _TrimDrag { start, end }
 
 class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
-  static const _rowHeight = 48.0;
-  static const _barHeight = 38.0;
-  static const _rulerHeight = 22.0;
-  static const _handle = 48.0;
+  // Compact density: 44 dp rows, 26 dp bars. Handles are 44 dp hit boxes (grip painted inside).
+  static const _rowHeight = 44.0;
+  static const _barHeight = 26.0;
+  static const _rulerHeight = 18.0;
+  static const _handle = 44.0;
   static const _pad = 16.0;
   static const _minBarWidth = 40.0;
   static const _freezeWidth = 56.0;
@@ -405,7 +416,8 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
           e.timing.holdMs(widget.fallbackHoldMs),
     ].fold<int>(0, (a, b) => a + b);
     final selected = widget.layers.where((e) => e.id == widget.selectedId).firstOrNull;
-    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    final bounded = widget.maxHeight != null;
+    final column = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _header(context, l10n, scheme, selected, reduce),
       if (widget.layers.isEmpty && !widget.showBaseTrack)
         Padding(
@@ -415,6 +427,8 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
             style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
         )
+      else if (bounded)
+        Flexible(child: _tracks(context, l10n, scheme, reduce))
       else
         _tracks(context, l10n, scheme, reduce),
       if (holds > telestratorHoldWarningMs)
@@ -426,6 +440,7 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
           ),
         ),
     ]);
+    return bounded ? ConstrainedBox(constraints: BoxConstraints(maxHeight: widget.maxHeight!), child: column) : column;
   }
 
   Widget _header(BuildContext context, AppLocalizations l10n, ColorScheme scheme, TelestratorElement? sel, bool reduce) {
@@ -547,7 +562,7 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
     return IconButton(
       key: key,
       tooltip: tooltip,
-      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
       onPressed: onPressed == null
           ? null
           : () {
@@ -560,7 +575,11 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
 
   Widget _tracks(BuildContext context, AppLocalizations l10n, ColorScheme scheme, bool reduce) {
     final screenHeight = MediaQuery.sizeOf(context).height;
-    final maxLanesHeight = screenHeight < 500 ? 2 * _rowHeight : 3.5 * _rowHeight;
+    final maxLanesHeight = widget.maxLaneRows != null
+        ? widget.maxLaneRows! * _rowHeight + 8
+        : widget.maxHeight != null
+            ? double.infinity
+            : (screenHeight < 500 ? 2 * _rowHeight : 3.5 * _rowHeight);
     final selected = widget.selectedId;
     return LayoutBuilder(builder: (context, box) {
       _viewport = box.maxWidth;
@@ -568,6 +587,12 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
       _trackWidth = math.max(box.maxWidth - 2 * _pad, _duration / 1000 * _minPxPerSecond) * zoom;
       final contentWidth = _trackWidth + 2 * _pad;
       double x(int ms) => _pad + ms / _duration * _trackWidth;
+      final fixedH = _rulerHeight +
+          ((widget.showBaseTrack ? 1 : 0) + (widget.speedSegments != null ? 1 : 0) + (widget.zoomRegions != null ? 1 : 0)) * _rowHeight;
+      // When even the fixed tracks do not fit, the whole timeline scrolls vertically instead of overflowing.
+      final whole = widget.maxHeight != null && box.maxHeight.isFinite && box.maxHeight < fixedH;
+      Widget lanesViewport(Widget lanes) => widget.maxHeight != null && !whole ? Flexible(child: lanes) : lanes;
+      Widget wrapColumn(Widget col) => whole ? SingleChildScrollView(key: const ValueKey('telestrator-timeline-vscroll'), child: col) : col;
 
       final extents = <(double, double)>[
         for (final e in widget.layers)
@@ -599,17 +624,18 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
             child: SizedBox(
               width: contentWidth,
               child: Stack(children: [
-                Column(mainAxisSize: MainAxisSize.min, children: [
+                wrapColumn(Column(mainAxisSize: MainAxisSize.min, children: [
                   _ruler(context, scheme, x),
                   if (widget.showBaseTrack) _baseTrack(context, l10n, scheme, x, contentWidth, reduce),
                   if (widget.speedSegments != null) _speedTrack(context, l10n, scheme, x, contentWidth, reduce),
                   if (widget.zoomRegions != null) _zoomRegionTrack(context, l10n, scheme, x, contentWidth, reduce),
-                  ConstrainedBox(
+                  lanesViewport(ConstrainedBox(
                     constraints: BoxConstraints(maxHeight: maxLanesHeight),
                     child: SingleChildScrollView(
+                      key: const ValueKey('telestrator-lanes-scroll'),
                       child: SizedBox(
                         height: lanesHeight,
-                        child: Stack(clipBehavior: Clip.none, children: [
+                        child: Stack(children: [
                           Positioned(
                             left: x(widget.trimStartMs),
                             width: math.max(0, x(widget.trimEndMs) - x(widget.trimStartMs)),
@@ -634,8 +660,8 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
                         ]),
                       ),
                     ),
-                  ),
-                ]),
+                  )),
+                ])),
                 ValueListenableBuilder<int>(
                   valueListenable: widget.positionMs,
                   builder: (context, ms, _) => Positioned(
@@ -693,7 +719,7 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
         );
     return SizedBox(
       height: _rowHeight,
-      child: Stack(clipBehavior: Clip.none, children: [
+      child: Stack(children: [
         Positioned(
           left: _pad,
           width: _trackWidth,
@@ -764,14 +790,17 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
       Positioned(
         left: x(widget.trimStartMs),
         width: math.max(0, x(widget.trimEndMs) - x(widget.trimStartMs)),
-        top: (_rowHeight - _barHeight) / 2,
-        height: _barHeight,
+        top: 0,
+        height: _rowHeight,
         child: GestureDetector(
           key: const ValueKey('clip-speed-track'),
           behavior: HitTestBehavior.opaque,
           onTap: widget.enabled ? () => widget.onSpeedSelect?.call(null) : null,
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: scheme.onSurface.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(10)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: (_rowHeight - _barHeight) / 2),
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: scheme.onSurface.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(10)),
+            ),
           ),
         ),
       ),
@@ -790,8 +819,8 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
       children.add(Positioned(
         left: left,
         width: width,
-        top: (_rowHeight - _barHeight) / 2,
-        height: _barHeight,
+        top: 0,
+        height: _rowHeight,
         child: Semantics(
           button: true,
           selected: selected,
@@ -807,7 +836,9 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
                 : null,
             onHorizontalDragStart: widget.enabled ? (_) => _startSpeedDrag(i) : null,
             onHorizontalDragUpdate: widget.enabled ? (d) => _updateSpeedDrag(i, SpeedDragKind.move, d.delta.dx) : null,
-            child: AnimatedContainer(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: (_rowHeight - _barHeight) / 2),
+              child: AnimatedContainer(
               duration: reduce ? Duration.zero : const Duration(milliseconds: 150),
               curve: Curves.easeOutCubic,
               alignment: Alignment.center,
@@ -828,6 +859,7 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
                     softWrap: false,
                   ),
                 ),
+              ),
               ),
             ),
           ),
@@ -868,7 +900,7 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
               wide ? Alignment.centerRight : Alignment.centerLeft));
       }
     }
-    return SizedBox(height: _rowHeight, child: Stack(clipBehavior: Clip.none, children: [...children, ...markers]));
+    return SizedBox(height: _rowHeight, child: Stack(children: [...children, ...markers]));
   }
 
   /// Zoom track: one bar per region on the trimmed range (label `×2.0`), same gestures and 48 dp
@@ -888,14 +920,17 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
       Positioned(
         left: x(widget.trimStartMs),
         width: math.max(0, x(widget.trimEndMs) - x(widget.trimStartMs)),
-        top: (_rowHeight - _barHeight) / 2,
-        height: _barHeight,
+        top: 0,
+        height: _rowHeight,
         child: GestureDetector(
           key: const ValueKey('clip-zoom-track'),
           behavior: HitTestBehavior.opaque,
           onTap: widget.enabled ? () => widget.onZoomSelect?.call(null) : null,
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: scheme.onSurface.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(10)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: (_rowHeight - _barHeight) / 2),
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: scheme.onSurface.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(10)),
+            ),
           ),
         ),
       ),
@@ -910,8 +945,8 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
       children.add(Positioned(
         left: left,
         width: width,
-        top: (_rowHeight - _barHeight) / 2,
-        height: _barHeight,
+        top: 0,
+        height: _rowHeight,
         child: Semantics(
           button: true,
           selected: selected,
@@ -927,7 +962,9 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
                 : null,
             onHorizontalDragStart: widget.enabled ? (_) => _startZoomDrag(i) : null,
             onHorizontalDragUpdate: widget.enabled ? (d) => _updateZoomDrag(i, SpeedDragKind.move, d.delta.dx) : null,
-            child: AnimatedContainer(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: (_rowHeight - _barHeight) / 2),
+              child: AnimatedContainer(
               duration: reduce ? Duration.zero : const Duration(milliseconds: 150),
               curve: Curves.easeOutCubic,
               alignment: Alignment.center,
@@ -952,6 +989,7 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
                     ),
                   ]),
                 ),
+              ),
               ),
             ),
           ),
@@ -992,7 +1030,7 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
               wide ? Alignment.centerRight : Alignment.centerLeft));
       }
     }
-    return SizedBox(height: _rowHeight, child: Stack(clipBehavior: Clip.none, children: [...children, ...markers]));
+    return SizedBox(height: _rowHeight, child: Stack(children: [...children, ...markers]));
   }
 
   Widget _ruler(BuildContext context, ColorScheme scheme, double Function(int) x) {
@@ -1032,7 +1070,6 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
         : t.endMs! > widget.trimStartMs && t.startMs < widget.trimEndMs;
     final base = _colorOf(e, scheme);
     final on = ThemeData.estimateBrightnessForColor(base) == Brightness.dark ? VincerePalette.of(context).onHero : VincerePalette.of(context).heroSurface;
-    final top = 4 + lane * _rowHeight + (_rowHeight - _barHeight) / 2;
     final width = extent.$2 - extent.$1;
     final kind = _kindLabel(l10n, e.kind);
     final range = t.isFreeze
@@ -1083,9 +1120,9 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
     return [
       Positioned(
         left: extent.$1,
-        top: top,
+        top: rowTop,
         width: width,
-        height: _barHeight,
+        height: _rowHeight,
         child: Semantics(
           button: true,
           selected: selected,
@@ -1103,7 +1140,7 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
             onHorizontalDragUpdate: widget.enabled ? (d) => _updateDrag(d.delta.dx) : null,
             onHorizontalDragEnd: widget.enabled ? (_) => _endDrag() : null,
             onHorizontalDragCancel: widget.enabled ? _endDrag : null,
-            child: body,
+            child: Padding(padding: const EdgeInsets.symmetric(vertical: (_rowHeight - _barHeight) / 2), child: body),
           ),
         ),
       ),
@@ -1129,7 +1166,7 @@ class _TelestratorLayerTimelineState extends State<TelestratorLayerTimeline> {
       left: left,
       top: top,
       width: _handle,
-      height: _handle,
+      height: _rowHeight,
       child: Semantics(
         label: label,
         child: GestureDetector(

@@ -255,7 +255,7 @@ void main() {
     await db.validateDatabaseSchema();
   });
 
-  test('v7 → v8: the public library is added and every existing row survives untouched', () async {
+  test('v7 → v9: the public library is added and every existing row survives untouched', () async {
     final schema = await verifier.schemaAt(7);
     final raw = schema.rawDatabase;
     raw.execute("INSERT INTO clubs (id, name, created_at) VALUES ('club-1', 'CB Norte', 1761825600)");
@@ -273,7 +273,7 @@ void main() {
     );
     final db = LibraryDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 8);
+    await verifier.migrateAndValidate(db, 9);
 
     final club = (await db.select(db.clubs).get()).single;
     expect((club.id, club.name, club.publicFolderId, club.publicFolderName), ('club-1', 'CB Norte', null, null));
@@ -290,14 +290,52 @@ void main() {
     expect((await db.select(db.clubs).get()).single.publicFolderId, 'folder-1');
   });
 
-  test('v5 → v8 in one step does not add the public-folder columns twice', () async {
+  test('v5 → v9 in one step does not add the public-folder columns twice', () async {
     final schema = await verifier.schemaAt(5);
     schema.rawDatabase.execute("INSERT INTO sessions (id, name, type, started_at) VALUES ('s1', 'S', 'match', 1761825600)");
     final db = LibraryDatabase(schema.newConnection(), clubSeed: const ClubSeed(clubName: 'CB Norte'));
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 8);
+    await verifier.migrateAndValidate(db, 9);
     expect((await db.select(db.clubs).get()).single.name, 'CB Norte');
     expect(await db.publishedOf(null), isEmpty);
+  });
+
+  test('v8 → v9: published clips gain thumbnail and collection id, existing rows survive untouched', () async {
+    final schema = await verifier.schemaAt(8);
+    final raw = schema.rawDatabase;
+    raw.execute("INSERT INTO clubs (id, name, created_at, public_folder_id) VALUES ('club-1', 'CB Norte', 1761825600, 'folder-1')");
+    raw.execute(
+      'INSERT INTO published_clips (id, clip_id, club_id, team_id, title, collection_name, collection_kind, author_name, '
+      'published_at, video_file_id, meta_file_id, size_bytes, downloaded, local_clip_id, local_path) VALUES '
+      "('team-a/c1', 'c1', 'club-1', 'team-a', 'Gol', 'Partido', 'session', 'Ana', 1761825600, 'vid-1', 'meta-1', 99, 1, 'l1', '/lib/l1.mp4')",
+    );
+    final db = LibraryDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 9);
+
+    final row = (await db.publishedOf('club-1')).single;
+    expect((row.id, row.title, row.videoFileId, row.metaFileId, row.sizeBytes), ('team-a/c1', 'Gol', 'vid-1', 'meta-1', 99));
+    expect((row.collectionName, row.authorName, row.downloaded, row.localClipId, row.localPath), ('Partido', 'Ana', true, 'l1', '/lib/l1.mp4'));
+    expect((row.thumbFileId, row.collectionId), (null, null));
+    expect((await db.select(db.clubs).get()).single.publicFolderId, 'folder-1');
+    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+
+    // The new columns are writable and keep their value through the cache upsert.
+    await db.upsertPublished(row.copyWith(thumbFileId: const Value('th-1'), collectionId: const Value('c1:abc')));
+    final updated = (await db.publishedById('team-a/c1'))!;
+    expect((updated.thumbFileId, updated.collectionId, updated.localClipId), ('th-1', 'c1:abc', 'l1'));
+  });
+
+  test('v9 migration is idempotent: columns that already exist are not added twice', () async {
+    // v7 → v9 creates the table (already with the new columns) in the v8 step, then reaches v9.
+    final schema = await verifier.schemaAt(7);
+    final db = LibraryDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 9);
+    final columns = {
+      for (final r in await db.customSelect('PRAGMA table_info(published_clips)').get()) r.read<String>('name'),
+    };
+    expect(columns, containsAll(['thumb_file_id', 'collection_id']));
   });
 
   test('a fresh install has the public library tables', () async {

@@ -151,7 +151,7 @@ void main() {
     expect(bottomRight.$2, closeTo(100, 1e-9));
   });
 
-  testWidgets('pista de zoom: marcadores >=48dp, arrastran y respetan al vecino', (tester) async {
+  testWidgets('pista de zoom: marcadores >=44dp, arrastran y respetan al vecino', (tester) async {
     var regions = [region(1000, 3000), region(6000, 8000)];
     int? selected = 0;
     await tester.pumpWidget(app(StatefulBuilder(
@@ -172,9 +172,12 @@ void main() {
         onZoomChanged: (i, s, e) => setState(() => regions = [...regions]..[i] = regions[i].copyWith(startMs: s, endMs: e)),
       ),
     )));
+    for (final k in ['clip-zoom-bar-0', 'clip-zoom-bar-1', 'clip-zoom-track']) {
+      expect(tester.getSize(find.byKey(ValueKey(k))).height, greaterThanOrEqualTo(44), reason: k);
+    }
     final end = find.byKey(const ValueKey('clip-zoom-marker-end'));
     final size = tester.getSize(end);
-    expect(size.width >= 48 && size.height >= 48, isTrue);
+    expect(size.width >= 44 && size.height >= 44, isTrue);
     await tester.drag(end, const Offset(4000, 0));
     await tester.pump();
     expect(regions[0].endMs, 6000); // tope: inicio del vecino

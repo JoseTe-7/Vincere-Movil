@@ -30,6 +30,8 @@ class PublishedMeta {
     this.tags = const [],
     this.collectionName,
     this.collectionKind,
+    this.collectionId,
+    this.thumb,
     this.sha256,
     this.sizeBytes,
   });
@@ -55,6 +57,12 @@ class PublishedMeta {
   final List<PublishedTag> tags;
   final String? collectionName;
   final String? collectionKind;
+
+  /// Stable id of the collection (additive field: apps that do not know it ignore it).
+  final String? collectionId;
+
+  /// File name of the published thumbnail next to the video (additive field, optional).
+  final String? thumb;
   final String? sha256;
   final int? sizeBytes;
   final DateTime publishedAt;
@@ -88,6 +96,19 @@ class PublishedMeta {
 
   String get id => '$teamKey/${safeClipKey(clipId)}';
 
+  /// Deterministic collection id from what identifies it: kind, name, team folder and author (the
+  /// opaque device id). Two collections that merely share a name in different teams or by different
+  /// authors never collide; the same one published again gets the same id. Null without a name.
+  static String? collectionIdOf({String? name, String? kind, required String teamKey, String? authorDeviceId}) {
+    final n = name?.trim().toLowerCase() ?? '';
+    if (n.isEmpty) return null;
+    final key = 'vincere-collection:${kind ?? ''}|$n|$teamKey|${opaqueAuthorId(authorDeviceId) ?? ''}';
+    return 'c1:${crypto.sha256.convert(utf8.encode(key)).toString().substring(0, 20)}';
+  }
+
+  /// File name of the thumbnail of the clip stored as [videoKey] (`<key>.thumb.jpg`).
+  static String thumbNameOf(String videoKey) => '$videoKey.thumb.jpg';
+
   String toJsonString() => const JsonEncoder.withIndent('  ').convert({
         'format': format,
         'schema': currentSchema,
@@ -102,7 +123,8 @@ class PublishedMeta {
         'trimEndMs': trimEndMs,
         'author': {'name': authorName, 'role': authorRole?.name, 'deviceId': authorDeviceId},
         'tags': [for (final t in tags) t.toJson()],
-        if (collectionName != null) 'collection': {'name': collectionName, 'kind': collectionKind},
+        if (collectionName != null) 'collection': {'name': collectionName, 'kind': collectionKind, if (collectionId != null) 'id': collectionId},
+        if (thumb != null) 'thumb': thumb,
         'sha256': sha256,
         'sizeBytes': sizeBytes,
         'publishedAt': publishedAt.toUtc().toIso8601String(),
@@ -141,6 +163,8 @@ class PublishedMeta {
         ],
         collectionName: collection?['name'] as String?,
         collectionKind: collection?['kind'] as String?,
+        collectionId: _blankToNull(collection?['id'] as String?),
+        thumb: _blankToNull(j['thumb'] as String?),
         sha256: j['sha256'] as String?,
         sizeBytes: (j['sizeBytes'] as num?)?.toInt(),
         publishedAt: DateTime.tryParse(j['publishedAt'] as String? ?? '')?.toLocal() ?? DateTime.fromMillisecondsSinceEpoch(0),

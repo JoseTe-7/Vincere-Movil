@@ -2524,6 +2524,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubPublicNoMatches => 'No clip matches the filters.';
 
   @override
+  String clubIndexSummary(int videos, int folders) {
+    String _temp0 = intl.Intl.pluralLogic(
+      videos,
+      locale: localeName,
+      other: '$videos videos',
+      one: '1 video',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      folders,
+      locale: localeName,
+      other: '$folders folders',
+      one: '1 folder',
+    );
+    return '$_temp0 in $_temp1';
+  }
+
+  @override
+  String get clubIndexTruncated =>
+      'Very large folder: only the first results are shown. Organize the videos in fewer levels to see them all.';
+
+  @override
+  String clubIndexEmpty(String folder) {
+    return 'No videos found in $folder';
+  }
+
+  @override
+  String get clubIndexEmptyHint =>
+      'Upload videos to that Drive folder (or its subfolders) or publish clips from the library. Pull down to refresh.';
+
+  @override
   String get clubPublicFilterAuthor => 'Author';
 
   @override
@@ -3718,4 +3748,232 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get l10nFixYtLoadAnother => 'Load another video';
+
+  @override
+  String get viewerLayoutSave => 'Save';
+
+  @override
+  String get clubCloudBuffering => 'Loading video…';
+
+  @override
+  String get clubCloudReconnecting => 'Renewing the Google session…';
+
+  @override
+  String get clubCloudPlayerOffline =>
+      'No connection. You need internet to watch this clip; save it to your library to watch it offline.';
+
+  @override
+  String get clubCloudSaveToLibrary => 'Save to my library';
+
+  @override
+  String clubCloudThumbnailOf(String title) {
+    return 'Thumbnail of $title';
+  }
+
+  @override
+  String get toolbarMore => 'More actions';
+
+  @override
+  String get toolbarClearSelection => 'Clear selection';
+
+  @override
+  String get toolbarExportData => 'Export data';
+
+  @override
+  String get toolbarSearchCollections => 'Search collections';
+
+  @override
+  String get clubTreeRoot => 'Club';
+
+  @override
+  String get clubTreeBack => 'Back';
+
+  @override
+  String get clubTreeLoose => 'Loose clips';
+
+  @override
+  String get clubTreeKindSession => 'Session';
+
+  @override
+  String get clubTreeKindCollection => 'Collection';
+
+  @override
+  String clubTreeLatest(String date) {
+    return 'Latest: $date';
+  }
+
+  @override
+  String clubTreeBy(String names) {
+    return 'By $names';
+  }
+
+  @override
+  String get clubTreeCloudOnly => 'Cloud only';
+
+  @override
+  String clubTreeSavedCount(int saved, int total) {
+    return '$saved of $total saved';
+  }
+
+  @override
+  String get clubTreeAllSaved => 'All saved';
+
+  @override
+  String get clubTreeSaveGroup => 'Save all to my library';
+
+  @override
+  String clubTreeSaveTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Save $count clips to your library?',
+      one: 'Save 1 clip to your library?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String clubTreeSaveMessage(String size) {
+    return 'Download size: $size. The clips are stored on this phone and you can watch them without a connection afterwards. Nothing is downloaded until you confirm.';
+  }
+
+  @override
+  String get clubTreeSizeUnknown => 'unknown';
+
+  @override
+  String clubTreeSizeAtLeast(String size) {
+    return 'at least $size';
+  }
+
+  @override
+  String get clubTreeSaveConfirm => 'Save';
+
+  @override
+  String clubTreeSaving(int done, int total) {
+    return 'Saving $done of $total…';
+  }
+
+  @override
+  String get clubTreeStop => 'Stop';
+
+  @override
+  String clubTreeSaveDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clips saved to your library',
+      one: '1 clip saved to your library',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String clubTreeSavePartial(int ok, int failed, String reason) {
+    return 'Saved $ok; $failed failed. $reason';
+  }
+
+  @override
+  String clubTreeSaveStopped(int ok) {
+    return 'Stopped after saving $ok.';
+  }
+
+  @override
+  String get clubTreeNothingToSave =>
+      'Everything here is already in your library.';
+
+  @override
+  String get clubTreeOfflinePlay =>
+      'No connection. This clip is only in the cloud: save it while online to watch it offline.';
+
+  @override
+  String get clubTreeOfflineCached => 'Showing what was last synced.';
+
+  @override
+  String clubTreeLastSync(String when) {
+    return 'Last sync: $when';
+  }
+
+  @override
+  String get clubTreeAgoNow => 'just now';
+
+  @override
+  String clubTreeAgoMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count min ago',
+      one: '1 min ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String clubTreeAgoHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours ago',
+      one: '1 hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String clubTreeAgoDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days ago',
+      one: '1 day ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clubTreeSearch => 'Search club library';
+
+  @override
+  String get clubTreeResults => 'Results';
+
+  @override
+  String get clubTreeClearFilters => 'Clear filters';
+
+  @override
+  String get clubTreeLoadError => 'Could not load the club library';
+
+  @override
+  String get viewerAuditExporting =>
+      'Exporting the clip… this can take a few minutes.';
+
+  @override
+  String get viewerAuditExportTimeout =>
+      'The export took too long and was abandoned. Try a shorter trim or fewer effects.';
+
+  @override
+  String get viewerAuditLeaveTitle => 'Leave while exporting?';
+
+  @override
+  String get viewerAuditLeaveBody =>
+      'The export cannot be cancelled: it will keep running in the background, but its result will be discarded and no clip will be saved.';
+
+  @override
+  String get viewerAuditLeaveStay => 'Keep waiting';
+
+  @override
+  String get viewerAuditLeaveExit => 'Leave and discard';
+
+  @override
+  String get viewerAuditNoSource =>
+      'This clip has no local file that can be edited.';
+
+  @override
+  String get viewerExportPlayerReleased => 'Preview paused while exporting';
+
+  @override
+  String viewerExportRestoreFailed(String detail) {
+    return 'Could not reopen the preview: $detail';
+  }
+
+  @override
+  String get viewerExportRetry => 'Retry';
 }

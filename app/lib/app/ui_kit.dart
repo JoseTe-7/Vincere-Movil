@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/app_localizations.dart';
 import 'theme.dart';
 
 /// Shared Apple-HIG style building blocks: grouped lists, section headers and bottom sheets.
@@ -121,6 +122,103 @@ class AppListRow extends StatelessWidget {
   }
 }
 
+/// 1 px hairline between flat list rows (theme `outlineVariant`).
+class FlatDivider extends StatelessWidget {
+  const FlatDivider({super.key, this.indent = 0});
+
+  final double indent;
+
+  @override
+  Widget build(BuildContext context) => Divider(
+        height: 1,
+        thickness: 1,
+        indent: indent,
+        color: Theme.of(context).colorScheme.outlineVariant,
+      );
+}
+
+/// Flat list row without card, box or circle: bare [leading] (or [icon]), title, a meta line whose
+/// [meta] parts are joined by a subtle " · ", optional [extra] content and [trailing]. At least
+/// 56 dp tall (hit area >= 44 dp) and safe under large text scales.
+class FlatListRow extends StatelessWidget {
+  const FlatListRow({
+    super.key,
+    required this.title,
+    this.meta = const [],
+    this.icon,
+    this.leading,
+    this.extra,
+    this.trailing,
+    this.onTap,
+    this.titleMaxLines = 2,
+    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+  });
+
+  final String title;
+  final List<String> meta;
+  final IconData? icon;
+
+  /// Overrides [icon] (e.g. a small content thumbnail).
+  final Widget? leading;
+  final Widget? extra;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final int titleMaxLines;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final metaStyle = theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+    final lead = leading ?? (icon == null ? null : Icon(icon, size: 24, color: scheme.onSurfaceVariant));
+    final parts = [
+      for (final m in meta)
+        if (m.isNotEmpty) m,
+    ];
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: padding,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            if (lead != null) ...[lead, const SizedBox(width: 14)],
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(
+                  title,
+                  maxLines: titleMaxLines,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                if (parts.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text.rich(
+                      TextSpan(children: [
+                        for (var i = 0; i < parts.length; i++) ...[
+                          if (i > 0)
+                            TextSpan(text: ' · ', style: TextStyle(color: scheme.outline)),
+                          TextSpan(text: parts[i]),
+                        ],
+                      ]),
+                      style: metaStyle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                if (extra != null) Padding(padding: const EdgeInsets.only(top: 4), child: extra),
+              ]),
+            ),
+            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 /// Compact action chip: 20 dp icon + label, at least 44 dp tall, radius [kChipRadius].
 class QuickActionChip extends StatelessWidget {
   const QuickActionChip({super.key, required this.icon, required this.label, required this.onTap, this.selected = false});
@@ -160,7 +258,6 @@ class QuickActionChip extends StatelessWidget {
             decoration: BoxDecoration(
               color: selected ? scheme.secondaryContainer : scheme.surfaceContainerHigh,
               borderRadius: radius,
-              border: Border.all(color: scheme.outlineVariant.withValues(alpha: .6)),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(icon, size: 20, color: selected ? fg : scheme.primary),
@@ -172,6 +269,370 @@ class QuickActionChip extends StatelessWidget {
                     style: theme.textTheme.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w600)),
               ),
             ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// How a [ToolbarFilter] behaves: a toggle [chip] or a [menu] that opens a picker (shows a chevron).
+enum ToolbarFilterKind { chip, menu }
+
+/// One chip of [LibraryToolbar]'s filter row. [key] lands on the tappable chip.
+class ToolbarFilter {
+  const ToolbarFilter({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+    this.iconColor,
+    this.count,
+    this.key,
+    this.kind = ToolbarFilterKind.chip,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+  final IconData? icon;
+  final Color? iconColor;
+  final int? count;
+  final Key? key;
+  final ToolbarFilterKind kind;
+}
+
+/// One 44x44 icon action of [LibraryToolbar]. A null [onPressed] disables it; [busy] swaps the
+/// icon for a spinner and disables it.
+class ToolbarAction {
+  const ToolbarAction({required this.icon, required this.tooltip, required this.onPressed, this.key, this.busy = false});
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final Key? key;
+  final bool busy;
+
+  bool get enabled => onPressed != null && !busy;
+}
+
+/// Search field of [LibraryToolbar]: hint only (no floating label), clear button while not empty.
+class LibrarySearch {
+  const LibrarySearch({
+    required this.controller,
+    required this.hint,
+    required this.onChanged,
+    this.key,
+    this.clearTooltip,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final ValueChanged<String> onChanged;
+  final Key? key;
+  final String? clearTooltip;
+}
+
+/// Contextual state of [LibraryToolbar]: replaces the search/actions row with a counter and the
+/// actions that apply to the selection.
+class ToolbarSelection {
+  const ToolbarSelection({required this.label, required this.actions, required this.onClear, this.clearTooltip});
+
+  final String label;
+  final List<ToolbarAction> actions;
+  final VoidCallback onClear;
+  final String? clearTooltip;
+}
+
+/// Single toolbar for the library tabs: optional search (44 dp), icon actions (44x44, the extra
+/// ones go to a "more" sheet) and a horizontally scrollable row of filters (36 dp chips, 44 dp hit
+/// area). 16/8 padding, radius [kControlRadius] / [kChipRadius], 160 ms easeOutCubic.
+///
+/// With [maxVisibleActions] = 3, up to three actions are shown; with more, only the first
+/// `max - 1` stay visible and the rest move to the "more" button (key `toolbar-more`).
+class LibraryToolbar extends StatelessWidget {
+  const LibraryToolbar({
+    super.key,
+    this.search,
+    this.filters = const [],
+    this.actions = const [],
+    this.maxVisibleActions = 3,
+    this.selection,
+    this.moreLabel,
+  });
+
+  final LibrarySearch? search;
+  final List<ToolbarFilter> filters;
+  final List<ToolbarAction> actions;
+  final int maxVisibleActions;
+  final ToolbarSelection? selection;
+  /// Tooltip of the overflow button; defaults to the localized "more actions".
+  final String? moreLabel;
+
+  static const double kHeight = 44;
+  static const Duration kDuration = Duration(milliseconds: 160);
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final rowHeight = scaler.scale(kHeight) < kHeight ? kHeight : scaler.scale(kHeight);
+    final sel = selection;
+    final Widget? top = sel != null
+        ? _selectionRow(context, sel)
+        : (search != null || actions.isNotEmpty ? _mainRow(context) : null);
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (top != null)
+        Padding(
+          padding: EdgeInsets.fromLTRB(16, 8, 16, filters.isEmpty ? 8 : 0),
+          child: AnimatedSwitcher(
+            duration: kDuration,
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeOutCubic,
+            child: KeyedSubtree(key: ValueKey(sel != null ? 'toolbar-selection' : 'toolbar-main'), child: top),
+          ),
+        ),
+      if (filters.isNotEmpty)
+        SizedBox(
+          key: const ValueKey('toolbar-filters'),
+          height: rowHeight + (top == null ? 16 : 8),
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.fromLTRB(16, top == null ? 8 : 0, 16, 8),
+            itemCount: filters.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (_, i) => _ToolbarChip(key: filters[i].key, filter: filters[i], height: rowHeight),
+          ),
+        ),
+    ]);
+  }
+
+  Widget _mainRow(BuildContext context) {
+    return Row(children: [
+      if (search != null)
+        Expanded(child: _SearchField(search: search!))
+      else
+        const Spacer(),
+      if (actions.isNotEmpty) ...[
+        if (search != null) const SizedBox(width: 4),
+        ..._actionButtons(context, actions),
+      ],
+    ]);
+  }
+
+  Widget _selectionRow(BuildContext context, ToolbarSelection sel) {
+    final theme = Theme.of(context);
+    return Row(children: [
+      ToolbarIconButton(
+        action: ToolbarAction(
+          key: const ValueKey('toolbar-selection-clear'),
+          icon: Icons.close_rounded,
+          tooltip: sel.clearTooltip ?? MaterialLocalizations.of(context).closeButtonTooltip,
+          onPressed: sel.onClear,
+        ),
+      ),
+      const SizedBox(width: 4),
+      Expanded(
+        child: Semantics(
+          liveRegion: true,
+          child: Text(sel.label,
+              key: const ValueKey('toolbar-selection-count'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+        ),
+      ),
+      ..._actionButtons(context, sel.actions),
+    ]);
+  }
+
+  List<Widget> _actionButtons(BuildContext context, List<ToolbarAction> list) {
+    final max = maxVisibleActions < 1 ? 1 : maxVisibleActions;
+    final overflow = list.length > max;
+    final visible = overflow ? list.take(max - 1).toList() : list;
+    final hidden = overflow ? list.skip(max - 1).toList() : const <ToolbarAction>[];
+    return [
+      for (final a in visible) ToolbarIconButton(action: a),
+      if (hidden.isNotEmpty)
+        ToolbarIconButton(
+          action: ToolbarAction(
+            key: const ValueKey('toolbar-more'),
+            icon: Icons.more_horiz_rounded,
+            tooltip: moreLabel ?? AppLocalizations.of(context).toolbarMore,
+            onPressed: hidden.any((a) => a.enabled)
+                ? () async {
+                    final index = await showActionSheet<int>(
+                      context,
+                      items: [
+                        for (var i = 0; i < hidden.length; i++)
+                          if (hidden[i].enabled) ActionSheetItem(label: hidden[i].tooltip, icon: hidden[i].icon, value: i),
+                      ],
+                    );
+                    if (index != null) hidden[index].onPressed?.call();
+                  }
+                : null,
+          ),
+        ),
+    ];
+  }
+}
+
+/// 44x44 icon button with the toolbar action style (24 dp icon, [kControlRadius], haptic, busy spinner).
+class ToolbarIconButton extends StatelessWidget {
+  const ToolbarIconButton({super.key, required this.action});
+
+  final ToolbarAction action;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return IconButton(
+      key: action.key,
+      tooltip: action.tooltip,
+      iconSize: 24,
+      color: scheme.onSurface,
+      style: IconButton.styleFrom(
+        fixedSize: const Size.square(LibraryToolbar.kHeight),
+        minimumSize: const Size.square(LibraryToolbar.kHeight),
+        padding: EdgeInsets.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kControlRadius)),
+      ),
+      onPressed: action.enabled
+          ? () {
+              HapticFeedback.selectionClick();
+              action.onPressed!();
+            }
+          : null,
+      icon: AnimatedSwitcher(
+        duration: LibraryToolbar.kDuration,
+        switchInCurve: Curves.easeOutCubic,
+        child: action.busy
+            ? SizedBox.square(
+                key: const ValueKey('busy'),
+                dimension: 20,
+                child: CircularProgressIndicator(strokeWidth: 2, color: scheme.primary),
+              )
+            : Icon(action.icon, key: const ValueKey('icon')),
+      ),
+    );
+  }
+}
+
+class _SearchField extends StatelessWidget {
+  const _SearchField({required this.search});
+
+  final LibrarySearch search;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final radius = BorderRadius.circular(kControlRadius);
+    OutlineInputBorder border(Color color, [double width = 1]) =>
+        OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: color, width: width));
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: search.controller,
+      builder: (context, value, _) => TextField(
+        key: search.key,
+        controller: search.controller,
+        textInputAction: TextInputAction.search,
+        onChanged: search.onChanged,
+        decoration: InputDecoration(
+          isDense: true,
+          filled: true,
+          fillColor: scheme.surfaceContainer,
+          hintText: search.hint,
+          constraints: const BoxConstraints(minHeight: LibraryToolbar.kHeight),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          prefixIcon: Icon(Icons.search_rounded, size: 20, color: scheme.onSurfaceVariant),
+          prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: LibraryToolbar.kHeight),
+          suffixIcon: value.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: search.clearTooltip,
+                  iconSize: 20,
+                  style: IconButton.styleFrom(
+                    fixedSize: const Size.square(LibraryToolbar.kHeight),
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () {
+                    search.controller.clear();
+                    search.onChanged('');
+                  },
+                ),
+          suffixIconConstraints: const BoxConstraints(minWidth: LibraryToolbar.kHeight, minHeight: LibraryToolbar.kHeight),
+          border: border(Colors.transparent),
+          enabledBorder: border(Colors.transparent),
+          focusedBorder: border(scheme.primary, 1.5),
+        ),
+      ),
+    );
+  }
+}
+
+class _ToolbarChip extends StatelessWidget {
+  const _ToolbarChip({super.key, required this.filter, required this.height});
+
+  final ToolbarFilter filter;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final selected = filter.selected;
+    final fg = selected ? scheme.onSecondaryContainer : scheme.onSurface;
+    final radius = BorderRadius.circular(kChipRadius);
+    final label = filter.count == null ? filter.label : '${filter.label} (${filter.count})';
+    void tap() {
+      HapticFeedback.selectionClick();
+      filter.onTap!();
+    }
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      enabled: filter.onTap != null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: filter.onTap == null ? null : tap,
+        child: SizedBox(
+          height: height,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 240, minHeight: 36),
+              child: Material(
+                animationDuration: LibraryToolbar.kDuration,
+                color: selected ? scheme.secondaryContainer : scheme.surfaceContainerHigh,
+                shape: RoundedRectangleBorder(borderRadius: radius),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: filter.onTap == null ? null : tap,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (filter.icon != null) ...[
+                        Icon(filter.icon, size: 18, color: filter.iconColor ?? (selected ? fg : scheme.primary)),
+                        const SizedBox(width: 6),
+                      ],
+                      Flexible(
+                        child: Text(label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w600)),
+                      ),
+                      if (filter.kind == ToolbarFilterKind.menu) ...[
+                        const SizedBox(width: 2),
+                        Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: scheme.onSurfaceVariant),
+                      ],
+                    ]),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),

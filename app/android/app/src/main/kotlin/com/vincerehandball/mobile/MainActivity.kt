@@ -16,7 +16,13 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : FlutterActivity() {
+    // One executor per Activity instance: shut down in onDestroy, a recreated Activity builds its own.
     private val thumbnailExecutor = Executors.newSingleThreadExecutor()
+
+    override fun onDestroy() {
+        thumbnailExecutor.shutdown()
+        super.onDestroy()
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -41,12 +47,21 @@ class MainActivity : FlutterActivity() {
                 "generate" -> {
                     val videoPath = call.argument<String>("videoPath")
                     val outputPath = call.argument<String>("outputPath")
+                    val maxEdge = call.argument<Number>("maxEdge")?.toInt()
+                    val quality = call.argument<Number>("quality")?.toInt()
                     if (videoPath.isNullOrBlank() || outputPath.isNullOrBlank()) {
                         result.error("invalid_arguments", "Falta la ruta del vídeo o de la miniatura", null)
                     } else {
                         thumbnailExecutor.execute {
                             try {
-                                val path = ClipThumbnail.generate(videoPath, outputPath)
+                                val path = when {
+                                    maxEdge != null && quality != null ->
+                                        ClipThumbnail.generate(videoPath, outputPath, maxEdge, quality)
+                                    maxEdge != null -> ClipThumbnail.generate(videoPath, outputPath, maxEdge)
+                                    quality != null ->
+                                        ClipThumbnail.generate(videoPath, outputPath, quality = quality)
+                                    else -> ClipThumbnail.generate(videoPath, outputPath)
+                                }
                                 mainHandler.post { result.success(path) }
                             } catch (e: Exception) {
                                 Log.w("ClipThumbnail", "Thumbnail generation failed", e)
@@ -68,10 +83,14 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     fun completeFailure(error: Throwable) {
-                        Log.e(ClipConcat.TAG, "Concat failed", error)
+                        if (error !is ExportFailure) Log.e(ClipConcat.TAG, "Concat failed", error)
                         mainHandler.post {
                             if (replied.compareAndSet(false, true)) {
-                                result.error("concat_failed", error.message ?: "No se pudieron unir los clips", null)
+                                result.error(
+                                    "concat_failed",
+                                    error.message ?: "No se pudieron unir los clips",
+                                    ExportEncoders.details(error, (error as? ExportFailure)?.attempts ?: -1),
+                                )
                             }
                         }
                     }
@@ -101,10 +120,15 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     fun completeFailure(error: Throwable) {
-                        Log.e("ClipEditExporter", "Trim/annotation export failed", error)
+                        // ExportFailure was already logged (with encoder diagnostics) by ClipEditExporter.
+                        if (error !is ExportFailure) Log.e("ClipEditExporter", "Trim/annotation export failed: ${ExportEncoders.describe(error)}", error)
                         mainHandler.post {
                             if (replied.compareAndSet(false, true)) {
-                                result.error("trim_annotate_failed", error.message ?: "No se pudo guardar el recorte", null)
+                                result.error(
+                                    "trim_annotate_failed",
+                                    error.message ?: "No se pudo guardar el recorte",
+                                    ExportEncoders.details(error, (error as? ExportFailure)?.attempts ?: -1),
+                                )
                             }
                         }
                     }
@@ -166,10 +190,14 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     fun completeFailure(error: Throwable, code: String = "overlay_failed") {
-                        Log.e("ClipOverlayExporter", "Overlay export failed", error)
+                        if (error !is ExportFailure) Log.e("ClipOverlayExporter", "Overlay export failed", error)
                         mainHandler.post {
                             if (replied.compareAndSet(false, true)) {
-                                result.error(code, error.message ?: "No se pudo exportar el vídeo", null)
+                                result.error(
+                                    code,
+                                    error.message ?: "No se pudo exportar el vídeo",
+                                    ExportEncoders.details(error, (error as? ExportFailure)?.attempts ?: -1),
+                                )
                             }
                         }
                     }

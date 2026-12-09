@@ -55,6 +55,8 @@ void main() {
     ('vertical 390x844', Size(390, 844)),
     ('horizontal 844x390', Size(844, 390)),
     ('escritorio 1200x800', Size(1200, 800)),
+    ('movil pequeno 360x640', Size(360, 640)),
+    ('escritorio 1280x800', Size(1280, 800)),
   ];
 
   for (final (screen, path) in screens) {

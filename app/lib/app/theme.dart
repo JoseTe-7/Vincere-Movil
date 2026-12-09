@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -181,6 +182,19 @@ abstract final class AppTheme {
     return hsl.toColor();
   }
 
+  static double _worstContrast(Color c, List<Color> backgrounds) =>
+      backgrounds.map((b) => _contrast(c, b)).reduce(math.min);
+
+  /// Like [_readable] but guarantees 4.5:1 against every colour in [backgrounds].
+  static Color _readableOnAll(Color color, List<Color> backgrounds, Brightness brightness) {
+    var hsl = HSLColor.fromColor(color);
+    final step = brightness == Brightness.dark ? 0.02 : -0.02;
+    for (var i = 0; i < 50 && _worstContrast(hsl.toColor(), backgrounds) < 4.5; i++) {
+      hsl = hsl.withLightness((hsl.lightness + step).clamp(0.0, 1.0));
+    }
+    return hsl.toColor();
+  }
+
   /// [color] adjusted (lightness only) so it reads at least 4.5:1 on [background]; used for accents
   /// that must sit on cards whose brightness differs from the theme's (e.g. the dark camera panel).
   static Color readableOn(Color background, Color color) => _readable(
@@ -192,6 +206,40 @@ abstract final class AppTheme {
   /// White or near-black, whichever contrasts more with [background].
   static Color _on(Color background, {Color dark = const Color(0xFF0B1118)}) =>
       _contrast(Colors.white, background) >= _contrast(dark, background) ? Colors.white : dark;
+
+  /// Unified secondary button (OutlinedButton keeps its API but renders tonal: no border).
+  static ButtonStyle _tonalButtonStyle(_Spec s, Color base, bool isDark, Brightness brightness, Size minimumSize) {
+    final fill = base.withValues(alpha: isDark ? 0.18 : 0.12);
+    // The button can sit on any surface tier: the text must read >= 4.5:1 on the worst blend.
+    final blends = <Color>[
+      for (final c in s.tonalSurfaces) Color.alphaBlend(fill, c),
+    ];
+    var fg = _readableOnAll(base, blends, brightness);
+    if (_worstContrast(fg, blends) < 4.5) fg = _readableOnAll(s.onSurface, blends, brightness);
+    final disabledFg = s.onSurface.withValues(alpha: 0.38);
+    return ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(minimumSize),
+      shape: const WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(radiusControl))),
+      ),
+      side: const WidgetStatePropertyAll(BorderSide.none),
+      textStyle: const WidgetStatePropertyAll(TextStyle(fontWeight: FontWeight.w600, letterSpacing: 0.1)),
+      backgroundColor: WidgetStateProperty.resolveWith(
+        (st) => st.contains(WidgetState.disabled) ? s.containerHighest : fill,
+      ),
+      foregroundColor: WidgetStateProperty.resolveWith(
+        (st) => st.contains(WidgetState.disabled) ? disabledFg : fg,
+      ),
+      iconColor: WidgetStateProperty.resolveWith(
+        (st) => st.contains(WidgetState.disabled) ? disabledFg : fg,
+      ),
+      overlayColor: WidgetStateProperty.resolveWith((st) {
+        if (st.contains(WidgetState.pressed)) return fg.withValues(alpha: 0.14);
+        if (st.contains(WidgetState.hovered) || st.contains(WidgetState.focused)) return fg.withValues(alpha: 0.08);
+        return null;
+      }),
+    );
+  }
 
   static ThemeData _build(_Kind kind, Color? customAccent) {
     final isDark = kind != _Kind.light;
@@ -327,13 +375,7 @@ abstract final class AppTheme {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          minimumSize: primarySize,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          side: BorderSide(color: base.withValues(alpha: 0.65)),
-        ),
-      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: _tonalButtonStyle(s, base, isDark, brightness, primarySize)),
       textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(48, 48))),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -396,6 +438,9 @@ class _Spec {
   final Color container;
   final Color containerHigh;
   final Color containerHighest;
+
+  /// Surfaces a tonal button may sit on.
+  List<Color> get tonalSurfaces => [surface, containerLowest, containerLow, container, containerHigh, containerHighest];
   final Color card;
   final Color cardBorder;
   final Color divider;

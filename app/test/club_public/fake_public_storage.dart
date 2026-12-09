@@ -12,6 +12,9 @@ class _Node {
   final bool isFolder;
   List<int>? bytes;
   bool trashed = false;
+  String? mime;
+  DateTime? modified;
+  String? shortcutTo;
 }
 
 /// An in-memory shared folder: the same tree a Drive folder would hold, no network.
@@ -124,12 +127,59 @@ class FakePublicStorage implements PublicStorage {
     ];
   }
 
+  /// Creates a folder under [parentId] (test helper) and returns its id.
+  String addFolder(String parentId, String name) {
+    final id = _newId();
+    _nodes[id] = _Node(id: id, name: name, parent: parentId, isFolder: true);
+    return id;
+  }
+
+  /// Adds a file under [parentId] (test helper) and returns its id.
+  String addFile(String parentId, String name, {String? mime, List<int>? bytes, DateTime? modified}) {
+    final id = _newId();
+    _nodes[id] = _Node(id: id, name: name, parent: parentId, bytes: bytes ?? [1, 2, 3])
+      ..mime = mime
+      ..modified = modified;
+    return id;
+  }
+
+  /// A shortcut under [parentId] that resolves to the folder [targetId] (test helper).
+  void addFolderShortcut(String parentId, String name, String targetId) {
+    final id = _newId();
+    _nodes[id] = _Node(id: id, name: name, parent: parentId, isFolder: true)..shortcutTo = targetId;
+  }
+
+  /// Page size of [listChildren]; with more children, `listChildren` still returns all of them but
+  /// counts a call per page in [pageCalls].
+  int pageSize = 1000;
+  int pageCalls = 0;
+  int childrenCalls = 0;
+
+  @override
+  Future<PublicListing> listChildren(String folderId) async {
+    _maybeFail();
+    childrenCalls++;
+    final all = [
+      for (final n in _children(folderId))
+        PublicFile(
+          id: n.shortcutTo ?? n.id,
+          name: n.name,
+          sizeBytes: n.bytes?.length,
+          isFolder: n.isFolder,
+          mimeType: n.isFolder ? 'application/vnd.google-apps.folder' : (n.mime ?? 'application/octet-stream'),
+          modifiedTime: n.modified,
+        ),
+    ];
+    pageCalls += (all.length / pageSize).ceil().clamp(1, 1 << 30);
+    return PublicListing(all);
+  }
+
   @override
   Future<String> upload({required String path, required String name, required String mimeType, required String parentId}) async {
     _maybeFail();
     uploadCalls++;
     final id = _newId();
-    _nodes[id] = _Node(id: id, name: name, parent: parentId, bytes: await File(path).readAsBytes());
+    _nodes[id] = _Node(id: id, name: name, parent: parentId, bytes: await File(path).readAsBytes())..mime = mimeType;
     return id;
   }
 
@@ -144,12 +194,57 @@ class FakePublicStorage implements PublicStorage {
     await f.writeAsBytes(n.bytes!);
   }
 
+  int readTextCalls = 0;
+
   @override
   Future<String> readText(String fileId) async {
+    readTextCalls++;
     _maybeFail();
     final n = _nodes[fileId];
     if (n == null || n.trashed || n.bytes == null) throw const ClubPublicException(ClubPublicErrorKind.notFound);
     return utf8.decode(n.bytes!);
+  }
+
+  int authCalls = 0;
+  int forcedAuthCalls = 0;
+  int readBytesCalls = 0;
+  int previewCalls = 0;
+
+  /// Drive-generated previews by video file id (the fallback for clips without a thumbnail).
+  final previews = <String, List<int>>{};
+
+  @override
+  Uri streamUri(String fileId) => Uri.parse('https://fake.example/files/$fileId?alt=media');
+
+  @override
+  Future<Map<String, String>> authHeaders({bool forceRefresh = false}) async {
+    _maybeFail();
+    authCalls++;
+    if (forceRefresh) forcedAuthCalls++;
+    return {'Authorization': 'Bearer fake-$authCalls'};
+  }
+
+  @override
+  Future<List<int>> readBytes(String fileId) async {
+    _maybeFail();
+    readBytesCalls++;
+    final n = _nodes[fileId];
+    if (n == null || n.trashed || n.bytes == null) throw const ClubPublicException(ClubPublicErrorKind.notFound);
+    return n.bytes!;
+  }
+
+  @override
+  Future<List<int>?> generatedPreview(String fileId) async {
+    _maybeFail();
+    previewCalls++;
+    return previews[fileId];
+  }
+
+  /// File id of a live file of `published/<team>/` (test helper).
+  String? idOf(String team, String fileName) {
+    final pub = _children(rootId).where((n) => n.name == 'published').firstOrNull;
+    final folder = pub == null ? null : _children(pub.id).where((n) => n.name == team).firstOrNull;
+    return folder == null ? null : _children(folder.id).where((n) => n.name == fileName).firstOrNull?.id;
   }
 
   @override

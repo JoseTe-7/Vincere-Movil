@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vincere_handball/app/ui_kit.dart';
 import 'package:vincere_handball/core/capabilities.dart';
 import 'package:vincere_handball/core/preferences.dart';
 import 'package:vincere_handball/features/library/data/library_database.dart';
@@ -70,11 +71,13 @@ void main() {
         ];
 
     await settle();
+    expect(find.byType(LibraryToolbar), findsOneWidget, reason: 'sessions tab uses the unified toolbar');
     expect(find.text('League 7'), findsOneWidget);
     expect(find.textContaining('3 clips'), findsOneWidget);
     await tester.tap(find.text('League 7'));
     await settle();
     expect(shown(), ['c2', 'c1', 'c0']);
+    expect(find.byType(LibraryToolbar), findsWidgets, reason: 'clips page uses the unified toolbar');
     final container = ProviderScope.containerOf(tester.element(find.byType(SessionClipsPage)));
     container.read(libraryGridViewProvider.notifier).set(false);
     await tester.pump();
@@ -99,6 +102,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('library-clip-c0')));
     await tester.pump();
     expect(find.text('2 selected'), findsOneWidget);
+    expect(find.byKey(const ValueKey('toolbar-selection-count')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('library-delete-selected')));
     await settle();
     await tester.tap(find.byKey(const ValueKey('confirm-delete')));

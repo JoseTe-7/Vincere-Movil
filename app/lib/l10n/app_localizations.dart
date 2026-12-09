@@ -4339,6 +4339,30 @@ abstract class AppLocalizations {
   /// **'No clip matches the filters.'**
   String get clubPublicNoMatches;
 
+  /// No description provided for @clubIndexSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{videos, plural, =1{1 video} other{{videos} videos}} in {folders, plural, =1{1 folder} other{{folders} folders}}'**
+  String clubIndexSummary(int videos, int folders);
+
+  /// No description provided for @clubIndexTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Very large folder: only the first results are shown. Organize the videos in fewer levels to see them all.'**
+  String get clubIndexTruncated;
+
+  /// No description provided for @clubIndexEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No videos found in {folder}'**
+  String clubIndexEmpty(String folder);
+
+  /// No description provided for @clubIndexEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload videos to that Drive folder (or its subfolders) or publish clips from the library. Pull down to refresh.'**
+  String get clubIndexEmptyHint;
+
   /// No description provided for @clubPublicFilterAuthor.
   ///
   /// In en, this message translates to:
@@ -6342,6 +6366,324 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Load another video'**
   String get l10nFixYtLoadAnother;
+
+  /// No description provided for @viewerLayoutSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get viewerLayoutSave;
+
+  /// No description provided for @clubCloudBuffering.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading video…'**
+  String get clubCloudBuffering;
+
+  /// No description provided for @clubCloudReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Renewing the Google session…'**
+  String get clubCloudReconnecting;
+
+  /// No description provided for @clubCloudPlayerOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. You need internet to watch this clip; save it to your library to watch it offline.'**
+  String get clubCloudPlayerOffline;
+
+  /// No description provided for @clubCloudSaveToLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to my library'**
+  String get clubCloudSaveToLibrary;
+
+  /// No description provided for @clubCloudThumbnailOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Thumbnail of {title}'**
+  String clubCloudThumbnailOf(String title);
+
+  /// No description provided for @toolbarMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get toolbarMore;
+
+  /// No description provided for @toolbarClearSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get toolbarClearSelection;
+
+  /// No description provided for @toolbarExportData.
+  ///
+  /// In en, this message translates to:
+  /// **'Export data'**
+  String get toolbarExportData;
+
+  /// No description provided for @toolbarSearchCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'Search collections'**
+  String get toolbarSearchCollections;
+
+  /// No description provided for @clubTreeRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Club'**
+  String get clubTreeRoot;
+
+  /// No description provided for @clubTreeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get clubTreeBack;
+
+  /// No description provided for @clubTreeLoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Loose clips'**
+  String get clubTreeLoose;
+
+  /// No description provided for @clubTreeKindSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get clubTreeKindSession;
+
+  /// No description provided for @clubTreeKindCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection'**
+  String get clubTreeKindCollection;
+
+  /// No description provided for @clubTreeLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest: {date}'**
+  String clubTreeLatest(String date);
+
+  /// No description provided for @clubTreeBy.
+  ///
+  /// In en, this message translates to:
+  /// **'By {names}'**
+  String clubTreeBy(String names);
+
+  /// No description provided for @clubTreeCloudOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud only'**
+  String get clubTreeCloudOnly;
+
+  /// No description provided for @clubTreeSavedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{saved} of {total} saved'**
+  String clubTreeSavedCount(int saved, int total);
+
+  /// No description provided for @clubTreeAllSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'All saved'**
+  String get clubTreeAllSaved;
+
+  /// No description provided for @clubTreeSaveGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Save all to my library'**
+  String get clubTreeSaveGroup;
+
+  /// No description provided for @clubTreeSaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Save 1 clip to your library?} other{Save {count} clips to your library?}}'**
+  String clubTreeSaveTitle(int count);
+
+  /// No description provided for @clubTreeSaveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Download size: {size}. The clips are stored on this phone and you can watch them without a connection afterwards. Nothing is downloaded until you confirm.'**
+  String clubTreeSaveMessage(String size);
+
+  /// No description provided for @clubTreeSizeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown'**
+  String get clubTreeSizeUnknown;
+
+  /// No description provided for @clubTreeSizeAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'at least {size}'**
+  String clubTreeSizeAtLeast(String size);
+
+  /// No description provided for @clubTreeSaveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get clubTreeSaveConfirm;
+
+  /// No description provided for @clubTreeSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving {done} of {total}…'**
+  String clubTreeSaving(int done, int total);
+
+  /// No description provided for @clubTreeStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get clubTreeStop;
+
+  /// No description provided for @clubTreeSaveDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 clip saved to your library} other{{count} clips saved to your library}}'**
+  String clubTreeSaveDone(int count);
+
+  /// No description provided for @clubTreeSavePartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {ok}; {failed} failed. {reason}'**
+  String clubTreeSavePartial(int ok, int failed, String reason);
+
+  /// No description provided for @clubTreeSaveStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped after saving {ok}.'**
+  String clubTreeSaveStopped(int ok);
+
+  /// No description provided for @clubTreeNothingToSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything here is already in your library.'**
+  String get clubTreeNothingToSave;
+
+  /// No description provided for @clubTreeOfflinePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. This clip is only in the cloud: save it while online to watch it offline.'**
+  String get clubTreeOfflinePlay;
+
+  /// No description provided for @clubTreeOfflineCached.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing what was last synced.'**
+  String get clubTreeOfflineCached;
+
+  /// No description provided for @clubTreeLastSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync: {when}'**
+  String clubTreeLastSync(String when);
+
+  /// No description provided for @clubTreeAgoNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get clubTreeAgoNow;
+
+  /// No description provided for @clubTreeAgoMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 min ago} other{{count} min ago}}'**
+  String clubTreeAgoMinutes(int count);
+
+  /// No description provided for @clubTreeAgoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour ago} other{{count} hours ago}}'**
+  String clubTreeAgoHours(int count);
+
+  /// No description provided for @clubTreeAgoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day ago} other{{count} days ago}}'**
+  String clubTreeAgoDays(int count);
+
+  /// No description provided for @clubTreeSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search club library'**
+  String get clubTreeSearch;
+
+  /// No description provided for @clubTreeResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get clubTreeResults;
+
+  /// No description provided for @clubTreeClearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clubTreeClearFilters;
+
+  /// No description provided for @clubTreeLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the club library'**
+  String get clubTreeLoadError;
+
+  /// No description provided for @viewerAuditExporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting the clip… this can take a few minutes.'**
+  String get viewerAuditExporting;
+
+  /// No description provided for @viewerAuditExportTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The export took too long and was abandoned. Try a shorter trim or fewer effects.'**
+  String get viewerAuditExportTimeout;
+
+  /// No description provided for @viewerAuditLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave while exporting?'**
+  String get viewerAuditLeaveTitle;
+
+  /// No description provided for @viewerAuditLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The export cannot be cancelled: it will keep running in the background, but its result will be discarded and no clip will be saved.'**
+  String get viewerAuditLeaveBody;
+
+  /// No description provided for @viewerAuditLeaveStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep waiting'**
+  String get viewerAuditLeaveStay;
+
+  /// No description provided for @viewerAuditLeaveExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave and discard'**
+  String get viewerAuditLeaveExit;
+
+  /// No description provided for @viewerAuditNoSource.
+  ///
+  /// In en, this message translates to:
+  /// **'This clip has no local file that can be edited.'**
+  String get viewerAuditNoSource;
+
+  /// No description provided for @viewerExportPlayerReleased.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview paused while exporting'**
+  String get viewerExportPlayerReleased;
+
+  /// No description provided for @viewerExportRestoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reopen the preview: {detail}'**
+  String viewerExportRestoreFailed(String detail);
+
+  /// No description provided for @viewerExportRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get viewerExportRetry;
 }
 
 class _AppLocalizationsDelegate

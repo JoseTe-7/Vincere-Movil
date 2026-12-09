@@ -109,18 +109,16 @@ class _ClubPublicFolderCardState extends ConsumerState<ClubPublicFolderCard> {
     final muted = theme.colorScheme.onSurfaceVariant;
     final club = ref.watch(clubProvider).value;
     final link = ref.watch(publicFolderLinkProvider);
+    final last = ref.watch(publicRefreshProvider.select((s) => s.last));
     final isAdmin = ref.watch(clubScopeProvider.select((s) => s.isClubAdmin));
     if (club == null) return const SizedBox.shrink();
 
-    return Card(
+    return Column(
       key: const ValueKey('club-public-folder-card'),
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(kControlRadius),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Padding(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
         padding: const EdgeInsets.all(16),
         child: AnimatedSize(
           duration: const Duration(milliseconds: 200),
@@ -138,6 +136,12 @@ class _ClubPublicFolderCardState extends ConsumerState<ClubPublicFolderCard> {
                     key: const ValueKey('club-public-folder-status'),
                     style: theme.textTheme.bodyMedium?.copyWith(color: muted),
                   ),
+                  if (link != null && last != null && last.folders > 0)
+                    Text(
+                      '${l10n.clubIndexSummary(last.indexed, last.folders)}${last.truncated ? ' · ${l10n.clubIndexTruncated}' : ''}',
+                      key: const ValueKey('club-public-folder-index'),
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                    ),
                 ]),
               ),
             ]),
@@ -173,20 +177,20 @@ class _ClubPublicFolderCardState extends ConsumerState<ClubPublicFolderCard> {
             if (_busy) const Padding(padding: EdgeInsets.only(bottom: 12), child: LinearProgressIndicator()),
             Wrap(spacing: 8, runSpacing: 8, children: [
               if (isAdmin) ...[
-                OutlinedButton.icon(
+                FilledButton.tonalIcon(
                   key: const ValueKey('club-public-folder-choose'),
                   onPressed: _busy ? null : () => _choose(club.id),
                   icon: const Icon(Icons.folder_open_outlined),
                   label: Text(l10n.clubPublicFolderChoose),
                 ),
-                OutlinedButton.icon(
+                FilledButton.tonalIcon(
                   key: const ValueKey('club-public-folder-create'),
                   onPressed: _busy ? null : () => _create(club.id, club.name),
                   icon: const Icon(Icons.create_new_folder_outlined),
                   label: Text(l10n.clubPublicFolderCreate),
                 ),
               ],
-              OutlinedButton.icon(
+              FilledButton.tonalIcon(
                 key: const ValueKey('club-public-folder-paste'),
                 onPressed: _busy ? null : () => _paste(club.id),
                 icon: const Icon(Icons.link_rounded),
@@ -203,7 +207,9 @@ class _ClubPublicFolderCardState extends ConsumerState<ClubPublicFolderCard> {
             ]),
           ]),
         ),
-      ),
+        ),
+        const FlatDivider(),
+      ],
     );
   }
 }

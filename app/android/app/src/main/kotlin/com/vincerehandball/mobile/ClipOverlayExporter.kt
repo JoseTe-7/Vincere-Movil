@@ -13,6 +13,7 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.media.MediaMetadataRetriever
 import android.os.Handler
+import android.util.Log
 import android.os.Looper
 import android.text.Layout
 import android.text.StaticLayout
@@ -94,19 +95,16 @@ object ClipOverlayExporter {
 
         var noteSlideFile: File? = null
         val drawingSlideFiles = mutableListOf<File>()
-        val watermark = if (includeWatermark) {
-            loadWatermark(context) ?: run {
-                onFailure(IOException("No se pudo cargar el logo oficial de VincereHandball"))
-                return
-            }
-        } else null
+        // Intermediate PNGs go to cacheDir (not next to the output); cleaned in cleanupGeneratedFiles.
+        val tempBase = File(File(context.cacheDir, "clip_export").apply { mkdirs() }, "${System.nanoTime()}_${File(output).name}").path
+        // PNG decoding (watermark, bitmap layers) happens on the worker thread below.
+        var watermarkHolder: Bitmap? = null
+        var loadedHolder: List<ClipEditExporter.LoadedBitmap> = emptyList()
         val uniqueTags = tags.distinctBy { it.name.trim().lowercase(java.util.Locale.ROOT) }
         val overlays = mutableListOf<ClipTextOverlay>()
         val editOverlays = mutableListOf<ClipEditExporter.EditOverlay>()
         val customLogoBitmaps = mutableListOf<Bitmap>()
-        val loadedBitmaps = ClipEditExporter.BitmapLayers.load(bitmaps)
-        val overlay = ClipTextOverlay(title, uniqueTags, showTitle, showTags, includeWatermark, watermark)
-        overlays += overlay
+        val diagnostics = ExportEncoders.Diagnostics()
         val completed = AtomicBoolean(false)
         val transformerRef = AtomicReference<Transformer?>(null)
         fun cleanupGeneratedFiles() {
@@ -120,8 +118,8 @@ object ClipOverlayExporter {
                 overlays.forEach { it.release() }
                 editOverlays.forEach { it.release() }
                 customLogoBitmaps.forEach { if (!it.isRecycled) it.recycle() }
-                watermark?.recycle()
-                ClipEditExporter.BitmapLayers.recycle(loadedBitmaps)
+                watermarkHolder?.recycle()
+                ClipEditExporter.BitmapLayers.recycle(loadedHolder)
             } catch (releaseError: Throwable) {
                 if (error == null) {
                     File(output).delete()
@@ -143,10 +141,19 @@ object ClipOverlayExporter {
 
         // Preparing slides and freeze-frame stills (getFrameAtTime + PNG encoding) is slow, so it runs
         // off the platform thread; the Transformer itself is built and started back on the main looper.
-        val sequenceItems = mutableListOf<EditedMediaItem>()
+        val sequenceBuilders = mutableListOf<() -> EditedMediaItem>()
         val main = Handler(Looper.getMainLooper())
         Thread {
         try {
+            val watermark = if (includeWatermark) {
+                loadWatermark(context)
+                    ?: throw IOException("No se pudo cargar el logo oficial de VincereHandball")
+            } else null
+            watermarkHolder = watermark
+            val loadedBitmaps = ClipEditExporter.BitmapLayers.load(bitmaps)
+            loadedHolder = loadedBitmaps
+            var overlay = ClipTextOverlay(title, uniqueTags, showTitle, showTags, includeWatermark, watermark)
+            overlays += overlay
             // `window` layers are drawn over the moving video with their visibility range and motion
             // track (same renderer and rule as the clip editor); only `freeze` layers pause it.
             val windowStrokes = drawings.filter { it.windowEndMs != null }.flatMap { it.strokes }
@@ -182,14 +189,16 @@ object ClipOverlayExporter {
             for (path in introVideos) {
                 val intro = File(path)
                 if (!intro.isFile || intro.length() <= 0L) throw IOException("No se encuentra un vídeo de intro: $path")
-                val introEffects = if (includeWatermark && watermark != null) {
-                    val introOverlay = ClipTextOverlay("", emptyList(), false, false, true, watermark)
-                    overlays += introOverlay
-                    Effects(emptyList(), listOf(OverlayEffect(listOf(introOverlay))))
-                } else Effects(emptyList(), emptyList())
-                sequenceItems += EditedMediaItem.Builder(MediaItem.fromUri(intro.toURI().toString()))
-                    .setEffects(introEffects)
-                    .build()
+                sequenceBuilders += {
+                    val introEffects = if (includeWatermark && watermark != null) {
+                        val introOverlay = ClipTextOverlay("", emptyList(), false, false, true, watermark)
+                        overlays += introOverlay
+                        Effects(emptyList(), listOf(OverlayEffect(listOf(introOverlay))))
+                    } else Effects(emptyList(), emptyList())
+                    EditedMediaItem.Builder(MediaItem.fromUri(intro.toURI().toString()))
+                        .setEffects(introEffects)
+                        .build()
+                }
             }
             introSlides.forEachIndexed { index, slide ->
                 val slideFile = File(slide.path)
@@ -199,35 +208,37 @@ object ClipOverlayExporter {
                 if (slide.isVideo) {
                     val customLogo = slide.logoPath?.takeIf { File(it).isFile }?.let { decodeSampledBitmap(it, 256, 256) }
                     if (customLogo != null) customLogoBitmaps += customLogo
-                    val introOverlay = ClipTextOverlay(
-                        slide.title,
-                        emptyList(),
-                        slide.title.isNotBlank(),
-                        false,
-                        includeWatermark,
-                        watermark,
-                        customLogo,
-                    )
-                    overlays += introOverlay
-                    val introEffects = Effects(emptyList(), listOf(OverlayEffect(listOf(introOverlay))))
-                    sequenceItems += EditedMediaItem.Builder(MediaItem.fromUri(slideFile.toURI().toString()))
-                        .setEffects(introEffects)
-                        .build()
+                    sequenceBuilders += {
+                        val introOverlay = ClipTextOverlay(
+                            slide.title,
+                            emptyList(),
+                            slide.title.isNotBlank(),
+                            false,
+                            includeWatermark,
+                            watermark,
+                            customLogo,
+                        )
+                        overlays += introOverlay
+                        val introEffects = Effects(emptyList(), listOf(OverlayEffect(listOf(introOverlay))))
+                        EditedMediaItem.Builder(MediaItem.fromUri(slideFile.toURI().toString()))
+                            .setEffects(introEffects)
+                            .build()
+                    }
                 } else {
-                    val still = createIntroSlide(inputFile, output, index, slide, includeWatermark, watermark)
+                    val still = createIntroSlide(inputFile, tempBase, index, slide, includeWatermark, watermark)
                     drawingSlideFiles += still
                     val stillMedia = MediaItem.Builder()
                         .setUri(still.toURI().toString())
                         .setImageDurationMs(5_000)
                         .build()
-                    sequenceItems += EditedMediaItem.Builder(stillMedia).setFrameRate(30).build()
+                    sequenceBuilders += { EditedMediaItem.Builder(stillMedia).setFrameRate(30).build() }
                 }
             }
 
             val hasNotes = notes.isNotBlank()
             if (hasNotes) {
                 noteSlideFile = createNotesSlide(
-                    inputFile, output, title, notes, notesTemplate, notesBackgroundColor,
+                    inputFile, tempBase, title, notes, notesTemplate, notesBackgroundColor,
                     notesAccentColor, notesTextColor, notesBackgroundImagePath, notesLogoPath,
                     includeWatermark, watermark,
                 )
@@ -236,7 +247,7 @@ object ClipOverlayExporter {
                     .setImageDurationMs(5_000)
                     .build()
                 val noteItem = EditedMediaItem.Builder(noteMedia).setFrameRate(30).build()
-                if (!notesAfterClip) sequenceItems += noteItem
+                if (!notesAfterClip) sequenceBuilders += { noteItem }
             }
 
             // A freeze-only bitmap layer (text with no stroke drawing at its instant) still pauses the video.
@@ -248,7 +259,7 @@ object ClipOverlayExporter {
                 .map { Drawing(it, null, emptyList()) }
             val orderedDrawings = (strokeDrawings + bitmapOnlyFreezes).sortedBy { it.atMs }
             if (orderedDrawings.isEmpty()) {
-                sequenceItems += clipSegment(null, null)
+                sequenceBuilders += { clipSegment(null, null) }
             } else {
                 val retriever = MediaMetadataRetriever()
                 val durationMs: Long
@@ -264,10 +275,13 @@ object ClipOverlayExporter {
                 val pauseMs = drawingPauseSeconds.coerceIn(1, 5) * 1_000L
                 orderedDrawings.forEachIndexed { index, drawing ->
                     val atMs = drawing.atMs.coerceIn(0L, (durationMs - 1L).coerceAtLeast(0L))
-                    if (atMs > cursorMs) sequenceItems += clipSegment(cursorMs, atMs)
+                    if (atMs > cursorMs) {
+                        val from = cursorMs
+                        sequenceBuilders += { clipSegment(from, atMs) }
+                    }
                     val still = createDrawingFreezeFrame(
                         inputFile,
-                        output,
+                        tempBase,
                         index,
                         atMs,
                         // Window layers active at this instant stay visible during the hold.
@@ -286,7 +300,7 @@ object ClipOverlayExporter {
                         .setUri(still.toURI().toString())
                         .setImageDurationMs(drawing.holdMs ?: pauseMs)
                         .build()
-                    sequenceItems += EditedMediaItem.Builder(stillMedia).setFrameRate(30).build()
+                    sequenceBuilders += { EditedMediaItem.Builder(stillMedia).setFrameRate(30).build() }
                     // Replace the selected source frame rather than inserting a still before it.
                     // endMs comes from the frame timeline. For older sidecars, starting 1 ms
                     // after atMs excludes the selected sample without assuming a nominal FPS.
@@ -296,7 +310,10 @@ object ClipOverlayExporter {
                         ?: (atMs + 1L).coerceAtMost(durationMs)
                     cursorMs = maxOf(cursorMs, frameEndMs)
                 }
-                if (cursorMs < durationMs) sequenceItems += clipSegment(cursorMs, durationMs)
+                if (cursorMs < durationMs) {
+                    val tailFrom = cursorMs
+                    sequenceBuilders += { clipSegment(tailFrom, durationMs) }
+                }
             }
 
             if (hasNotes && notesAfterClip) {
@@ -306,39 +323,72 @@ object ClipOverlayExporter {
                     .setUri(noteFile.toURI().toString())
                     .setImageDurationMs(5_000)
                     .build()
-                sequenceItems += EditedMediaItem.Builder(noteMedia).setFrameRate(30).build()
+                sequenceBuilders += { EditedMediaItem.Builder(noteMedia).setFrameRate(30).build() }
             }
 
-            if (sequenceItems.isEmpty()) throw IOException("No hay segmentos que exportar")
+            // Build once here so invalid segments still fail off the main thread, as before.
+            val sourceSize = StillFrames.readOrientedSize(inputFile.absolutePath)
+            val firstItems = sequenceBuilders.map { it() }
+            if (firstItems.isEmpty()) throw IOException("No hay segmentos que exportar")
+
+            fun startAttempt(items: List<EditedMediaItem>, attempt: Int) {
+                val builder = Transformer.Builder(context.applicationContext)
+                    .setVideoMimeType(MimeTypes.VIDEO_H264)
+                    .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                    .addListener(object : Transformer.Listener {
+                        override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                            finish(null)
+                        }
+
+                        override fun onError(
+                            composition: Composition,
+                            exportResult: ExportResult,
+                            exportException: ExportException,
+                        ) {
+                            val next = ExportEncoders.nextAttempt(attempt, exportException)
+                            if (next == null) {
+                                Log.e("ClipOverlayExporter", "Exportación fallida tras ${attempt + 1} intento(s): ${ExportEncoders.describe(exportException, ExportEncoders.configFor(attempt), diagnostics)}", exportException)
+                                finish(ExportEncoders.finalError("No se pudieron renderizar las herramientas de exportación", exportException, attempt + 1))
+                                return
+                            }
+                            Log.w("ClipOverlayExporter", "Fallo en el intento $attempt, reintentando con el $next: ${ExportEncoders.describe(exportException, ExportEncoders.configFor(attempt), diagnostics)}", exportException)
+                            if (completed.get()) return
+                            try {
+                                // Release the failed attempt's single-use GL overlays and partial MP4;
+                                // generated slides/stills stay until finish() cleans them.
+                                transformerRef.set(null)
+                                File(output).delete()
+                                overlays.forEach { try { it.release() } catch (_: Throwable) {} }
+                                editOverlays.forEach { try { it.release() } catch (_: Throwable) {} }
+                                overlays.clear()
+                                editOverlays.clear()
+                                overlay = ClipTextOverlay(title, uniqueTags, showTitle, showTags, includeWatermark, watermark)
+                                overlays += overlay
+                                startAttempt(sequenceBuilders.map { ExportEncoders.applyAudioPolicy(it(), next) }, next)
+                            } catch (retryError: Throwable) {
+                                Log.e("ClipOverlayExporter", "No se pudo reintentar la exportación", retryError)
+                                finish(retryError)
+                            }
+                        }
+                    })
+                val transformer = ExportEncoders.configure(builder, context, attempt, diagnostics).build()
+                transformerRef.set(transformer)
+                val capEffects = ExportEncoders.compositionEffects(attempt, sourceSize?.first ?: 0, sourceSize?.second ?: 0)
+                if (items.size == 1 && capEffects == null) {
+                    transformer.start(items.single(), output)
+                } else {
+                    val sequence = if (ExportEncoders.configFor(attempt).removeAudio) EditedMediaItemSequence.Builder().addItems(items).build() else EditedMediaItemSequence.withAudioAndVideoFrom(items)
+                    val composition = Composition.Builder(listOf(sequence))
+                        .setTransmuxVideo(false)
+                        .apply { capEffects?.let { setEffects(it) } }
+                        .build()
+                    transformer.start(composition, output)
+                }
+            }
+
             main.post {
                 try {
-                    val transformer = Transformer.Builder(context.applicationContext)
-                        .setVideoMimeType(MimeTypes.VIDEO_H264)
-                        .setAudioMimeType(MimeTypes.AUDIO_AAC)
-                        .addListener(object : Transformer.Listener {
-                            override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                                finish(null)
-                            }
-
-                            override fun onError(
-                                composition: Composition,
-                                exportResult: ExportResult,
-                                exportException: ExportException,
-                            ) {
-                                finish(IOException("No se pudieron renderizar las herramientas de exportación: ${exportException.message}", exportException))
-                            }
-                        })
-                        .build()
-                    transformerRef.set(transformer)
-                    if (sequenceItems.size == 1) {
-                        transformer.start(sequenceItems.single(), output)
-                    } else {
-                        val sequence = EditedMediaItemSequence.withAudioAndVideoFrom(sequenceItems)
-                        val composition = Composition.Builder(listOf(sequence))
-                            .setTransmuxVideo(false)
-                            .build()
-                        transformer.start(composition, output)
-                    }
+                    startAttempt(firstItems, 0)
                 } catch (error: Throwable) {
                     cleanupGeneratedFiles()
                     finish(error)
@@ -379,30 +429,12 @@ object ClipOverlayExporter {
                 atMs.coerceAtMost((durationMs - 1).coerceAtLeast(0L)) * 1_000L,
                 MediaMetadataRetriever.OPTION_CLOSEST,
             ) ?: throw IOException("No se pudo capturar el fotograma del dibujo ${index + 1}")
-            val rotation = (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0) % 360
+            val rotation = StillFrames.readRotation(retriever)
             val source = sourceFrame ?: throw IOException("No se pudo preparar el fotograma ${index + 1}")
-            val targetWidth = if (rotation == 90 || rotation == 270) source.height else source.width
-            val targetHeight = if (rotation == 90 || rotation == 270) source.width else source.height
 
-            // Keep at most two full-resolution bitmaps alive. The former implementation held
-            // raw + rotated + annotated 4K frames simultaneously, which could kill release APKs
-            // on devices with limited heap when several drawing pauses were exported.
-            val target = if (rotation != 0) {
-                Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888).also { rotated ->
-                    val frameCanvas = Canvas(rotated)
-                    frameCanvas.translate(targetWidth / 2f, targetHeight / 2f)
-                    frameCanvas.rotate(rotation.toFloat())
-                    frameCanvas.drawBitmap(
-                        source,
-                        -source.width / 2f,
-                        -source.height / 2f,
-                        Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG),
-                    )
-                }
-            } else {
-                source.copy(Bitmap.Config.ARGB_8888, true)
-                    ?: throw IOException("No se pudo preparar el fotograma del dibujo ${index + 1}")
-            }
+            // Same shared preparation as ClipEditExporter freeze stills: upright (rotated once by the
+            // metadata) and even-sized. Only the oriented copy and the raw frame coexist, briefly.
+            val target = StillFrames.orient(source, rotation)
             annotatedFrame = target
             source.recycle()
             sourceFrame = null
@@ -893,6 +925,10 @@ object ClipOverlayExporter {
             textAlign = Paint.Align.LEFT
         }
         private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val logoPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        private val logoBackdropPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99071426.toInt() }
+        // Reused every frame: onDraw must not allocate.
+        private val rect = RectF()
 
         override fun onDraw(canvas: Canvas, presentationTimeUs: Long) {
             canvas.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
@@ -915,7 +951,8 @@ object ClipOverlayExporter {
                     val width = textPaint.measureText(text) + horizontalPad * 2
                     backgroundPaint.color = (tag.color and 0x00FFFFFF) or 0xD9000000.toInt()
                     textPaint.color = if (Color.luminance(tag.color) > 0.48f) Color.BLACK else Color.WHITE
-                    canvas.drawRoundRect(RectF(left, top, left + width, top + height), radius, radius, backgroundPaint)
+                    rect.set(left, top, left + width, top + height)
+                    canvas.drawRoundRect(rect, radius, radius, backgroundPaint)
                     val baseline = top + (height - (textPaint.ascent() + textPaint.descent())) / 2f
                     canvas.drawText(text, left + horizontalPad, baseline, textPaint)
                     left += width + 10f * scale
@@ -932,14 +969,15 @@ object ClipOverlayExporter {
                     val width = textPaint.measureText(text) + horizontalPad * 2
                     backgroundPaint.color = 0xE6071426.toInt()
                     textPaint.color = Color.WHITE
-                    canvas.drawRoundRect(RectF(right - width, top, right, top + height), radius, radius, backgroundPaint)
+                    rect.set(right - width, top, right, top + height)
+                    canvas.drawRoundRect(rect, radius, radius, backgroundPaint)
                     val baseline = top + (height - (textPaint.ascent() + textPaint.descent())) / 2f
                     canvas.drawText(text, right - width + horizontalPad, baseline, textPaint)
                 }
             }
             if (logoSize > 0f && watermark != null) {
-                val target = RectF(logoLeft, top - (logoSize - height) / 2f, logoLeft + logoSize, top - (logoSize - height) / 2f + logoSize)
-                canvas.drawBitmap(watermark, null, target, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                rect.set(logoLeft, top - (logoSize - height) / 2f, logoLeft + logoSize, top - (logoSize - height) / 2f + logoSize)
+                canvas.drawBitmap(watermark, null, rect, logoPaint)
             }
             customLogo?.takeUnless { it.isRecycled }?.let { logo ->
                 val logoWidth = minOf(canvas.width * 0.12f, height * 2.2f)
@@ -949,12 +987,13 @@ object ClipOverlayExporter {
                 val fittedHeight = minOf(logoHeight, maxHeight)
                 val left = margin
                 val bottom = canvas.height - margin
-                val target = RectF(left, bottom - fittedHeight, left + fittedWidth, bottom)
-                canvas.drawRoundRect(
-                    RectF(target.left - 10f * scale, target.top - 10f * scale, target.right + 10f * scale, target.bottom + 10f * scale),
-                    10f * scale, 10f * scale, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99071426.toInt() },
-                )
-                canvas.drawBitmap(logo, null, target, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                val tl = left
+                val tt = bottom - fittedHeight
+                val tr = left + fittedWidth
+                rect.set(tl - 10f * scale, tt - 10f * scale, tr + 10f * scale, bottom + 10f * scale)
+                canvas.drawRoundRect(rect, 10f * scale, 10f * scale, logoBackdropPaint)
+                rect.set(tl, tt, tr, bottom)
+                canvas.drawBitmap(logo, null, rect, logoPaint)
             }
         }
 

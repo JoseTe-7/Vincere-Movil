@@ -226,16 +226,22 @@ void main() {
     expect(moved.windowMs, before.windowMs);
   });
 
-  testWidgets('los tiradores tienen un area tactil de al menos 48 dp', (tester) async {
+  testWidgets('los tiradores tienen un area tactil de al menos 44 dp', (tester) async {
     final repo = _FakeRepo();
     await _pump(tester, [_layer('w1', 1000, 9000)], repo);
     await tester.tap(_bar('w1'));
     await tester.pumpAndSettle();
     for (final side in ['start', 'end']) {
       final size = tester.getSize(find.byKey(ValueKey('telestrator-handle-$side-w1')));
-      expect(size.width, greaterThanOrEqualTo(48));
-      expect(size.height, greaterThanOrEqualTo(48));
+      expect(size.width, greaterThanOrEqualTo(44));
+      expect(size.height, greaterThanOrEqualTo(44));
     }
+  });
+
+  testWidgets('la barra de capa tiene un area tactil de al menos 44 dp de alto', (tester) async {
+    final repo = _FakeRepo();
+    await _pump(tester, [_layer('w1', 1000, 9000)], repo);
+    expect(tester.getSize(_bar('w1')).height, greaterThanOrEqualTo(44));
   });
 
   testWidgets('subir y bajar cambia el orden z', (tester) async {

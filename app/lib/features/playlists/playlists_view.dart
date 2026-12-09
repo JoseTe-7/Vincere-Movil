@@ -23,16 +23,68 @@ import 'library_clips_provider.dart';
 import 'presentation_page.dart';
 
 /// "Recopilaciones" tab of the library: playlists of clips from any session.
-class PlaylistsView extends ConsumerWidget {
+class PlaylistsView extends ConsumerStatefulWidget {
   const PlaylistsView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final dossiers = ref.watch(dossiersProvider);
+  ConsumerState<PlaylistsView> createState() => _PlaylistsViewState();
+}
+
+/// "Export data" toolbar action (CSV / Sportscode XML) shared by the library screens. [loadClips]
+/// resolves the clips lazily, in export order.
+ToolbarAction dataExportToolbarAction(
+  BuildContext context,
+  WidgetRef ref, {
+  required String name,
+  required Future<List<LibraryClip>> Function(WidgetRef ref) loadClips,
+  String collection = '',
+  bool enabled = true,
+}) {
+  final l10n = AppLocalizations.of(context);
+  return ToolbarAction(
+    key: const ValueKey('data-export-menu'),
+    icon: Icons.table_chart_outlined,
+    tooltip: l10n.toolbarExportData,
+    onPressed: !enabled
+        ? null
+        : () async {
+            final format = await showActionSheet<DataExportFormat>(
+              context,
+              title: l10n.toolbarExportData,
+              items: [
+                ActionSheetItem(label: l10n.dataExportCsv, icon: Icons.description_outlined, value: DataExportFormat.csv),
+                ActionSheetItem(label: l10n.dataExportXml, icon: Icons.code_rounded, value: DataExportFormat.xml),
+              ],
+            );
+            if (format == null || !context.mounted) return;
+            final clips = await loadClips(ref);
+            if (!context.mounted || clips.isEmpty) return;
+            await exportClipData(context, ref, name: name, clips: clips, format: format, collection: collection);
+          },
+  );
+}
+
+class _PlaylistsViewState extends ConsumerState<PlaylistsView> {
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final all = ref.watch(dossiersProvider);
+    final dossiers = [
+      for (final d in all)
+        if (_query.isEmpty || d.name.toLowerCase().contains(_query)) d,
+    ];
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     return Stack(children: [
-      if (dossiers.isEmpty)
+      if (all.isEmpty)
         Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(32),
@@ -50,45 +102,58 @@ class PlaylistsView extends ConsumerWidget {
           ),
         )
       else
-        ListView.builder(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
-          itemCount: dossiers.length,
-          itemBuilder: (context, i) {
-            final d = dossiers[i];
-            return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
-              key: ValueKey('dossier-${d.id}'),
-              child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  child: Icon(Icons.playlist_play_rounded, color: theme.colorScheme.onPrimaryContainer),
-                ),
-                title: Text(d.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text(l10n.l10nFixDossierSubtitle(d.items.length, DateFormat.yMMMd().format(d.createdAt))),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(
-                    key: ValueKey('dossier-present-${d.id}'),
-                    tooltip: AppLocalizations.of(context).presentationAction,
-                    icon: const Icon(Icons.play_circle_outline_rounded),
-                    onPressed: d.items.isEmpty ? null : () => Navigator.of(context).push(PresentationPage.route(d.id)),
-                  ),
-                  IconButton(
-                    tooltip: l10n.l10nFixDossierDelete,
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () => _confirmDelete(context, ref, d),
-                  ),
-                ]),
-                onTap: () => Navigator.of(context).push(DossierPage.route(d.id)),
-              ),
-            );
-          },
-        ),
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          LibraryToolbar(
+            moreLabel: l10n.toolbarMore,
+            search: LibrarySearch(
+              key: const ValueKey('dossier-search'),
+              controller: _searchController,
+              hint: l10n.toolbarSearchCollections,
+              clearTooltip: l10n.libraryClearSearch,
+              onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+            ),
+          ),
+          Expanded(
+            child: ListView.separated(
+              padding: const EdgeInsets.only(bottom: 96),
+              itemCount: dossiers.length,
+              separatorBuilder: (_, _) => const FlatDivider(),
+              itemBuilder: (context, i) {
+                final d = dossiers[i];
+                return FlatListRow(
+                  key: ValueKey('dossier-${d.id}'),
+                  icon: Icons.playlist_play_rounded,
+                  title: d.name,
+                  meta: [l10n.l10nFixDossierSubtitle(d.items.length, DateFormat.yMMMd().format(d.createdAt))],
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    ToolbarIconButton(
+                      key: ValueKey('dossier-present-${d.id}'),
+                      action: ToolbarAction(
+                        tooltip: l10n.presentationAction,
+                        icon: Icons.play_circle_outline_rounded,
+                        onPressed: d.items.isEmpty ? null : () => Navigator.of(context).push(PresentationPage.route(d.id)),
+                      ),
+                    ),
+                    ToolbarIconButton(
+                      action: ToolbarAction(
+                        tooltip: l10n.l10nFixDossierDelete,
+                        icon: Icons.delete_outline_rounded,
+                        onPressed: () => _confirmDelete(context, ref, d),
+                      ),
+                    ),
+                  ]),
+                  onTap: () => Navigator.of(context).push(DossierPage.route(d.id)),
+                );
+              },
+            ),
+          ),
+        ]),
       Positioned(
         right: 16,
         bottom: 16,
         child: FloatingActionButton.extended(
           key: const ValueKey('dossier-new'),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kControlRadius)),
           onPressed: () async {
             final name = await showTextInputDialog(
               context: context,
@@ -151,56 +216,10 @@ class _DossierPageState extends ConsumerState<DossierPage> {
         leading: const VincereNavigationLeading(),
         leadingWidth: 104,
         title: Text(dossier.name, overflow: TextOverflow.ellipsis),
-        actions: [
-          if (ref.watch(clubPublicAvailableProvider))
-            IconButton(
-              key: const ValueKey('dossier-publish'),
-              tooltip: l10n.clubPublicPublishAction,
-              icon: const Icon(Icons.groups_outlined),
-              onPressed: dossier.items.any((i) => byId.containsKey(i.clipId))
-                  ? () => publishClipsToClub(
-                        context,
-                        ref,
-                        subject: l10n.clubPublicSubjectDossier(dossier.name),
-                        clipIds: [
-                          for (final i in dossier.items)
-                            if (byId.containsKey(i.clipId)) i.clipId,
-                        ],
-                        collectionName: dossier.name,
-                        collectionKind: publishKindDossier,
-                      )
-                  : null,
-            ),
-          DataExportMenuButton(
-            name: dossier.name,
-            collection: dossier.name,
-            enabled: dossier.items.any((i) => byId.containsKey(i.clipId)),
-            loadClips: (ref) async {
-              final all = {for (final c in await ref.read(libraryClipsProvider.future)) c.id: c};
-              final current = ref.read(dossiersProvider).where((d) => d.id == dossier.id).firstOrNull ?? dossier;
-              return [
-                for (final i in current.items)
-                  ?all[i.clipId],
-              ];
-            },
-          ),
-          IconButton(
-            tooltip: l10n.l10nFixRename,
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () async {
-              final name = await showTextInputDialog(
-                context: context,
-                title: l10n.l10nFixDossierRename,
-                label: l10n.viewerTagName,
-                initialValue: dossier.name,
-              );
-              if (name != null) notifier.rename(dossier.id, name);
-            },
-          ),
-        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('dossier-add-clips'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kControlRadius)),
         onPressed: () async {
           final picked = await Navigator.of(context).push<List<String>>(DossierClipPicker.route(dossier));
           if (picked != null) notifier.addClips(dossier.id, picked);
@@ -210,6 +229,58 @@ class _DossierPageState extends ConsumerState<DossierPage> {
       ),
       body: SafeArea(
         child: Column(children: [
+          LibraryToolbar(
+            moreLabel: l10n.toolbarMore,
+            actions: [
+              if (ref.watch(clubPublicAvailableProvider))
+                ToolbarAction(
+                  key: const ValueKey('dossier-publish'),
+                  tooltip: l10n.clubPublicPublishAction,
+                  icon: Icons.groups_outlined,
+                  onPressed: dossier.items.any((i) => byId.containsKey(i.clipId))
+                      ? () => publishClipsToClub(
+                            context,
+                            ref,
+                            subject: l10n.clubPublicSubjectDossier(dossier.name),
+                            clipIds: [
+                              for (final i in dossier.items)
+                                if (byId.containsKey(i.clipId)) i.clipId,
+                            ],
+                            collectionName: dossier.name,
+                            collectionKind: publishKindDossier,
+                          )
+                      : null,
+                ),
+              dataExportToolbarAction(
+                context,
+                ref,
+                name: dossier.name,
+                collection: dossier.name,
+                enabled: dossier.items.any((i) => byId.containsKey(i.clipId)),
+                loadClips: (ref) async {
+                  final all = {for (final c in await ref.read(libraryClipsProvider.future)) c.id: c};
+                  final current = ref.read(dossiersProvider).where((d) => d.id == dossier.id).firstOrNull ?? dossier;
+                  return [
+                    for (final i in current.items)
+                      ?all[i.clipId],
+                  ];
+                },
+              ),
+              ToolbarAction(
+                tooltip: l10n.l10nFixRename,
+                icon: Icons.edit_outlined,
+                onPressed: () async {
+                  final name = await showTextInputDialog(
+                    context: context,
+                    title: l10n.l10nFixDossierRename,
+                    label: l10n.viewerTagName,
+                    initialValue: dossier.name,
+                  );
+                  if (name != null) notifier.rename(dossier.id, name);
+                },
+              ),
+            ],
+          ),
           SwitchListTile(
             key: const ValueKey('dossier-section-intros'),
             dense: true,
@@ -238,11 +309,12 @@ class _DossierPageState extends ConsumerState<DossierPage> {
                                 clip.entry.tagIds.map((id) => labels[id]).nonNulls.firstOrNull,
                                 clip.entry.clip.requestedAt,
                               ));
-                      return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
+                      return Column(
                         key: ValueKey('dossier-item-${item.clipId}'),
-                        child: Padding(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
                           padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
                           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             ReorderableDragStartListener(
@@ -273,43 +345,53 @@ class _DossierPageState extends ConsumerState<DossierPage> {
                             ),
                             Column(mainAxisSize: MainAxisSize.min, children: [
                               Row(mainAxisSize: MainAxisSize.min, children: [
-                                IconButton(
+                                ToolbarIconButton(
                                   key: ValueKey('dossier-up-${item.clipId}'),
-                                  tooltip: l10n.l10nFixMoveUp,
-                                  icon: const Icon(Icons.keyboard_arrow_up),
-                                  onPressed: i == 0 ? null : () => notifier.move(dossier.id, i, -1),
+                                  action: ToolbarAction(
+                                    tooltip: l10n.l10nFixMoveUp,
+                                    icon: Icons.keyboard_arrow_up_rounded,
+                                    onPressed: i == 0 ? null : () => notifier.move(dossier.id, i, -1),
+                                  ),
                                 ),
-                                IconButton(
+                                ToolbarIconButton(
                                   key: ValueKey('dossier-down-${item.clipId}'),
-                                  tooltip: l10n.l10nFixMoveDown,
-                                  icon: const Icon(Icons.keyboard_arrow_down),
-                                  onPressed: i == dossier.items.length - 1 ? null : () => notifier.move(dossier.id, i, 1),
+                                  action: ToolbarAction(
+                                    tooltip: l10n.l10nFixMoveDown,
+                                    icon: Icons.keyboard_arrow_down_rounded,
+                                    onPressed: i == dossier.items.length - 1 ? null : () => notifier.move(dossier.id, i, 1),
+                                  ),
                                 ),
                               ]),
                               Row(mainAxisSize: MainAxisSize.min, children: [
-                                IconButton(
+                                ToolbarIconButton(
                                   key: ValueKey('dossier-note-${item.clipId}'),
-                                  tooltip: l10n.l10nFixDossierNote,
-                                  icon: const Icon(Icons.edit_note),
-                                  onPressed: () async {
-                                    final note = await showTextInputDialog(
-                                      context: context,
-                                      title: l10n.l10nFixDossierNote,
-                                      label: l10n.l10nFixDossierNoteHint,
-                                      initialValue: item.note,
-                                    );
-                                    if (note != null) notifier.setNote(dossier.id, item.clipId, note);
-                                  },
+                                  action: ToolbarAction(
+                                    tooltip: l10n.l10nFixDossierNote,
+                                    icon: Icons.edit_note_rounded,
+                                    onPressed: () async {
+                                      final note = await showTextInputDialog(
+                                        context: context,
+                                        title: l10n.l10nFixDossierNote,
+                                        label: l10n.l10nFixDossierNoteHint,
+                                        initialValue: item.note,
+                                      );
+                                      if (note != null) notifier.setNote(dossier.id, item.clipId, note);
+                                    },
+                                  ),
                                 ),
-                                IconButton(
-                                  tooltip: l10n.l10nFixRemove,
-                                  icon: const Icon(Icons.close),
-                                  onPressed: () => notifier.removeClip(dossier.id, item.clipId),
+                                ToolbarIconButton(
+                                  action: ToolbarAction(
+                                    tooltip: l10n.l10nFixRemove,
+                                    icon: Icons.close_rounded,
+                                    onPressed: () => notifier.removeClip(dossier.id, item.clipId),
+                                  ),
                                 ),
                               ]),
                             ]),
                           ]),
                         ),
+                          const FlatDivider(),
+                        ],
                       );
                     },
                   ),
@@ -320,6 +402,10 @@ class _DossierPageState extends ConsumerState<DossierPage> {
               alignment: AlignmentDirectional.centerStart,
               child: FilledButton.icon(
                 key: const ValueKey('dossier-export'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kControlRadius)),
+                ),
                 onPressed: _exporting || dossier.items.isEmpty ? null : () => _export(dossier, byId),
                 icon: _exporting
                     ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -69,6 +70,24 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
   ClipEditMode? _tool;
   ClipEditMode _modeBeforePaint = ClipEditMode.trim;
   bool _saving = false;
+
+  /// The user left while an export was running: its result must be ignored (no native cancellation).
+  bool _abandoned = false;
+
+  /// The page is closing after a successful save: the preview must not be re-created.
+  bool _leaving = false;
+
+  /// While the native export runs the video controller is released (old Exynos decoders run out of
+  /// codec capacity otherwise); the editor state (layers, zooms, speed, selection) stays in memory.
+  bool _playerReleased = false;
+  bool _restoring = false;
+  String? _restoreError;
+  Duration _resumeAt = Duration.zero;
+  double _resumeSpeed = 1;
+  double _releasedAspect = 16 / 9;
+
+  /// Upper bound for the native re-encode (it may retry up to 3 times).
+  static const _exportTimeout = Duration(minutes: 10);
   bool _failed = false;
   int _durationMs = 0;
   double _startMs = 0;
@@ -848,7 +867,17 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
     if (mounted) setState(() => _editStartMs = _frameMs(position));
   }
 
-  Widget _layerTimeline({required bool enabled}) => TelestratorLayerTimeline(
+  /// Timeline height cap: 26% of the available height, never below 120 nor above 220 dp.
+  static double _timelineCap(double avail) => (avail * 0.26).clamp(120.0, 220.0).toDouble();
+
+  Widget _layerTimeline({required bool enabled, double? maxHeight, double? maxLaneRows}) => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: _layerTimelineRaw(enabled: enabled, maxHeight: maxHeight, maxLaneRows: maxLaneRows),
+      );
+
+  Widget _layerTimelineRaw({required bool enabled, double? maxHeight, double? maxLaneRows}) => TelestratorLayerTimeline(
+        maxHeight: maxHeight,
+        maxLaneRows: maxLaneRows,
         layers: _layers,
         selectedId: _selectedLayerId,
         durationMs: _durationMs,
@@ -1079,7 +1108,10 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
       return;
     }
     final sourcePath = widget.clip.stored?.filePath;
-    if (sourcePath == null) return;
+    if (sourcePath == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.viewerAuditNoSource)));
+      return;
+    }
 
     // Layers entirely outside the trim cannot be baked in: tell the user before they are left out.
     final outside = layersOutsideTrim(_layers, trimStartMs: startMs, trimEndMs: endMs);
@@ -1116,6 +1148,7 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
     setState(() { _saving = true; _error = null; });
     _cancelFreeze();
     TelestratorBitmaps? bitmaps;
+    String? writtenPath;
     try {
       await _player?.pause();
       final db = ref.read(libraryDatabaseProvider);
@@ -1142,6 +1175,9 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
         outputSize: telestratorRasterSize(_player?.value.size ?? Size.zero),
       );
       final analysis = _analysisForSave();
+      // Free the decoder/surface held by the preview before the native transcoder asks for one.
+      await _releasePlayerForExport();
+      if (!mounted) return;
       // Manual freezes and the freezes of `freeze` layers become one list for the native side;
       // only the manual analysis is kept in the clip's sidecar.
       final nativeAnalysis = analysis.copyWith(
@@ -1152,7 +1188,7 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
           trimEndMs: endMs,
         ),
       );
-      final renderedPath = await _exportChannel.invokeMethod<String>('trimAnnotate', {
+      final exportFuture = _exportChannel.invokeMethod<String>('trimAnnotate', {
         'input': sourcePath,
         'output': outputPath,
         'startMs': startMs,
@@ -1171,6 +1207,20 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
         // Tactical zooms on the trimmed axis (before speed); applied after the drawings so they zoom with the picture.
         if (nativeAnalysis.zoomRegions.isNotEmpty) 'zooms': nativeZoomsPayload(nativeAnalysis.zoomRegions),
       });
+      final String? renderedPath;
+      try {
+        renderedPath = await exportFuture.timeout(_exportTimeout);
+      } on TimeoutException {
+        // No native cancellation: whatever it writes later is deleted as soon as it arrives.
+        unawaited(exportFuture.then((late) => _deleteQuietly(late ?? outputPath), onError: (_) => _deleteQuietly(outputPath)));
+        if (mounted && !_abandoned) setState(() => _error = (l) => l.viewerAuditExportTimeout);
+        return;
+      }
+      writtenPath = renderedPath;
+      if (_abandoned || !mounted) {
+        await _deleteQuietly(renderedPath ?? outputPath);
+        return;
+      }
       if (renderedPath == null) throw StateError(l10n.viewerEditExporterNoOutput);
       final file = File(renderedPath);
       if (!await file.exists() || await file.length() == 0) {
@@ -1188,6 +1238,7 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
       }
 
       final now = DateTime.now();
+      try {
       await db.addClip(ClipsCompanion.insert(
         id: newId,
         sessionId: sourceRow.sessionId,
@@ -1205,6 +1256,13 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
         updatedAt: now,
       ));
       await db.setClipTags(newId, [for (final tag in widget.tags) tag.id]);
+      } catch (_) {
+        // The row was not (fully) written: do not leave the exported MP4 orphaned.
+        await db.deleteClips([newId]).then((_) {}, onError: (_) {});
+        await _deleteQuietly(renderedPath);
+        writtenPath = null;
+        rethrow;
+      }
       if (!mounted) return;
       // The drawings are baked into the new video (not written as a sidecar: that would draw them
       // twice, and speed changes / holds shift the timeline). Say so explicitly.
@@ -1221,13 +1279,107 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
           duration: Duration(seconds: baked || sidecarWarning != null ? 8 : 4),
         ),
       );
+      _leaving = true;
       Navigator.of(context).pop(true);
     } catch (error) {
+      if (writtenPath != null) await _deleteQuietly(writtenPath);
       if (mounted) setState(() => _error = (l) => l.viewerEditSaveFailed('$error'));
     } finally {
       await bitmaps?.dispose();
       if (mounted) setState(() => _saving = false);
+      // Success, error, timeout: bring the preview back where it was (not if the user left).
+      if (mounted && !_abandoned && !_leaving) unawaited(_restorePlayer());
     }
+  }
+
+  /// Pauses and disposes the preview controller, remembering position and speed. The video widget is
+  /// replaced by a placeholder first so no surface keeps referencing the controller.
+  Future<void> _releasePlayerForExport() async {
+    final player = _player;
+    if (player == null) return;
+    final value = player.value;
+    _resumeAt = value.position;
+    _resumeSpeed = value.playbackSpeed;
+    if (value.isInitialized && value.aspectRatio > 0) _releasedAspect = value.aspectRatio;
+    _cancelFreeze();
+    _ticker?.stop();
+    _wasPlaying = false;
+    player.removeListener(_onPlayer);
+    setState(() {
+      _player = null;
+      _playerReleased = true;
+      _restoreError = null;
+    });
+    // Let the frame drop the VideoPlayer widget before the controller (and its surface) goes away.
+    // Timeout: with the app in background no frame is scheduled and endOfFrame would never complete.
+    await WidgetsBinding.instance.endOfFrame.timeout(const Duration(milliseconds: 800), onTimeout: () {});
+    try {
+      await player.pause();
+    } catch (_) {}
+    try {
+      await player.dispose();
+    } catch (error) {
+      debugPrint('ClipEditPage: player.dispose failed: $error');
+    }
+  }
+
+  /// Re-creates and initialises the controller at the position it had before the export.
+  Future<void> _restorePlayer() async {
+    if (!mounted || _player != null || _restoring || !_playerReleased) return;
+    final stored = widget.clip.stored;
+    if (stored == null) return;
+    _restoring = true;
+    final player = stored.createPlayer();
+    setState(() {
+      _player = player;
+      _restoreError = null;
+    });
+    try {
+      await player.initialize();
+      if (!mounted || !identical(player, _player)) return;
+      await player.setVolume(0);
+      await player.pause();
+      await player.seekTo(_resumeAt);
+      await player.setPlaybackSpeed(_followActive ? _followRate : _resumeSpeed);
+      if (!mounted || !identical(player, _player)) return;
+      player.addListener(_onPlayer);
+      _syncClock(player);
+      setState(() => _playerReleased = false);
+    } catch (error) {
+      if (identical(player, _player)) _player = null;
+      unawaited(player.dispose().catchError((Object _) {}));
+      if (mounted) setState(() => _restoreError = '$error');
+    } finally {
+      _restoring = false;
+    }
+  }
+
+  Future<void> _deleteQuietly(String path) async {
+    try {
+      final f = File(path);
+      if (await f.exists()) await f.delete();
+    } catch (_) {}
+  }
+
+  /// There is no native cancellation: leaving only makes the result be ignored (and its file deleted).
+  Future<void> _confirmLeaveWhileSaving() async {
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final l = AppLocalizations.of(dialogContext);
+        return AlertDialog(
+          title: Text(l.viewerAuditLeaveTitle),
+          content: Text(l.viewerAuditLeaveBody),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(l.viewerAuditLeaveStay)),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(l.viewerAuditLeaveExit)),
+          ],
+        );
+      },
+    );
+    if (leave != true || !mounted) return;
+    _abandoned = true;
+    Navigator.of(context).pop(false);
   }
 
   // region Build
@@ -1259,131 +1411,302 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
     );
   }
 
+  /// Stands in for the video while its controller is released for the native export (or being
+  /// re-created afterwards); keeps the picture box so the 58% layout does not move.
+  Widget _releasedPlaceholder(AppLocalizations l10n) {
+    final scheme = Theme.of(context).colorScheme;
+    final failed = _restoreError != null;
+    return AspectRatio(
+      aspectRatio: _releasedAspect,
+      child: DecoratedBox(
+        key: const ValueKey('clip-edit-player-released'),
+        decoration: BoxDecoration(color: scheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: FittedBox(fit: BoxFit.scaleDown, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 280), child: Column(mainAxisSize: MainAxisSize.min, children: [
+              if (failed) ...[
+                Text(
+                  l10n.viewerExportRestoreFailed(_restoreError!),
+                  textAlign: TextAlign.center,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: scheme.error),
+                ),
+                const SizedBox(height: 8),
+                FilledButton.tonal(
+                  key: const ValueKey('clip-edit-restore-retry'),
+                  onPressed: _restoring || _saving ? null : _restorePlayer,
+                  child: Text(l10n.viewerExportRetry),
+                ),
+              ] else ...[
+                Icon(Icons.movie_creation_outlined, color: scheme.onSurfaceVariant),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.viewerExportPlayerReleased,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ]))),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final player = _player;
     final initialized = player?.value.isInitialized ?? false;
-    if (_mode == ClipEditMode.paint && initialized) return _buildPaint(context, player!);
+    if (_mode == ClipEditMode.paint && initialized && !_playerReleased) return _buildPaint(context, player!);
 
     final l10n = AppLocalizations.of(context);
-    final reduce = MediaQuery.disableAnimationsOf(context);
+    final screen = MediaQuery.sizeOf(context);
+    // Phone in landscape: compact AppBar and a side panel instead of a bottom zone.
+    final phoneLandscape = screen.width > screen.height && screen.height < 560;
+    final canSave = initialized && !_saving && !_failed && _durationMs > _minimumClipMs;
     return PopScope(
       canPop: !_saving,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _saving) _confirmLeaveWhileSaving();
+      },
       child: Scaffold(
-      appBar: AppBar(
-        leading: const VincereNavigationLeading(),
-        leadingWidth: 104,
-        title: Text(AppLocalizations.of(context).viewerEditTitle),
-      ),
-      body: SafeArea(
-        child: WideContentFrame(
-          maxWidth: 1280,
-          child: Column(
-          children: [
-            Expanded(
-              child: Center(
-                child: initialized
-                    ? _videoStack(player!, painting: false)
-                    : _failed
-                        ? Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Text(_error?.call(AppLocalizations.of(context)) ?? AppLocalizations.of(context).viewerEditOpenFallback, textAlign: TextAlign.center),
-                          )
-                        : const CircularProgressIndicator(),
-              ),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
-                  tooltip: l10n.viewerReviewPrevFrame,
-                  onPressed: initialized && !_saving ? () => _stepFrame(-1) : null,
-                  icon: const Icon(Icons.skip_previous),
-                ),
-                IconButton.filled(
-                  key: const ValueKey('clip-edit-play-pause'),
-                  iconSize: 38,
-                  onPressed: initialized && !_saving ? _togglePreview : null,
-                  icon: Icon(player?.value.isPlaying == true ? Icons.pause : Icons.play_arrow),
-                ),
-                IconButton(
-                  tooltip: l10n.viewerReviewNextFrame,
-                  onPressed: initialized && !_saving ? () => _stepFrame(1) : null,
-                  icon: const Icon(Icons.skip_next),
-                ),
-              ],
-            ),
-            if (player != null && initialized)
-              ValueListenableBuilder<VideoPlayerValue>(
-                valueListenable: player,
-                builder: (context, value, _) {
-                  final position = value.position.inMilliseconds.clamp(0, _durationMs).toDouble();
-                  return Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                    child: Row(children: [
-                      Text(_time(position)),
-                      Expanded(
-                        child: Slider(
-                          key: const ValueKey('clip-edit-preview-position'),
-                          min: 0,
-                          max: _durationMs.toDouble().clamp(1, double.infinity).toDouble(),
-                          value: position.clamp(0, _durationMs.toDouble().clamp(1, double.infinity)).toDouble(),
-                          onChangeStart: !_saving ? (_) { _cancelFreeze(); player.pause(); } : null,
-                          onChanged: !_saving ? (ms) {
-                            player.seekTo(Duration(milliseconds: ms.round()));
-                          } : null,
-                        ),
+        appBar: AppBar(
+          bottom: _saving
+              ? PreferredSize(
+                  preferredSize: const Size.fromHeight(30),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      const LinearProgressIndicator(minHeight: 3),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
+                        child: Text(l10n.viewerAuditExporting, style: Theme.of(context).textTheme.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
                       ),
-                      Text(_time(_durationMs.toDouble())),
                     ]),
-                  );
-                },
-              ),
-            if (initialized)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.4),
-                  child: SingleChildScrollView(child: _layerTimeline(enabled: true)),
-                ),
-              ),
-            AnimatedSize(
-              duration: reduce ? Duration.zero : const Duration(milliseconds: 200),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              child: AnimatedSwitcher(
-                duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
-                child: KeyedSubtree(
-                  key: ValueKey(_tool),
-                  child: _modePanel(context, initialized),
-                ),
-              ),
-            ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Text(_error!(AppLocalizations.of(context)), style: TextStyle(color: Theme.of(context).colorScheme.error)),
-              ),
-            _toolBar(context, enabled: initialized && !_saving),
+                  ),
+                )
+              : null,
+          toolbarHeight: phoneLandscape ? 44 : null,
+          leading: const VincereNavigationLeading(),
+          leadingWidth: 104,
+          title: Text(l10n.viewerEditTitle),
+          actions: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  key: const ValueKey('clip-edit-save'),
-                  onPressed: initialized && !_saving && !_failed && _durationMs > _minimumClipMs ? _saveEditedClip : null,
-                  icon: _saving
-                      ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.save_outlined),
-                  label: Text(_saving ? AppLocalizations.of(context).viewerEditSaving : AppLocalizations.of(context).viewerEditSaveNew),
-                ),
+              padding: const EdgeInsets.only(right: 12),
+              child: FilledButton.tonal(
+                key: const ValueKey('clip-edit-save'),
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 14)),
+                onPressed: canSave ? _saveEditedClip : null,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  _saving
+                      ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.save_outlined, size: 18),
+                  const SizedBox(width: 6),
+                  Text(_saving ? l10n.viewerEditSaving : l10n.viewerLayoutSave),
+                ]),
               ),
             ),
           ],
         ),
+        body: SafeArea(
+          child: WideContentFrame(
+            maxWidth: 1280,
+            child: LayoutBuilder(builder: (context, box) {
+              final w = box.maxWidth;
+              final h = box.maxHeight;
+              final tablet = screen.shortestSide >= 600;
+              final twoPane = phoneLandscape || w >= 900;
+              final playerArea = Center(
+                child: _playerReleased
+                    ? _releasedPlaceholder(l10n)
+                    : initialized
+                    ? _videoStack(player!, painting: false)
+                    : _failed
+                        ? Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Text(_error?.call(l10n) ?? l10n.viewerEditOpenFallback, textAlign: TextAlign.center),
+                          )
+                        : const CircularProgressIndicator(),
+              );
+              if (twoPane) {
+                // Player and controls side by side; the player box depends only on the available
+                // size, never on the layers or the open panel.
+                final panelWidth = phoneLandscape ? math.min(340.0, w * 0.45) : w * 0.4;
+                return Row(children: [
+                  Expanded(child: playerArea),
+                  SizedBox(
+                    key: const ValueKey('clip-edit-side-panel'),
+                    width: panelWidth,
+                    child: _bottomZone(
+                      context,
+                      player,
+                      initialized,
+                      timelineMax: phoneLandscape ? h : (h * 0.45).clamp(200.0, 420.0).toDouble(),
+                      laneRows: phoneLandscape ? 2 : null,
+                    ),
+                  ),
+                ]);
+              }
+              // Vertical: guaranteed player height (58% phone, 60% tablet) computed from the available
+              // height; the rest belongs to the bottom zone whose Expanded is the timeline.
+              final playerHeight = h * (tablet ? 0.60 : 0.58);
+              return Column(children: [
+                SizedBox(key: const ValueKey('clip-edit-player-area'), height: playerHeight, width: double.infinity, child: playerArea),
+                Expanded(child: _bottomZone(context, player, initialized, timelineMax: _timelineCap(h))),
+              ]);
+            }),
+          ),
         ),
       ),
+    );
+  }
+
+  /// Height reserved for the tool bar (4 dp padding + 48 dp buttons); the context sheet sits above it.
+  static const _toolBarExtent = 52.0;
+
+  /// Everything under (or beside) the player: transport + scrubber in one row, the timeline in the
+  /// Expanded slot, the tool bar, and the context sheet floating above the tool bar.
+  Widget _bottomZone(
+    BuildContext context,
+    VideoPlayerController? player,
+    bool initialized, {
+    required double timelineMax,
+    double? laneRows,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return LayoutBuilder(builder: (context, zone) {
+      final sheetMax = math.max(zone.maxHeight * 0.30, 110.0);
+      return Stack(children: [
+        Column(children: [
+          _transportRow(l10n, player, initialized, showTotal: zone.maxWidth >= 340 && MediaQuery.textScalerOf(context).scale(10) <= 15),
+          Expanded(
+            child: initialized || _playerReleased
+                ? Align(
+                    alignment: Alignment.topCenter,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
+                      child: _layerTimeline(enabled: true, maxHeight: timelineMax, maxLaneRows: laneRows),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+              child: Text(_error!(l10n), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ),
+          SizedBox(height: _toolBarExtent, child: _toolBar(context, enabled: initialized && !_saving)),
+        ]),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: _toolBarExtent,
+          child: _contextSheet(context, initialized, sheetMax, reduce),
+        ),
+      ]);
+    });
+  }
+
+  /// Previous / play / next + scrubber + times in a single row.
+  Widget _transportRow(AppLocalizations l10n, VideoPlayerController? player, bool initialized, {required bool showTotal}) {
+    final tabular = Theme.of(context).textTheme.labelSmall?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    final timeScaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+    const compact = BoxConstraints(minWidth: 44, minHeight: 44);
+    return SizedBox(
+      height: 48,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(children: [
+          IconButton(
+            tooltip: l10n.viewerReviewPrevFrame,
+            constraints: compact,
+            padding: EdgeInsets.zero,
+            onPressed: initialized && !_saving ? () => _stepFrame(-1) : null,
+            icon: const Icon(Icons.skip_previous),
+          ),
+          IconButton.filled(
+            key: const ValueKey('clip-edit-play-pause'),
+            iconSize: 26,
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            padding: EdgeInsets.zero,
+            onPressed: initialized && !_saving ? _togglePreview : null,
+            icon: Icon(player?.value.isPlaying == true ? Icons.pause : Icons.play_arrow),
+          ),
+          IconButton(
+            tooltip: l10n.viewerReviewNextFrame,
+            constraints: compact,
+            padding: EdgeInsets.zero,
+            onPressed: initialized && !_saving ? () => _stepFrame(1) : null,
+            icon: const Icon(Icons.skip_next),
+          ),
+          if (player != null && initialized)
+            Expanded(
+              child: ValueListenableBuilder<VideoPlayerValue>(
+                valueListenable: player,
+                builder: (context, value, _) {
+                  final position = value.position.inMilliseconds.clamp(0, _durationMs).toDouble();
+                  final max = _durationMs.toDouble().clamp(1, double.infinity).toDouble();
+                  return Row(children: [
+                    Text(_time(position), style: tabular, textScaler: timeScaler),
+                    Expanded(
+                      child: Slider(
+                        key: const ValueKey('clip-edit-preview-position'),
+                        min: 0,
+                        max: max,
+                        value: position.clamp(0, max).toDouble(),
+                        onChangeStart: !_saving ? (_) { _cancelFreeze(); player.pause(); } : null,
+                        onChanged: !_saving ? (ms) {
+                          player.seekTo(Duration(milliseconds: ms.round()));
+                        } : null,
+                      ),
+                    ),
+                    if (showTotal) Text(_time(_durationMs.toDouble()), style: tabular, textScaler: timeScaler),
+                  ]);
+                },
+              ),
+            )
+          else
+            const Spacer(),
+        ]),
       ),
+    );
+  }
+
+  /// Speed / zoom options as a bottom sheet over the zone: capped at ~30% of it, scrolls inside and
+  /// never changes the player or timeline size.
+  Widget _contextSheet(BuildContext context, bool initialized, double maxHeight, bool reduce) {
+    final scheme = Theme.of(context).colorScheme;
+    final show = initialized && (_tool == ClipEditMode.speed || _tool == ClipEditMode.zoom);
+    return AnimatedSwitcher(
+      duration: reduce ? Duration.zero : const Duration(milliseconds: 220),
+      reverseDuration: reduce ? Duration.zero : const Duration(milliseconds: 160),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: Tween<Offset>(begin: const Offset(0, 0.12), end: Offset.zero).animate(animation),
+          child: child,
+        ),
+      ),
+      child: show
+          ? Material(
+              key: ValueKey('clip-context-sheet-$_tool'),
+              color: scheme.surfaceContainerHigh,
+              elevation: 3,
+              shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
+              clipBehavior: Clip.antiAlias,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: maxHeight),
+                child: SizedBox(width: double.infinity, child: _modePanel(context, initialized)),
+              ),
+            )
+          : const SizedBox.shrink(key: ValueKey('clip-context-sheet-none')),
     );
   }
 
@@ -1450,10 +1773,13 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
               color: Theme.of(context).colorScheme.surface,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.42),
-                  child: SingleChildScrollView(child: _layerTimeline(enabled: true)),
-                ),
+                child: Builder(builder: (context) {
+                  final cap = _timelineCap(MediaQuery.sizeOf(context).height);
+                  return ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: cap),
+                    child: _layerTimeline(enabled: true, maxHeight: cap),
+                  );
+                }),
               ),
             ),
           ]),
@@ -1499,7 +1825,7 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
                       borderRadius: BorderRadius.circular(kControlRadius),
                       onTap: enabled ? () => _toggleTool(t.mode) : null,
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 56),
+                        constraints: const BoxConstraints(minHeight: 48),
                         child: Semantics(
                           button: true,
                           selected: _tool == t.mode,
@@ -1516,7 +1842,11 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
                                       : scheme.onSurfaceVariant,
                             ),
                             const SizedBox(height: 2),
-                            Text(t.label, style: Theme.of(context).textTheme.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            // Capped so the fixed-height toolbar never overflows at large system text scales.
+                            MediaQuery.withClampedTextScaling(
+                              maxScaleFactor: 1.3,
+                              child: Text(t.label, style: Theme.of(context).textTheme.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            ),
                           ]),
                         ),
                       ),
@@ -1547,10 +1877,8 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
               label: Text(label),
               onPressed: initialized && !_saving ? () => _applyZoomPreset(rect) : null,
             );
-        return ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.3),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+        return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 FilledButton.tonalIcon(
@@ -1593,15 +1921,12 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
                     key: const ValueKey('clip-zoom-hint'), style: small),
               ),
             ]),
-          ),
         );
       case ClipEditMode.speed:
         final selected = _selectedSegment != null && _selectedSegment! < _segments.length ? _segments[_selectedSegment!] : null;
         final activeRate = selected?.rate ?? _pendingRate;
-        return ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.3),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+        return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 for (final r in speedRates)
@@ -1684,7 +2009,6 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
                 ),
               Padding(padding: const EdgeInsets.only(top: 4), child: Text(l10n.clipEditSpeedPreviewNote, style: small)),
             ]),
-          ),
         );
     }
   }

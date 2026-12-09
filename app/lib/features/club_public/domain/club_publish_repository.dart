@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 
 import '../../club/club_role.dart';
@@ -97,6 +99,7 @@ class PublishRequest {
     this.tags = const [],
     this.collectionName,
     this.collectionKind,
+    this.collectionId,
   });
 
   final String clipId;
@@ -117,6 +120,9 @@ class PublishRequest {
   /// Set when the clip is published as part of a session or a recopilación.
   final String? collectionName;
   final String? collectionKind;
+
+  /// Stable id of that collection, to group its clips. Null: derived from name, team and author.
+  final String? collectionId;
 }
 
 /// A clip of the public library, as listed (no private data: this is exactly what was published).
@@ -140,6 +146,8 @@ class PublishedClip {
     this.tags = const [],
     this.collectionName,
     this.collectionKind,
+    this.collectionId,
+    this.thumbnailRef,
     this.sizeBytes,
     this.downloaded = false,
     this.localClipId,
@@ -165,6 +173,13 @@ class PublishedClip {
   final List<PublishedTag> tags;
   final String? collectionName;
   final String? collectionKind;
+
+  /// Stable id of the collection (session or recopilación) it was published with: clips with the
+  /// same id belong together, whatever the display name. Null when published on its own.
+  final String? collectionId;
+
+  /// Changes when the published thumbnail changes (a cache key for the UI); null: published without one.
+  final String? thumbnailRef;
   final int? sizeBytes;
 
   /// A copy of it was imported into this device's library.
@@ -215,9 +230,22 @@ class PublicFilter {
 /// Result of pulling the shared folder: [skipped] are entries that could not be read.
 @immutable
 class PublicRefreshResult {
-  const PublicRefreshResult({required this.count, this.skipped = 0});
+  const PublicRefreshResult({
+    required this.count,
+    this.skipped = 0,
+    this.indexed = 0,
+    this.folders = 0,
+    this.truncated = false,
+  });
   final int count;
   final int skipped;
+
+  /// Videos found by the recursive walk (published ones included); [folders] visited folders.
+  final int indexed;
+  final int folders;
+
+  /// The walk hit its depth/call limits or a page cap: the list may be incomplete.
+  final bool truncated;
 }
 
 /// Outcome of publishing several clips (a session or a recopilación).
@@ -227,6 +255,25 @@ class PublishBatchResult {
   final int published;
   final int failed;
   final ClubPublicException? firstError;
+}
+
+/// Where a public clip is played from. The player never needs to know about Drive.
+sealed class PlaybackSource {
+  const PlaybackSource();
+}
+
+/// A copy already in this device's library.
+class LocalPlayback extends PlaybackSource {
+  const LocalPlayback(this.path);
+  final String path;
+}
+
+/// Streamed over HTTP: nothing is downloaded to disk. [headers] returns authorization headers
+/// valid right now; with `forceRefresh` it discards the cached credentials first.
+class RemotePlayback extends PlaybackSource {
+  const RemotePlayback({required this.uri, required this.headers});
+  final Uri uri;
+  final Future<Map<String, String>> Function({bool forceRefresh}) headers;
 }
 
 /// The club's public library: what the coaching staff share with each other.
@@ -251,7 +298,16 @@ abstract class ClubPublishRepository {
   /// [publish] for each request, one after another; a failing clip does not stop the others.
   Future<PublishBatchResult> publishAll(List<PublishRequest> requests, {void Function(int done, int total)? onProgress});
 
-  /// Downloads the video of [id] to [destinationPath], verifying its checksum.
+  /// How to play [id] without saving it: the library copy when this device has one, else a stream.
+  /// Never downloads the video ([ClubPublicErrorKind.notFound] when [id] is not listed).
+  Future<PlaybackSource> playbackSource(String id);
+
+  /// Small preview image of [id] from the on-device thumbnail cache (downloaded on first use), or
+  /// null when there is none or it cannot be fetched (offline): show a placeholder.
+  Future<File?> thumbnail(String id);
+
+  /// Downloads the video of [id] to [destinationPath], verifying its checksum. This is the explicit
+  /// "save to my library" path; playing never goes through it.
   Future<PublishedClip> download(String id, {required String destinationPath});
 
   /// Records that a copy of [id] was imported into the local library.
