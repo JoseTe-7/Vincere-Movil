@@ -8,10 +8,11 @@
          The gal plugin still gates album writes on it up to API 29 (Android 10, scoped storage), so
          maxSdkVersion must be 29, not 28. From API 30 no write permission exists or is needed. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" tools:node="replace" />
+    <!-- Microphone: live video and the audio of the full-session recording. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Coach (Viewer) link kept alive with the screen off: foreground service + WakeLock/WifiLock.
          FOREGROUND_SERVICE_* are also declared by the capture plugin; repeated here on purpose. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

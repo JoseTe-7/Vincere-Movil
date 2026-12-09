@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:replay_protocol/replay_protocol.dart';
 
-import '../../../app/theme.dart';
+import '../../../app/ui_kit.dart';
 import '../../../core/capabilities.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../discovery/discovered_camera.dart';
@@ -35,12 +35,7 @@ class _FormFrame extends StatelessWidget {
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-              ),
-            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
           ),
         ),
       );
@@ -81,162 +76,148 @@ class _AddressFormState extends ConsumerState<AddressForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final palette = VincerePalette.of(context);
     final error = ref.watch(viewerSetupProvider.select((s) => s.error));
     final canScan = ref.watch(qrScannerAvailableProvider).value ?? false;
     final canBrowse = ref.watch(capabilitiesProvider).canBrowseNsd;
 
-    // Top: the monitoring area (what is reachable right now). Bottom: the one-hand console.
-    final monitor = DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: palette.heroColors,
+    final back = Row(children: [
+      IconButton(
+        key: const ValueKey('connect-camera-back'),
+        tooltip: l10n.l10nFixConnectBackToMenu,
+        onPressed: () => context.go('/'),
+        icon: const Icon(Icons.arrow_back),
+      ),
+      const SizedBox(width: 4),
+      Expanded(
+        child: Text(
+          l10n.viewerConnectTitle,
+          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
         ),
       ),
-      child: Theme(
-        data: theme.copyWith(
-          textTheme: theme.textTheme.apply(bodyColor: palette.onHero, displayColor: palette.onHero),
-          listTileTheme: ListTileThemeData(textColor: palette.onHero, iconColor: palette.onHero),
-          cardTheme: theme.cardTheme.copyWith(color: Colors.white.withValues(alpha: .10), elevation: 0),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              IconButton(
-                key: const ValueKey('connect-camera-back'),
-                tooltip: 'Volver al menú',
-                color: palette.onHero,
-                onPressed: () => context.go('/'),
-                icon: const Icon(Icons.arrow_back),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  l10n.viewerConnectTitle,
-                  style: theme.textTheme.titleLarge?.copyWith(color: palette.onHero, fontWeight: FontWeight.w800),
-                ),
-              ),
-              Icon(Icons.sensors, color: palette.onHeroMuted),
-            ]),
-            const SizedBox(height: 12),
-            if (canBrowse)
-              const _NearbyCameras()
-            else
-              Text('Escanea el QR de la cámara o escribe su dirección.', style: TextStyle(color: palette.onHeroMuted)),
-          ]),
-        ),
-      ),
-    );
+      Icon(Icons.sensors, color: theme.colorScheme.primary),
+    ]);
 
-    Widget actionCard({
+    Widget actionTile({
       required Key key,
       required IconData icon,
       required String title,
       required String subtitle,
       required VoidCallback onTap,
     }) =>
-        Card(
+        Material(
           key: key,
-          margin: EdgeInsets.zero,
+          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: .5),
+          borderRadius: BorderRadius.circular(kControlRadius),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: theme.colorScheme.primaryContainer, borderRadius: BorderRadius.circular(14)),
-                  child: Icon(icon, color: theme.colorScheme.primary, size: 28),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(children: [
+                Icon(icon, color: theme.colorScheme.primary, size: 24),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  ]),
                 ),
-                const SizedBox(height: 12),
-                Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 2),
-                Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ]),
             ),
           ),
         );
 
-    final cards = Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (canScan) ...[
+    final actions = [
+      if (canScan)
+        actionTile(
+          key: const ValueKey('viewer-scan-qr'),
+          icon: Icons.qr_code_scanner,
+          title: l10n.viewerScanQr,
+          subtitle: l10n.l10nFixConnectScanHint,
+          onTap: _scan,
+        ),
+      actionTile(
+        key: const ValueKey('viewer-remote-code'),
+        icon: Icons.pin_outlined,
+        title: l10n.viewerRemoteCodeButton,
+        subtitle: l10n.viewerCodeLabel,
+        onTap: () => showDialog<void>(context: context, builder: (_) => const _RemoteCodeDialog()),
+      ),
+    ];
+
+    final nearby = canBrowse
+        ? const _NearbyCameras()
+        : Text(l10n.l10nFixConnectScanOrType, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant));
+
+    final manual = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (canBrowse) SectionHeader.editorial(l10n.viewerNearbyOther),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(
-          child: actionCard(
-            key: const ValueKey('viewer-scan-qr'),
-            icon: Icons.qr_code_scanner,
-            title: l10n.viewerScanQr,
-            subtitle: 'Apunta al QR de la cámara',
-            onTap: _scan,
+          child: TextField(
+            controller: _controller,
+            // The keyboard would hide the nearby list.
+            autofocus: !canBrowse,
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+            textInputAction: TextInputAction.go,
+            onSubmitted: (_) => _submit(),
+            decoration: InputDecoration(
+              labelText: l10n.viewerAddressLabel,
+              hintText: 'http://192.168.1.20:$defaultPort',
+              errorText: pairErrorText(l10n, error),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(kControlRadius)),
+            ),
           ),
         ),
-        const SizedBox(width: 12),
-      ],
-      Expanded(
-        child: actionCard(
-          key: const ValueKey('viewer-remote-code'),
-          icon: Icons.pin_outlined,
-          title: l10n.viewerRemoteCodeButton,
-          subtitle: 'Código de 6 dígitos',
-          onTap: () => showDialog<void>(context: context, builder: (_) => const _RemoteCodeDialog()),
+        const SizedBox(width: 10),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 56),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kControlRadius)),
+          ),
+          onPressed: _submit,
+          child: Text(l10n.viewerAddressSubmit),
         ),
-      ),
+      ]),
     ]);
 
-    final console = Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (canBrowse) Text(l10n.viewerNearbyOther, style: theme.textTheme.titleSmall),
-          if (canBrowse) const SizedBox(height: 10),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-              child: TextField(
-                controller: _controller,
-                // The keyboard would hide the nearby list.
-                autofocus: !canBrowse,
-                keyboardType: TextInputType.url,
-                autocorrect: false,
-                textInputAction: TextInputAction.go,
-                onSubmitted: (_) => _submit(),
-                decoration: InputDecoration(
-                  labelText: l10n.viewerAddressLabel,
-                  hintText: 'http://192.168.1.20:$defaultPort',
-                  errorText: pairErrorText(l10n, error),
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
-              onPressed: _submit,
-              child: Text(l10n.viewerAddressSubmit),
-            ),
-          ]),
-        ]),
-      ),
-    );
+    Widget actionsColumn() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (var i = 0; i < actions.length; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            actions[i],
+          ],
+        ]);
 
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            monitor,
-            const SizedBox(height: 14),
-            IntrinsicHeight(child: cards),
-            const SizedBox(height: 14),
-            console,
-          ]),
+    return LayoutBuilder(builder: (context, c) {
+      final wide = c.maxWidth >= 720;
+      final content = wide
+          ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [nearby, const SizedBox(height: 20), manual])),
+              const SizedBox(width: 24),
+              Expanded(child: actionsColumn()),
+            ])
+          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              actionsColumn(),
+              const SizedBox(height: 20),
+              nearby,
+              const SizedBox(height: 20),
+              manual,
+            ]);
+      return Align(
+        alignment: Alignment.topCenter,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 860),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              back,
+              const SizedBox(height: 16),
+              content,
+            ]),
+          ),
         ),
-      ),
-    );
+      );
+    });
   }
 }
 
@@ -287,7 +268,7 @@ class _RemoteCodeDialogState extends ConsumerState<_RemoteCodeDialog> {
           counterText: '',
           errorText: pairErrorText(l10n, setup.error),
           errorMaxLines: 3,
-          border: const OutlineInputBorder(),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(kControlRadius)),
         ),
       ),
       actions: [
@@ -307,8 +288,7 @@ class _NearbyCameras extends ConsumerWidget {
     final theme = Theme.of(context);
     final cameras = ref.watch(discoveredCamerasProvider).value ?? const <DiscoveredCamera>[];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(l10n.viewerNearbyTitle, style: theme.textTheme.titleSmall),
-      const SizedBox(height: 8),
+      SectionHeader.editorial(l10n.viewerNearbyTitle),
       if (cameras.isEmpty)
         ListTile(
           key: const ValueKey('viewer-nearby-searching'),
@@ -318,9 +298,13 @@ class _NearbyCameras extends ConsumerWidget {
         )
       else
         for (final camera in cameras)
-          Card(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Material(
             key: ValueKey('viewer-nearby-${camera.cameraId}'),
-            margin: const EdgeInsets.only(bottom: 8),
+            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: .5),
+            borderRadius: BorderRadius.circular(kControlRadius),
+            clipBehavior: Clip.antiAlias,
             child: ListTile(
               enabled: camera.compatible,
               leading: const Icon(Icons.videocam),
@@ -328,6 +312,7 @@ class _NearbyCameras extends ConsumerWidget {
               subtitle: Text(camera.compatible ? cameraKey(camera.base) : l10n.viewerNearbyIncompatible),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => ref.read(viewerSetupProvider.notifier).setAddress(cameraKey(camera.base)),
+            ),
             ),
           ),
     ]);
@@ -366,7 +351,7 @@ class _PairFormState extends ConsumerState<PairForm> {
         alignment: AlignmentDirectional.centerStart,
         child: IconButton(
           key: const ValueKey('connect-camera-back'),
-          tooltip: 'Volver al menú',
+          tooltip: l10n.l10nFixConnectBackToMenu,
           onPressed: setup.busy ? null : () => context.go('/'),
           icon: const Icon(Icons.arrow_back),
         ),
@@ -395,7 +380,7 @@ class _PairFormState extends ConsumerState<PairForm> {
           counterText: '',
           errorText: pairErrorText(l10n, setup.error),
           errorMaxLines: 3,
-          border: const OutlineInputBorder(),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(kControlRadius)),
         ),
       ),
       const SizedBox(height: 16),

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/navigation_leading.dart';
 import '../../../app/ui_kit.dart';
 import '../../../core/widgets/text_input_dialog.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../club_public/presentation/club_public_folder_card.dart';
 import '../../library/data/library_database.dart';
 import '../../teams/team_catalog.dart';
 import '../club_labels.dart';
@@ -27,7 +29,11 @@ class ClubManagementPage extends ConsumerWidget {
     final isAdmin = ref.watch(clubScopeProvider.select((s) => s.isClubAdmin));
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.clubManageTitle)),
+      appBar: AppBar(
+        leading: const VincereNavigationLeading(),
+        leadingWidth: 104,
+        title: Text(l10n.clubManageTitle),
+      ),
       floatingActionButton: club == null || !isAdmin
           ? null
           : FloatingActionButton.extended(
@@ -45,6 +51,8 @@ class ClubManagementPage extends ConsumerWidget {
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                     children: [
+                      SectionHeader(l10n.clubPublicFolderTitle),
+                      const Padding(padding: EdgeInsets.only(bottom: 12), child: ClubPublicFolderCard()),
                       SectionHeader(l10n.clubCoachesHeader),
                       for (final coach in coaches)
                         _CoachCard(
@@ -98,6 +106,8 @@ class _CoachCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final repo = ref.read(clubRepositoryProvider);
     return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),

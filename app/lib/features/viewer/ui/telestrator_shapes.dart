@@ -8,7 +8,7 @@ import 'dart:ui';
 /// [spotlight] are editable objects (and [eraser] removes elements, it draws nothing);
 /// zones and spotlights are editable objects (see `TelestratorController`); their polylines are an export
 /// approximation generated on demand.
-enum TelestratorTool { pen, arrow, zone, spotlight, court, eraser }
+enum TelestratorTool { pen, arrow, zone, spotlight, court, text, eraser }
 
 enum ArrowStyle { straight, curved, dashed }
 
@@ -80,6 +80,7 @@ ShapeResult buildShape(TelestratorTool tool, Offset a, Offset b, double aspect, 
     case TelestratorTool.pen:
     case TelestratorTool.spotlight:
     case TelestratorTool.eraser:
+    case TelestratorTool.text:
       return const ShapeResult();
     case TelestratorTool.arrow:
       final curve = options.arrowStyle == ArrowStyle.curved ? 0.28 * options.curveSign : 0.0;

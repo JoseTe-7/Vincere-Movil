@@ -5,8 +5,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../clips/motion_track.dart';
+import '../clips/telestrator_timing.dart'
+    show
+        OverlayLayerKind,
+        TextOverlay,
+        TextOverlayStyle,
+        partitionStrokes,
+        textOverlayDefaultSize,
+        textOverlayMaxSize,
+        textOverlayMinSize;
+import '../clips/text_overlay_paint.dart';
 import 'telestrator_hit.dart';
 import 'telestrator_shapes.dart';
+import 'telestrator_text_dialog.dart';
 
 /// One freehand or shape line. Points are fractions of the video's width and height, so a stroke
 /// stays on the same spot of the picture when the screen rotates or the layout changes.
@@ -85,7 +96,7 @@ class TelestratorSpot {
   TelestratorSpot withTrack(MotionTrack? next) => TelestratorSpot(center, radius, color, track: next);
 }
 
-enum TelestratorHitKind { stroke, zone, spot }
+enum TelestratorHitKind { stroke, zone, spot, text }
 
 /// Element found under a finger by [TelestratorController.hitTest].
 @immutable
@@ -109,11 +120,12 @@ class TelestratorHit {
 }
 
 class _Snapshot {
-  const _Snapshot(this.strokes, this.zones, this.spots);
+  const _Snapshot(this.strokes, this.zones, this.spots, this.texts);
 
   final List<TelestratorStroke> strokes;
   final List<TelestratorZone> zones;
   final List<TelestratorSpot> spots;
+  final List<TextOverlay> texts;
 }
 
 /// Drawing controller for one paused frame. The editor persists the result beside the source clip
@@ -143,6 +155,7 @@ class TelestratorController extends ChangeNotifier {
   List<TelestratorStroke> _strokes = [];
   List<TelestratorZone> _zones = [];
   List<TelestratorSpot> _spots = [];
+  List<TextOverlay> _texts = [];
   final List<_Snapshot> _undo = [];
   final List<_Snapshot> _redo = [];
 
@@ -152,6 +165,9 @@ class TelestratorController extends ChangeNotifier {
   final List<Color> _recents = [];
   int? _selectedZone;
   int? _selectedSpot;
+  int? _selectedText;
+  double _textSize = textOverlayDefaultSize;
+  TextOverlayStyle _textStyle = TextOverlayStyle.pill;
   String? _selectedGroup;
   MotionRecorder? _recorder;
   bool _following = false;
@@ -175,6 +191,10 @@ class TelestratorController extends ChangeNotifier {
   List<Color> get recents => List.unmodifiable(_recents);
   int? get selectedZone => _selectedZone;
   int? get selectedSpot => _selectedSpot;
+  int? get selectedText => _selectedText;
+  double get textSize => _textSize;
+  TextOverlayStyle get textStyle => _textStyle;
+  List<TextOverlay> get texts => List.unmodifiable(_texts);
   String? get selectedGroup => _selectedGroup;
   bool get hasMotionSelection => _selectedSpot != null || _selectedGroup != null;
   bool get following => _following;
@@ -196,7 +216,7 @@ class TelestratorController extends ChangeNotifier {
   List<TelestratorStroke> get strokes => List.unmodifiable(_strokes);
   List<TelestratorZone> get zones => List.unmodifiable(_zones);
   List<TelestratorSpot> get spots => List.unmodifiable(_spots);
-  bool get isEmpty => _strokes.isEmpty && _zones.isEmpty && _spots.isEmpty;
+  bool get isEmpty => _strokes.isEmpty && _zones.isEmpty && _spots.isEmpty && _texts.isEmpty;
   bool get canUndo => _undo.isNotEmpty;
   bool get canRedo => _redo.isNotEmpty;
 
@@ -204,6 +224,7 @@ class TelestratorController extends ChangeNotifier {
     if (_tool == value) return;
     _tool = value;
     _selectedZone = null;
+    _selectedText = null;
     _eraseCandidate = null;
     if (value == TelestratorTool.eraser) {
       _selectedSpot = null;
@@ -226,6 +247,7 @@ class TelestratorController extends ChangeNotifier {
   set color(Color c) {
     _color = c.withValues(alpha: 1);
     _restyleSelectedZone();
+    _restyleSelectedText(color: _color);
     notifyListeners();
   }
 
@@ -249,6 +271,33 @@ class TelestratorController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _restyleSelectedText({Color? color, double? size, TextOverlayStyle? style}) {
+    final i = _selectedText;
+    if (i == null || i >= _texts.length) return;
+    _texts = [..._texts]..[i] = _texts[i].copyWith(
+        color: color?.toARGB32(),
+        size: size,
+        style: style,
+        bg: color == null ? null : _plateFor(color),
+      );
+  }
+
+  /// Plate colour that keeps the text readable: dark under light text and the other way round.
+  static int _plateFor(Color text) => text.computeLuminance() > 0.5 ? 0xFF000000 : 0xFFFFFFFF;
+
+  /// Size of new texts (fraction of the frame height); also resizes the selected one.
+  set textSize(double value) {
+    _textSize = value.clamp(textOverlayMinSize, textOverlayMaxSize).toDouble();
+    _restyleSelectedText(size: _textSize);
+    notifyListeners();
+  }
+
+  set textStyle(TextOverlayStyle value) {
+    _textStyle = value;
+    _restyleSelectedText(style: value);
+    notifyListeners();
+  }
+
   void _restyleSelectedZone() {
     final i = _selectedZone;
     if (i == null || i >= _zones.length) return;
@@ -257,12 +306,14 @@ class TelestratorController extends ChangeNotifier {
 
   // region History
 
-  _Snapshot _snapshot() => _Snapshot(_strokes, _zones, _spots);
+  _Snapshot _snapshot() => _Snapshot(_strokes, _zones, _spots, _texts);
 
   void _restore(_Snapshot s) {
     _strokes = s.strokes;
     _zones = s.zones;
     _spots = s.spots;
+    _texts = s.texts;
+    if (_selectedText != null && _selectedText! >= _texts.length) _selectedText = null;
     if (_selectedZone != null && _selectedZone! >= _zones.length) _selectedZone = null;
     if (_selectedSpot != null && _selectedSpot! >= _spots.length) _selectedSpot = null;
     if (_selectedGroup != null && !_strokes.any((s) => s.group == _selectedGroup)) _selectedGroup = null;
@@ -296,8 +347,10 @@ class TelestratorController extends ChangeNotifier {
     _strokes = [];
     _zones = [];
     _spots = [];
+    _texts = [];
     _selectedZone = null;
     _selectedSpot = null;
+    _selectedText = null;
     _selectedGroup = null;
     _recorder = null;
     notifyListeners();
@@ -396,6 +449,79 @@ class TelestratorController extends ChangeNotifier {
     _zones = [..._zones]..[zone] = _zones[zone].withVertices(next);
     notifyListeners();
     return true;
+  }
+
+  // endregion
+
+  // region Texts
+
+  /// Adds a text centred on [at] (frame fractions) in the current colour, size and style and selects
+  /// it. Blank text adds nothing and returns -1.
+  int addText(String text, Offset at) {
+    final value = text.trim();
+    if (value.isEmpty) return -1;
+    _checkpoint();
+    _texts = [
+      ..._texts,
+      TextOverlay(
+        text: value,
+        x: at.dx.clamp(0.0, 1.0).toDouble(),
+        y: at.dy.clamp(0.0, 1.0).toDouble(),
+        size: _textSize,
+        color: _color.toARGB32(),
+        style: _textStyle,
+        bg: _plateFor(_color),
+      ),
+    ];
+    _selectedText = _texts.length - 1;
+    notifyListeners();
+    return _selectedText!;
+  }
+
+  /// Replaces the words of text [index]; blank removes it.
+  void editText(int index, String text) {
+    if (index < 0 || index >= _texts.length) return;
+    final value = text.trim();
+    if (value == _texts[index].text) return;
+    _checkpoint();
+    if (value.isEmpty) {
+      _texts = [..._texts]..removeAt(index);
+      _selectedText = null;
+    } else {
+      _texts = [..._texts]..[index] = _texts[index].copyWith(text: value);
+    }
+    notifyListeners();
+  }
+
+  void selectText(int? index) {
+    if (_selectedText == index) return;
+    _selectedText = index;
+    final i = index;
+    if (i != null && i < _texts.length) {
+      // The sliders and the colour row show (and then edit) the style of the selected text.
+      _textSize = _texts[i].size;
+      _textStyle = _texts[i].style;
+      _color = Color(_texts[i].color).withValues(alpha: 1);
+    }
+    notifyListeners();
+  }
+
+  void moveText(int index, Offset to) {
+    if (index >= _texts.length) return;
+    _texts = [..._texts]..[index] = _texts[index].copyWith(
+        x: to.dx.clamp(0.0, 1.0).toDouble(),
+        y: to.dy.clamp(0.0, 1.0).toDouble(),
+      );
+    notifyListeners();
+  }
+
+  /// Index of the text under [local] (px in a canvas of [size]), topmost first.
+  int? textAt(Offset local, Size size) {
+    if (size.isEmpty) return null;
+    for (var i = _texts.length - 1; i >= 0; i--) {
+      if (layoutTextOverlay(_texts[i], size).box.inflate(8).contains(local)) return i;
+    }
+    return null;
   }
 
   // endregion
@@ -570,6 +696,10 @@ class TelestratorController extends ChangeNotifier {
   /// first: strokes, spotlights, then zones. With [animatableOnly] only arrows and spotlights count.
   TelestratorHit? hitTest(Offset local, Size size, {int tMs = 0, double tolerance = telestratorHitTolerance, bool animatableOnly = false}) {
     if (size.isEmpty) return null;
+    if (!animatableOnly) {
+      final text = textAt(local, size);
+      if (text != null) return TelestratorHit(TelestratorHitKind.text, text);
+    }
     final offsets = groupOffsets(tMs);
     for (var i = _strokes.length - 1; i >= 0; i--) {
       final s = _strokes[i];
@@ -628,6 +758,11 @@ class TelestratorController extends ChangeNotifier {
         if (hit.index >= _spots.length) return false;
         _checkpoint();
         _spots = [..._spots]..removeAt(hit.index);
+      case TelestratorHitKind.text:
+        if (hit.index >= _texts.length) return false;
+        _checkpoint();
+        _texts = [..._texts]..removeAt(hit.index);
+        _selectedText = null;
     }
     _eraseCandidate = null;
     if (_selectedZone != null && _selectedZone! >= _zones.length) _selectedZone = null;
@@ -729,8 +864,24 @@ class TelestratorController extends ChangeNotifier {
         });
       }
     }
+    for (final text in _texts) {
+      out.add(text.toStroke());
+    }
     return out;
   }
+
+  /// The drawing split into one entry per element (an arrow, a zone, a spotlight, a text, or the
+  /// set of free strokes): the unit of an independent layer. Concatenating the `strokes` of every
+  /// entry gives back [toJson]. Empty when nothing is drawn.
+  List<({OverlayLayerKind kind, List<Map<String, Object>> strokes})> toLayers() => [
+        for (final part in partitionStrokes([for (final s in toJson()) Map<String, Object?>.from(s)]))
+          (
+            kind: part.kind,
+            strokes: [
+              for (final s in part.strokes) {for (final e in s.entries) if (e.value != null) e.key: e.value!},
+            ],
+          ),
+      ];
 
   /// Replaces the current drawing with a previously saved snapshot. Invalid entries are ignored so
   /// a damaged legacy sidecar cannot break clip review; entries without the new optional fields
@@ -739,6 +890,7 @@ class TelestratorController extends ChangeNotifier {
     final strokes = <TelestratorStroke>[];
     final zones = <TelestratorZone>[];
     final spots = <TelestratorSpot>[];
+    final texts = <TextOverlay>[];
     for (final raw in rawStrokes) {
       final colorValue = raw['color'];
       if (colorValue is! num) continue;
@@ -748,6 +900,11 @@ class TelestratorController extends ChangeNotifier {
       final opacity = raw['opacity'] is num ? (raw['opacity'] as num).toDouble().clamp(0.0, 1.0).toDouble() : null;
       final shape = raw['shape'];
       if (shape is Map) {
+        if (shape['type'] == 'text') {
+          final text = TextOverlay.fromShape(shape, fallbackColor: strokeColor.toARGB32());
+          if (text != null) texts.add(text);
+          continue;
+        }
         if (shape['type'] == 'zone' && shape['vertices'] is List) {
           final vertices = _readPoints(shape['vertices'] as List);
           if (vertices.length >= 3) zones.add(TelestratorZone(vertices, strokeColor, width: width, opacity: opacity));
@@ -789,9 +946,11 @@ class TelestratorController extends ChangeNotifier {
     _strokes = strokes;
     _zones = zones;
     _spots = spots;
+    _texts = texts;
     _undo.clear();
     _redo.clear();
     _selectedZone = null;
+    _selectedText = null;
     _selectedSpot = null;
     _selectedGroup = null;
     _recorder = null;
@@ -849,6 +1008,7 @@ class _TelestratorCanvasState extends State<TelestratorCanvas> {
   int? _dragZone;
   int? _dragVertex;
   int? _dragSpot;
+  int? _dragText;
   bool _recordingPan = false;
   Offset? _lastErasePx;
 
@@ -974,8 +1134,30 @@ class _TelestratorCanvasState extends State<TelestratorCanvas> {
       case TelestratorTool.spotlight:
         final hit = _spotAt(local);
         _c.selectSpot(hit ?? _c.addSpot(_rel(local)));
+      case TelestratorTool.text:
+        _onTextTap(local);
       default:
         break;
+    }
+  }
+
+  /// Text tool tap: an unselected text is selected, the selected one is edited, empty space starts a
+  /// new text (blank input creates nothing).
+  Future<void> _onTextTap(Offset local) async {
+    final hit = _c.textAt(local, _size);
+    if (hit != null && _c.selectedText != hit) {
+      HapticFeedback.selectionClick();
+      _c.selectText(hit);
+      return;
+    }
+    final at = _rel(local);
+    final initial = hit == null ? '' : _c.texts[hit].text;
+    final value = await showTelestratorTextDialog(context, initial: initial);
+    if (value == null || !mounted) return;
+    if (hit == null) {
+      if (_c.addText(value, at) >= 0) HapticFeedback.selectionClick();
+    } else {
+      _c.editText(hit, value);
     }
   }
 
@@ -1008,6 +1190,13 @@ class _TelestratorCanvasState extends State<TelestratorCanvas> {
           _c.beginEdit();
         } else {
           _beginShape(p);
+        }
+      case TelestratorTool.text:
+        final hit = _c.textAt(local, _size);
+        if (hit != null) {
+          _dragText = hit;
+          _c.beginEdit();
+          _c.selectText(hit);
         }
       case TelestratorTool.spotlight:
         final hit = _spotAt(local);
@@ -1050,6 +1239,8 @@ class _TelestratorCanvasState extends State<TelestratorCanvas> {
       _c.moveVertex(_dragZone!, _dragVertex!, p);
     } else if (_dragSpot != null) {
       _c.moveSpot(_dragSpot!, p);
+    } else if (_dragText != null) {
+      _c.moveText(_dragText!, p);
     } else if (_c.tool == TelestratorTool.pen) {
       _c.extend(p);
     } else if (_start != null) {
@@ -1071,8 +1262,8 @@ class _TelestratorCanvasState extends State<TelestratorCanvas> {
     }
     _lastErasePx = null;
     final s = _start, e = _current;
-    final wasDragging = _dragVertex != null || _dragSpot != null;
-    _dragZone = _dragVertex = _dragSpot = null;
+    final wasDragging = _dragVertex != null || _dragSpot != null || _dragText != null;
+    _dragZone = _dragVertex = _dragSpot = _dragText = null;
     _start = _current = null;
     _preview.value = null;
     if (wasDragging || s == null || e == null) return;
@@ -1114,7 +1305,7 @@ class _TelestratorCanvasState extends State<TelestratorCanvas> {
                       _c.endRecording();
                     }
                     _lastErasePx = null;
-                    _dragZone = _dragVertex = _dragSpot = null;
+                    _dragZone = _dragVertex = _dragSpot = _dragText = null;
                     _start = _current = null;
                     _preview.value = null;
                   }
@@ -1296,6 +1487,21 @@ class _DrawingPainter extends CustomPainter {
       if (erasing) _line(canvas, size, Colors.white.withValues(alpha: 0.42), s.points, width + 9);
       _line(canvas, size, s.color, s.points, width);
       if (shift != null) canvas.restore();
+    }
+    final selectedText = showHandles && controller.tool == TelestratorTool.text ? controller.selectedText : null;
+    for (final (i, text) in controller.texts.indexed) {
+      final layout = layoutTextOverlay(text, size);
+      paintTextLayout(canvas, text, layout);
+      final ring = i == selectedText ? 0.9 : (candidate?.kind == TelestratorHitKind.text && candidate!.index == i ? 0.5 : 0.0);
+      if (ring > 0) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(layout.box.inflate(4), Radius.circular(layout.radius + 4)),
+          Paint()
+            ..color = Colors.white.withValues(alpha: ring)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2,
+        );
+      }
     }
     final shape = preview.value;
     if (shape != null) {

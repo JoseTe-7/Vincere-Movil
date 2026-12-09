@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -23,7 +24,29 @@ class VincerePalette extends ThemeExtension<VincerePalette> {
     required this.heroSurface,
     required this.onHero,
     required this.onHeroMuted,
+    this.success = const Color(0xFF1E9E5A),
+    this.danger = const Color(0xFFD64545),
+    this.favorite = const Color(0xFFE0A100),
+    this.warn = const Color(0xFFB36B00),
+    this.onDanger = Colors.white,
+    this.scrim = const Color(0xB3000000),
+    this.onScrim = Colors.white,
   });
+
+  /// Semantic colours (good / destructive / starred) tuned per appearance for >= 4.5:1 on surfaces.
+  final Color success;
+  final Color danger;
+  final Color favorite;
+
+  /// Warning / limited state (amber), readable on surfaces in every appearance.
+  final Color warn;
+
+  /// Content colour on a [danger] fill (>= 4.5:1 in every appearance).
+  final Color onDanger;
+
+  /// Translucent dark fill for badges laid over thumbnails, and the content colour on top of it.
+  final Color scrim;
+  final Color onScrim;
 
   /// Top-left → bottom-right gradient painted behind every route.
   final List<Color> backgroundColors;
@@ -45,6 +68,13 @@ class VincerePalette extends ThemeExtension<VincerePalette> {
     Color? heroSurface,
     Color? onHero,
     Color? onHeroMuted,
+    Color? success,
+    Color? danger,
+    Color? favorite,
+    Color? warn,
+    Color? onDanger,
+    Color? scrim,
+    Color? onScrim,
   }) =>
       VincerePalette(
         backgroundColors: backgroundColors ?? this.backgroundColors,
@@ -53,6 +83,13 @@ class VincerePalette extends ThemeExtension<VincerePalette> {
         heroSurface: heroSurface ?? this.heroSurface,
         onHero: onHero ?? this.onHero,
         onHeroMuted: onHeroMuted ?? this.onHeroMuted,
+        success: success ?? this.success,
+        danger: danger ?? this.danger,
+        favorite: favorite ?? this.favorite,
+        warn: warn ?? this.warn,
+        onDanger: onDanger ?? this.onDanger,
+        scrim: scrim ?? this.scrim,
+        onScrim: onScrim ?? this.onScrim,
       );
 
   @override
@@ -68,6 +105,13 @@ class VincerePalette extends ThemeExtension<VincerePalette> {
       heroSurface: Color.lerp(heroSurface, other.heroSurface, t)!,
       onHero: Color.lerp(onHero, other.onHero, t)!,
       onHeroMuted: Color.lerp(onHeroMuted, other.onHeroMuted, t)!,
+      success: Color.lerp(success, other.success, t)!,
+      danger: Color.lerp(danger, other.danger, t)!,
+      favorite: Color.lerp(favorite, other.favorite, t)!,
+      warn: Color.lerp(warn, other.warn, t)!,
+      onDanger: Color.lerp(onDanger, other.onDanger, t)!,
+      scrim: Color.lerp(scrim, other.scrim, t)!,
+      onScrim: Color.lerp(onScrim, other.onScrim, t)!,
     );
   }
 
@@ -79,6 +123,16 @@ class VincerePalette extends ThemeExtension<VincerePalette> {
 /// VincereHandball visual identity. Three fully specified appearances share one builder so that
 /// cards, inputs, dialogs and text keep the same contrast rules everywhere.
 abstract final class AppTheme {
+  /// Corner radii: cards / grouped surfaces and interactive controls.
+  static const double radiusCard = 12;
+  static const double radiusControl = 12;
+
+  /// Spacing scale.
+  static const double space8 = 8;
+  static const double space12 = 12;
+  static const double space16 = 16;
+  static const double space24 = 24;
+
   static const _cyan = Color(0xFF25C3E8);
   static const _cyanLight = Color(0xFF0B6E94);
 
@@ -128,6 +182,19 @@ abstract final class AppTheme {
     return hsl.toColor();
   }
 
+  static double _worstContrast(Color c, List<Color> backgrounds) =>
+      backgrounds.map((b) => _contrast(c, b)).reduce(math.min);
+
+  /// Like [_readable] but guarantees 4.5:1 against every colour in [backgrounds].
+  static Color _readableOnAll(Color color, List<Color> backgrounds, Brightness brightness) {
+    var hsl = HSLColor.fromColor(color);
+    final step = brightness == Brightness.dark ? 0.02 : -0.02;
+    for (var i = 0; i < 50 && _worstContrast(hsl.toColor(), backgrounds) < 4.5; i++) {
+      hsl = hsl.withLightness((hsl.lightness + step).clamp(0.0, 1.0));
+    }
+    return hsl.toColor();
+  }
+
   /// [color] adjusted (lightness only) so it reads at least 4.5:1 on [background]; used for accents
   /// that must sit on cards whose brightness differs from the theme's (e.g. the dark camera panel).
   static Color readableOn(Color background, Color color) => _readable(
@@ -139,6 +206,40 @@ abstract final class AppTheme {
   /// White or near-black, whichever contrasts more with [background].
   static Color _on(Color background, {Color dark = const Color(0xFF0B1118)}) =>
       _contrast(Colors.white, background) >= _contrast(dark, background) ? Colors.white : dark;
+
+  /// Unified secondary button (OutlinedButton keeps its API but renders tonal: no border).
+  static ButtonStyle _tonalButtonStyle(_Spec s, Color base, bool isDark, Brightness brightness, Size minimumSize) {
+    final fill = base.withValues(alpha: isDark ? 0.18 : 0.12);
+    // The button can sit on any surface tier: the text must read >= 4.5:1 on the worst blend.
+    final blends = <Color>[
+      for (final c in s.tonalSurfaces) Color.alphaBlend(fill, c),
+    ];
+    var fg = _readableOnAll(base, blends, brightness);
+    if (_worstContrast(fg, blends) < 4.5) fg = _readableOnAll(s.onSurface, blends, brightness);
+    final disabledFg = s.onSurface.withValues(alpha: 0.38);
+    return ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(minimumSize),
+      shape: const WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(radiusControl))),
+      ),
+      side: const WidgetStatePropertyAll(BorderSide.none),
+      textStyle: const WidgetStatePropertyAll(TextStyle(fontWeight: FontWeight.w600, letterSpacing: 0.1)),
+      backgroundColor: WidgetStateProperty.resolveWith(
+        (st) => st.contains(WidgetState.disabled) ? s.containerHighest : fill,
+      ),
+      foregroundColor: WidgetStateProperty.resolveWith(
+        (st) => st.contains(WidgetState.disabled) ? disabledFg : fg,
+      ),
+      iconColor: WidgetStateProperty.resolveWith(
+        (st) => st.contains(WidgetState.disabled) ? disabledFg : fg,
+      ),
+      overlayColor: WidgetStateProperty.resolveWith((st) {
+        if (st.contains(WidgetState.pressed)) return fg.withValues(alpha: 0.14);
+        if (st.contains(WidgetState.hovered) || st.contains(WidgetState.focused)) return fg.withValues(alpha: 0.08);
+        return null;
+      }),
+    );
+  }
 
   static ThemeData _build(_Kind kind, Color? customAccent) {
     final isDark = kind != _Kind.light;
@@ -200,6 +301,13 @@ abstract final class AppTheme {
       heroSurface: s.heroSurface,
       onHero: const Color(0xFFF2F6FA),
       onHeroMuted: const Color(0xFFC3CEDA),
+      success: isDark ? const Color(0xFF3DDC84) : const Color(0xFF16803C),
+      danger: isDark ? const Color(0xFFFF6B6B) : const Color(0xFFC62828),
+      favorite: isDark ? const Color(0xFFFFC53D) : const Color(0xFF8F5400),
+      warn: isDark ? const Color(0xFFFFB454) : const Color(0xFF9A5B00),
+      onDanger: isDark ? const Color(0xFF1A0707) : Colors.white,
+      scrim: const Color(0xB3000000),
+      onScrim: Colors.white,
     );
 
     return ThemeData(
@@ -216,7 +324,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           side: BorderSide(color: s.cardBorder),
         ),
       ),
@@ -257,34 +365,28 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: primarySize,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           textStyle: const TextStyle(fontWeight: FontWeight.w600, letterSpacing: 0.1),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           minimumSize: primarySize,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          minimumSize: primarySize,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          side: BorderSide(color: base.withValues(alpha: 0.65)),
-        ),
-      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: _tonalButtonStyle(s, base, isDark, brightness, primarySize)),
       textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(48, 48))),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: s.inputFill,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: s.outlineVariant),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: base, width: 2),
         ),
       ),
@@ -336,6 +438,9 @@ class _Spec {
   final Color container;
   final Color containerHigh;
   final Color containerHighest;
+
+  /// Surfaces a tonal button may sit on.
+  List<Color> get tonalSurfaces => [surface, containerLowest, containerLow, container, containerHigh, containerHighest];
   final Color card;
   final Color cardBorder;
   final Color divider;

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:replay_protocol/replay_protocol.dart';
 
+import '../../app/theme.dart';
 import '../../l10n/app_localizations.dart';
 
 // Full-session recording (SPEC §3.8) as both roles show it: the Camera for its own buttons, every
@@ -122,7 +123,7 @@ class _RecordingBarState extends State<RecordingBar> {
     final state = rec?.state ?? SessionRecordingState.idle;
     final enabled = widget.enabled;
     final size = widget.buttonSize;
-    final red = widget.dim ? RecordingBar.dimRed : const Color(0xFFE53935);
+    final red = widget.dim ? RecordingBar.dimRed : VincerePalette.of(context).danger;
     final fg = widget.dim ? RecordingBar.dimColor : null;
     final prefix = widget.keyPrefix;
     final constraints = BoxConstraints.tightFor(width: size, height: size);
@@ -263,7 +264,7 @@ class RecordingStatusText extends StatelessWidget {
     final (IconData icon, Color iconColor, String title) = switch (state) {
       SessionRecordingState.recording => (
           Icons.fiber_manual_record,
-          dim ? RecordingBar.dimRed : const Color(0xFFE53935),
+          dim ? RecordingBar.dimRed : VincerePalette.of(context).danger,
           '${formatRecordingClock(rec!.elapsedMs)}$part'
         ),
       SessionRecordingState.paused => (Icons.pause_circle, muted, '${l10n.recPaused(formatRecordingClock(rec!.elapsedMs))}$part'),

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:vincere_handball/app/ui_kit.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -38,7 +39,7 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
   final _urlController = TextEditingController();
   VideoPlayerController? _player;
   File? _sourceFile;
-  String _title = 'Vídeo de YouTube';
+  String? _title;
   String? _error;
   String? _sessionId;
   String? _sessionName;
@@ -123,11 +124,12 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
 
   Future<void> _loadVideo() async {
     if (_loading) return;
+    final l10n = AppLocalizations.of(context);
     final url = _urlController.text.trim();
     final uri = Uri.tryParse(url);
     const hosts = {'youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'gaming.youtube.com'};
     if (uri == null || uri.scheme != 'https' || !hosts.contains(uri.host.toLowerCase())) {
-      setState(() => _error = 'Introduce una URL válida de YouTube.');
+      setState(() => _error = l10n.l10nFixYtInvalidUrl);
       return;
     }
     setState(() { _loading = true; _error = null; _downloadProgress = null; _downloadEtaSeconds = null; });
@@ -169,7 +171,7 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
         _player = player;
         _sourceFile = file;
         player.addListener(_onPlayerChanged);
-        _title = response?['title'] as String? ?? 'Vídeo de YouTube';
+        _title = response?['title'] as String?;
         _durationMs = duration;
         _startMs = 0;
         _endMs = duration.toDouble();
@@ -192,7 +194,7 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
     } on PlatformException catch (error) {
       await pendingPlayer?.dispose();
       if (pendingFile != null) await pendingFile.delete().catchError((_) => pendingFile!);
-      if (mounted) setState(() { _loading = false; _downloadProgress = null; _downloadEtaSeconds = null; _error = error.message ?? 'No se pudo descargar el vídeo.'; });
+      if (mounted) setState(() { _loading = false; _downloadProgress = null; _downloadEtaSeconds = null; _error = error.message ?? l10n.l10nFixYtDownloadFailed; });
     } catch (error) {
       await pendingPlayer?.dispose();
       if (pendingFile != null) await pendingFile.delete().catchError((_) => pendingFile!);
@@ -249,12 +251,13 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
   }
 
   Future<void> _saveCut() async {
+    final l10n = AppLocalizations.of(context);
     final source = _sourceFile;
     if (source == null || _saving || !_ready) return;
     final start = _startMs.round();
     final end = _endMs.round();
     if (end - start < _minimumClipMs) {
-      setState(() => _error = 'Selecciona un fragmento de al menos 0,3 segundos.');
+      setState(() => _error = l10n.l10nFixYtMinSelection);
       return;
     }
     setState(() { _saving = true; _error = null; });
@@ -272,7 +275,7 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
           if (mounted) setState(() { _sessionId = activeSession.id; _sessionName = activeSession.name; });
         } else {
           final session = await db.createSession(
-            name: _title.trim().isEmpty ? 'Vídeo de YouTube' : _title.trim(),
+            name: (_title ?? '').trim().isEmpty ? l10n.l10nFixYtFinishedDefaultTitle : _title!.trim(),
             type: SessionType.other,
             templateId: _templateId ?? BuiltInTemplates.generic,
             author: ref.read(analystProfileProvider).authorLabel,
@@ -312,7 +315,7 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
         durationMs: Value(end - start),
         filePath: rendered,
         sizeBytes: await file.length(),
-        title: Value(_title),
+        title: Value(_title ?? l10n.l10nFixYtFinishedDefaultTitle),
         trimStartMs: Value(start),
         trimEndMs: Value(end),
         createdAt: now,
@@ -320,10 +323,10 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
       ));
       await db.setClipTags(id, tags.map((tag) => tag.id));
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Corte guardado en una nueva sesión de la biblioteca.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.l10nFixYtCutSaved)));
       setState(() => _saving = false);
     } catch (error) {
-      if (mounted) setState(() { _saving = false; _error = 'No se pudo guardar el corte: $error'; });
+      if (mounted) setState(() { _saving = false; _error = l10n.l10nFixYtCutSaveFailed('$error'); });
     }
   }
 
@@ -346,7 +349,7 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Espera a que termine de guardarse el corte.')),
+            SnackBar(content: Text(l10n.l10nFixYtWaitCutSaving)),
           );
         }
       },
@@ -355,17 +358,17 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
         appBar: AppBar(
           leading: const VincereNavigationLeading(),
           leadingWidth: 104,
-          title: const Text('Vídeo terminado de YouTube'),
+          title: Text(l10n.l10nFixYtFinishedTitle),
           actions: [
             if (hasLibrary && activeSession != null && player == null)
               IconButton(
-                tooltip: 'Editar etiquetas de la plantilla',
+                tooltip: l10n.l10nFixYtEditTemplateTags,
                 onPressed: () => Navigator.of(context).push(TagEditorPage.route()),
                 icon: const Icon(Icons.sell_outlined),
               ),
             if (hasLibrary && activeSession != null && player == null)
               IconButton(
-                tooltip: 'Cambiar sesión',
+                tooltip: l10n.l10nFixYtChangeSession,
                 onPressed: () {
                   ref.read(activeSessionProvider.notifier).close();
                   // Do not keep the previous local session id when the trainer chooses another
@@ -386,30 +389,30 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
             ? const SessionPickerView()
             : player == null
             ? ListView(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(16),
                 children: [
-                  const Text('Pega la URL de un vídeo de YouTube que ya haya terminado.'),
+                  Text(l10n.l10nFixYtPasteUrl),
                   const SizedBox(height: 16),
                   TextField(
                     controller: _urlController,
                     keyboardType: TextInputType.url,
                     autocorrect: false,
                     enableSuggestions: false,
-                    decoration: const InputDecoration(labelText: 'URL del vídeo', hintText: 'https://www.youtube.com/watch?v=…', border: OutlineInputBorder()),
+                    decoration: InputDecoration(labelText: l10n.l10nFixYtVideoUrl, hintText: 'https://www.youtube.com/watch?v=…', border: const OutlineInputBorder()),
                   ),
                   if (_recentUrls.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     Row(children: [
                       const Icon(Icons.history, size: 20),
                       const SizedBox(width: 8),
-                      const Expanded(child: Text('Vídeos recientes')),
+                      Expanded(child: Text(l10n.l10nFixYtRecentVideos)),
                       TextButton(
                         onPressed: () async {
                           final prefs = await SharedPreferences.getInstance();
                           await prefs.remove(_historyKey);
                           if (mounted) setState(() => _recentUrls = const []);
                         },
-                        child: const Text('Borrar historial'),
+                        child: Text(l10n.l10nFixYtClearHistory),
                       ),
                     ]),
                     for (final recent in _recentUrls)
@@ -425,7 +428,7 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
                         ),
                       ),
                   ],
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   if (_loading) ...[
                     const SizedBox(height: 12),
                     LinearProgressIndicator(
@@ -433,10 +436,10 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
                     ),
                     if (_downloadProgress != null)
                       Padding(
-                        padding: const EdgeInsets.only(top: 6),
+                        padding: const EdgeInsets.only(top: 8),
                         child: Text(
-                          'Descarga ${_downloadProgress!.toStringAsFixed(0)}%'
-                          '${_downloadEtaSeconds == null ? '' : ' · quedan aprox. ${_downloadEtaSeconds}s'}',
+                          l10n.l10nFixYtDownloadProgress(_downloadProgress!.toStringAsFixed(0)) +
+                              (_downloadEtaSeconds == null ? '' : l10n.l10nFixYtDownloadEta(_downloadEtaSeconds!)),
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -444,18 +447,18 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
                   FilledButton.icon(
                     onPressed: _loading ? null : _loadVideo,
                     icon: _loading ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.download),
-                    label: Text(_loading ? 'Descargando vídeo…' : 'Cargar vídeo'),
+                    label: Text(_loading ? l10n.l10nFixYtDownloading : l10n.l10nFixYtLoadVideo),
                   ),
                   if (_error != null) ...[const SizedBox(height: 12), _ErrorCard(message: _error!)],
                   const SizedBox(height: 12),
-                  const Text('El vídeo se descarga temporalmente en el dispositivo. Solo los cortes que guardes se incorporan a la biblioteca.'),
+                  Text(l10n.l10nFixYtDownloadNote),
                 ],
               )
             : ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  Text(_title, style: Theme.of(context).textTheme.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  if (_sessionName != null || activeSession != null) Text('Sesión: ${_sessionName ?? activeSession!.name}', style: Theme.of(context).textTheme.bodySmall),
+                  Text(_title ?? l10n.l10nFixYtFinishedDefaultTitle, style: Theme.of(context).textTheme.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  if (_sessionName != null || activeSession != null) Text(l10n.l10nFixYtSession(_sessionName ?? activeSession!.name), style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 12),
                   AspectRatio(
                     aspectRatio: 16 / 9,
@@ -468,9 +471,9 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      IconButton(onPressed: () => _seekBy(-10000), icon: const Icon(Icons.replay_10), tooltip: 'Retroceder 10 segundos'),
+                      IconButton(onPressed: () => _seekBy(-10000), icon: const Icon(Icons.replay_10), tooltip: l10n.l10nFixYtBack10),
                       IconButton.filled(onPressed: _togglePlayback, icon: Icon(player.value.isPlaying ? Icons.pause : Icons.play_arrow)),
-                      IconButton(onPressed: () => _seekBy(10000), icon: const Icon(Icons.forward_10), tooltip: 'Avanzar 10 segundos'),
+                      IconButton(onPressed: () => _seekBy(10000), icon: const Icon(Icons.forward_10), tooltip: l10n.l10nFixYtForward10),
                     ],
                   ),
                   ValueListenableBuilder<VideoPlayerValue>(
@@ -495,10 +498,11 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
                       ButtonSegment(value: 1, label: Text('1×')),
                     ],
                     selected: {_speed},
+                    style: SegmentedButton.styleFrom(minimumSize: const Size(48, 48)),
                     onSelectionChanged: (values) => _setSpeed(values.first),
                   ),
-                  const SizedBox(height: 18),
-                  Text('Selecciona el corte', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 16),
+                  SectionHeader.editorial(l10n.l10nFixYtSelectCut),
                   RangeSlider(
                     values: RangeValues(_startMs.clamp(0, _durationMs.toDouble()).toDouble(), _endMs.clamp(_startMs, _durationMs.toDouble()).toDouble()),
                     min: 0,
@@ -507,41 +511,36 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
                       if (values.end - values.start >= _minimumClipMs) setState(() { _startMs = values.start; _endMs = values.end; });
                     },
                   ),
-                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Inicio ${_time(_startMs.round())}'), Text('Fin ${_time(_endMs.round())}')]),
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(l10n.l10nFixYtStartAt(_time(_startMs.round()))), Text(l10n.l10nFixYtEndAt(_time(_endMs.round())))]),
                   Row(children: [
-                    Expanded(child: OutlinedButton(onPressed: _saving ? null : _markStart, child: const Text('Marcar inicio aquí'))),
+                    Expanded(child: OutlinedButton(onPressed: _saving ? null : _markStart, child: Text(l10n.l10nFixYtMarkStart))),
                     const SizedBox(width: 8),
-                    Expanded(child: OutlinedButton(onPressed: _saving ? null : _markEnd, child: const Text('Marcar fin aquí'))),
+                    Expanded(child: OutlinedButton(onPressed: _saving ? null : _markEnd, child: Text(l10n.l10nFixYtMarkEnd))),
                   ]),
                   const SizedBox(height: 16),
                   if (activeSession == null)
-                    DropdownButtonFormField<String>(
-                      key: ValueKey('youtube-finished-team-${_teamId ?? ''}'),
-                      initialValue: _teamId ?? '',
-                      isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'Equipo (opcional)'),
-                      items: [
-                        const DropdownMenuItem(value: '', child: Text('Sin equipo')),
-                        for (final team in teams) DropdownMenuItem(value: team.id, child: Text(team.name)),
-                      ],
-                      onChanged: (_saving || _sessionId != null)
-                          ? null
-                          : (value) => setState(() => _teamId = value?.isEmpty == true ? null : value),
+                    PickerField<String>(
+                      key: const ValueKey('youtube-finished-team'),
+                      label: l10n.libraryTeamOptional,
+                      selected: _teamId,
+                      noneLabel: l10n.l10nFixYtNoTeam,
+                      enabled: !(_saving || _sessionId != null),
+                      items: [for (final team in teams) PickerItem(value: team.id, label: team.name)],
+                      onChanged: (value) => setState(() => _teamId = value),
                     ),
                   const SizedBox(height: 16),
-                  Text('Plantilla de etiquetas', style: Theme.of(context).textTheme.titleMedium),
+                  SectionHeader.editorial(l10n.l10nFixYtTagTemplate),
                   const SizedBox(height: 8),
-                  DropdownButtonFormField<String>(
-                    initialValue: templates.any((item) => item.id == _templateId) ? _templateId : null,
-                    decoration: const InputDecoration(labelText: 'Seleccionar preset'),
-                    items: [
-                      for (final template in templates)
-                        DropdownMenuItem(value: template.id, child: Text(templateLabel(l10n, template))),
-                    ],
-                    onChanged: (_saving || _sessionId != null) ? null : (value) { if (value != null) _selectTemplate(value); },
+                  PickerField<String>(
+                    key: const ValueKey('youtube-finished-template'),
+                    label: l10n.l10nFixYtSelectPreset,
+                    selected: templates.any((item) => item.id == _templateId) ? _templateId : null,
+                    enabled: !(_saving || _sessionId != null),
+                    items: [for (final template in templates) PickerItem(value: template.id, label: templateLabel(l10n, template))],
+                    onChanged: (value) { if (value != null) _selectTemplate(value); },
                   ),
                   const SizedBox(height: 16),
-                  Text('Etiquetas', style: Theme.of(context).textTheme.titleMedium),
+                  SectionHeader.editorial(l10n.dossierFilterTags),
                   Wrap(
                     spacing: 8,
                     children: [
@@ -563,7 +562,7 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
                   FilledButton.icon(
                     onPressed: _saving ? null : _saveCut,
                     icon: _saving ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.content_cut),
-                    label: Text(_saving ? 'Guardando corte…' : 'Guardar corte en la biblioteca'),
+                    label: Text(_saving ? l10n.l10nFixYtSavingCut : l10n.l10nFixYtSaveCut),
                   ),
                   if (_error != null) ...[const SizedBox(height: 12), _ErrorCard(message: _error!)],
                   const SizedBox(height: 8),
@@ -577,7 +576,7 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
                       setState(() { _player = null; _sourceFile = null; _sessionId = null; _sessionName = null; _templateId = null; _availableTags = const []; _selectedTags.clear(); _durationMs = 0; _error = null; });
                     },
                     icon: const Icon(Icons.link),
-                    label: const Text('Cargar otro vídeo'),
+                    label: Text(l10n.l10nFixYtLoadAnother),
                   ),
                 ],
               ),

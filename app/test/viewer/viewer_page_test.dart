@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vincere_handball/core/preferences.dart';
+import 'package:vincere_handball/features/library/library_providers.dart';
 import 'package:vincere_handball/features/viewer/clips/clip_transfers.dart';
 import 'package:vincere_handball/features/viewer/data/session_link.dart';
 import 'package:vincere_handball/features/viewer/tags/tags.dart';
@@ -148,8 +149,11 @@ Future<SharedPreferences> _prefs() async {
   return SharedPreferences.getInstance();
 }
 
-Widget _app(Widget child, List<dynamic> overrides) => ProviderScope(
-      overrides: overrides.cast(),
+Widget _app(Widget child, List<dynamic> overrides) {
+  // No persistent library here: the real one would open the device database and its stream
+  // clean-up timers would outlive the test.
+  return ProviderScope(
+      overrides: [libraryEnabledProvider.overrideWithValue(false), ...overrides.cast()],
       child: MaterialApp(
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -157,6 +161,8 @@ Widget _app(Widget child, List<dynamic> overrides) => ProviderScope(
         home: Scaffold(body: child),
       ),
     );
+}
+
 
 /// Lets AnimatedSwitcher start and finish its 300 ms fade.
 Future<void> _settle(WidgetTester tester) async {

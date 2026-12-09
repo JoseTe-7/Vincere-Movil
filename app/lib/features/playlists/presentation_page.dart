@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../app/theme.dart';
+import '../../app/ui_kit.dart';
 import '../../core/orientation_lock.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/library_providers.dart';
@@ -369,7 +371,7 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
     }
     return OrientationLock(
       orientations: const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight],
-      child: Scaffold(backgroundColor: Colors.black, body: body),
+      child: Scaffold(backgroundColor: VincerePalette.of(context).heroSurface, body: body),
     );
   }
 
@@ -398,7 +400,7 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
         ),
       if (_loading) const Center(child: CircularProgressIndicator()),
       if (_failed)
-        Center(child: Text(l10n.presentationError, style: const TextStyle(color: Colors.white, fontSize: 20))),
+        Center(child: Text(l10n.presentationError, style: TextStyle(color: VincerePalette.of(context).onHero, fontSize: 20))),
       if (!_drawMode)
         Positioned.fill(
           child: LayoutBuilder(
@@ -445,12 +447,12 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
               child: Container(
                 key: const ValueKey('presentation-note'),
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.72), borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: VincerePalette.of(context).heroSurface.withValues(alpha: 0.72), borderRadius: BorderRadius.circular(kControlRadius)),
                 child: Text(
                   note,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 24, height: 1.25, fontWeight: FontWeight.w600),
+                  style: TextStyle(color: VincerePalette.of(context).onHero, fontSize: 24, height: 1.25, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
@@ -481,13 +483,13 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
                     const SizedBox(width: 12),
                     Text('${index + 1}/${plan.entries.length}',
                         key: const ValueKey('presentation-counter'),
-                        style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+                        style: TextStyle(color: VincerePalette.of(context).onHero, fontSize: 18, fontWeight: FontWeight.w600)),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontSize: 18)),
+                          style: TextStyle(color: VincerePalette.of(context).onHero, fontSize: 18)),
                     ),
                     _speedToggle(context, l10n),
                     const SizedBox(width: 8),
@@ -541,8 +543,8 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       colors: VideoProgressColors(
                         playedColor: Theme.of(context).colorScheme.primary,
-                        bufferedColor: Colors.white24,
-                        backgroundColor: Colors.white12,
+                        bufferedColor: VincerePalette.of(context).onHero.withValues(alpha: 0.24),
+                        backgroundColor: VincerePalette.of(context).onHero.withValues(alpha: 0.12),
                       ),
                     ),
                   ),
@@ -588,7 +590,7 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
         tooltip: tooltip,
         iconSize: size * 0.55,
         constraints: BoxConstraints.tightFor(width: size, height: size),
-        style: IconButton.styleFrom(backgroundColor: Colors.black.withValues(alpha: 0.55), foregroundColor: Colors.white),
+        style: IconButton.styleFrom(backgroundColor: VincerePalette.of(context).heroSurface.withValues(alpha: 0.55), foregroundColor: VincerePalette.of(context).onHero),
         onPressed: onPressed,
         icon: Icon(icon),
       );
@@ -605,12 +607,12 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                color: selected ? scheme.primary : Colors.black.withValues(alpha: 0.55),
+                color: selected ? scheme.primary : VincerePalette.of(context).heroSurface.withValues(alpha: 0.55),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(label,
                   style: TextStyle(
-                      color: selected ? scheme.onPrimary : Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
+                      color: selected ? scheme.onPrimary : VincerePalette.of(context).onHero, fontWeight: FontWeight.w600, fontSize: 16)),
             ),
           ),
         );
@@ -631,7 +633,7 @@ class _Message extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(text, style: const TextStyle(color: Colors.white, fontSize: 20)),
+          Text(text, style: TextStyle(color: VincerePalette.of(context).onHero, fontSize: 20)),
           const SizedBox(height: 16),
           FilledButton.tonal(onPressed: onClose, child: const Icon(Icons.close)),
         ]),

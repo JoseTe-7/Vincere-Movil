@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme.dart';
+import '../../../app/ui_kit.dart';
 import '../../../core/preferences.dart';
 import '../../multitag/taggers_ui.dart';
 
@@ -279,17 +280,24 @@ class _ConsoleHeader extends StatelessWidget {
       ),
       child: Row(children: [
         // Three-way switch: one tap changes the view, the active segment names itself.
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: .28),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(3),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              for (final m in LiveViewMode.values)
-                _ModeSegment(mode: m, selected: m == mode, onTap: () => onMode(m)),
-            ]),
+        // Scales down on very narrow screens instead of overflowing.
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: palette.scrim.withValues(alpha: .4),
+                borderRadius: BorderRadius.circular(kControlRadius),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(3),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  for (final m in LiveViewMode.values)
+                    _ModeSegment(mode: m, selected: m == mode, onTap: () => onMode(m)),
+                ]),
+              ),
+            ),
           ),
         ),
         const Spacer(),

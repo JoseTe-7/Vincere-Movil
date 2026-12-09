@@ -10,7 +10,17 @@
 /// SECURITY NOTE: the signature only proves that the sender *knows the QR secret* (it was in the
 /// room, or was given the QR). It is not strong authentication: a device that has the secret can
 /// claim any name. The secret is never sent to the relay (the relay only ever sees the hash of the
-/// pairing code). The host can kick a deviceId.
+/// pairing code).
+///
+/// Known limits, without a backend:
+///  * [TaggerHub.kick] bans a *deviceId*, and the deviceId is chosen by the client: whoever still
+///    holds the secret can come back under a new one. The only real cut-off is to restart the
+///    Camera session (new secret and epoch) so the old QR stops working. kick() is a courtesy
+///    against honest devices, not a security barrier. Banning by name would also hit innocent
+///    homonyms, so it is not done.
+///  * The role is declared by the client. The hub ignores privileged ones ([taggerPrivilegedRoles],
+///    e.g. `clubAdmin`) and stamps every event with the role it accepted at join, so a tagger
+///    cannot sign events as an administrator.
 library;
 
 import 'dart:convert';
@@ -27,6 +37,21 @@ const int protocolMinor = 1;
 
 /// A join or event timestamp further than this from the host's clock is rejected.
 const Duration taggerMaxSkew = Duration(minutes: 2);
+
+/// Longest accepted device/author name, tag name, role, event title and id/key of a tag event.
+const int taggerMaxNameLength = 64;
+const int taggerMaxTitleLength = 200;
+const int taggerMaxIdLength = 128;
+
+/// Events one tagger may send per second (a human taps far slower; this stops a flood).
+const int taggerMaxEventsPerSecond = 20;
+
+/// Events the host keeps in its log (and in the lookup by id). The oldest are forgotten beyond it.
+const int taggerMaxLogEvents = 50000;
+
+/// Roles a tagger can not claim over the wire: they are decided by the club, not by a device.
+/// A join that declares one is accepted with an empty role.
+const Set<String> taggerPrivilegedRoles = {'clubAdmin'};
 
 enum TagEventKind {
   tagAdd('tag_add'),
@@ -285,7 +310,12 @@ class TagLedger {
   String _key(TagEvent e) {
     final rid = e.requestId;
     final cid = e.clipId;
-    if (rid != null && cid != null) _alias[cid] = rid;
+    if (rid != null && cid != null && rid != cid && _alias[cid] != rid) {
+      _alias[cid] = rid;
+      // Events that only knew the clip id were filed under it: they belong to the request now.
+      final early = _byClip.remove(cid);
+      if (early != null) _byClip.putIfAbsent(rid, () => []).addAll(early);
+    }
     return rid ?? (cid == null ? '' : (_alias[cid] ?? cid));
   }
 
@@ -337,12 +367,15 @@ class TagLedger {
 
 /// A connection the hub can talk to.
 class TaggerPeerLink {
-  const TaggerPeerLink({required this.send, this.close});
+  const TaggerPeerLink({required this.send, this.close, this.replace});
 
   final void Function(WsMessage message) send;
 
   /// Closes the underlying socket (kick).
   final void Function()? close;
+
+  /// Closes the socket of a device that reconnected on a new one (not a kick). Falls back to [close].
+  final void Function()? replace;
 }
 
 class _Peer {
@@ -351,6 +384,8 @@ class _Peer {
   final String connId;
   final TaggerPeerLink link;
   TaggerInfo info;
+  int windowStartMs = 0;
+  int windowCount = 0;
 }
 
 typedef TaggerDiscard = void Function(String reason, String detail);
@@ -363,10 +398,12 @@ class TaggerHub {
     String? epoch,
     int Function()? nowMs,
     this.pageSize = 200,
+    this.maxLogEvents = taggerMaxLogEvents,
     this.onDiscard,
     this.onEvent,
     this.onRosterChanged,
     int startSeq = 0,
+    this.privilegedRoles = taggerPrivilegedRoles,
   })  : signer = TaggerSigner(secret),
         epoch = epoch ?? TaggerSigner.newNonce(),
         _now = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
@@ -375,7 +412,11 @@ class TaggerHub {
   final TaggerSigner signer;
   final String epoch;
   final int pageSize;
+  final int maxLogEvents;
   final int Function() _now;
+
+  /// Roles a joining device may not declare (see [taggerPrivilegedRoles]).
+  final Set<String> privilegedRoles;
 
   /// Called for every rejected join or event (also the place to log it).
   final TaggerDiscard? onDiscard;
@@ -406,6 +447,10 @@ class TaggerHub {
     final now = _now();
     if (_banned.contains(j.deviceId)) {
       reason = 'kicked';
+    } else if (j.deviceId.length > taggerMaxIdLength ||
+        j.name.length > taggerMaxNameLength ||
+        j.role.length > taggerMaxNameLength) {
+      reason = 'invalid';
     } else if (!signer.verifyJoin(j)) {
       reason = 'bad_signature';
     } else if ((j.ts - now).abs() > taggerMaxSkew.inMilliseconds) {
@@ -421,14 +466,26 @@ class TaggerHub {
     _nonces.removeWhere((_, t) => now - t > taggerMaxSkew.inMilliseconds * 2);
     _nonces['${j.deviceId}:${j.nonce}'] = now;
 
+    // The socket was already joined as another device: that identity is gone with this join.
+    final sameSocket = _peers.remove(connId);
+    if (sameSocket != null && sameSocket.info.deviceId != j.deviceId) _markOffline(sameSocket.info.deviceId);
     // A device reconnecting replaces its older socket.
     final previous = _peers.values.where((p) => p.info.deviceId == j.deviceId).toList();
     for (final p in previous) {
       _peers.remove(p.connId);
-      p.link.close?.call();
+      (p.link.replace ?? p.link.close)?.call();
     }
-    final info = TaggerInfo(deviceId: j.deviceId, name: j.name, role: j.role, online: true, joinedAtMs: now);
-    _peers[connId] = _Peer(connId, link, info);
+    final role = privilegedRoles.contains(j.role) ? '' : j.role;
+    if (role != j.role) onDiscard?.call('join_role_ignored', '${j.deviceId} ${j.role}');
+    final info = TaggerInfo(deviceId: j.deviceId, name: j.name, role: role, online: true, joinedAtMs: now);
+    final peer = _Peer(connId, link, info);
+    // Rejoining must not reset the flood limit (a join also costs a full snapshot).
+    final before = sameSocket ?? (previous.isEmpty ? null : previous.first);
+    if (before != null && before.info.deviceId == j.deviceId) {
+      peer.windowStartMs = before.windowStartMs;
+      peer.windowCount = before.windowCount;
+    }
+    _peers[connId] = peer;
     _known[j.deviceId] = info;
 
     link.send(TaggerJoinAck(accepted: true, epoch: epoch, hostSeq: _seq));
@@ -460,6 +517,23 @@ class TaggerHub {
       onDiscard?.call('event_not_joined', event.id);
       return;
     }
+    final nowMs = _now();
+    if (nowMs - peer.windowStartMs >= 1000 || nowMs < peer.windowStartMs) {
+      peer.windowStartMs = nowMs;
+      peer.windowCount = 0;
+    }
+    if (++peer.windowCount > taggerMaxEventsPerSecond) {
+      onDiscard?.call('event_rate_limited', event.id);
+      return;
+    }
+    if (_tooLong(event)) {
+      onDiscard?.call('event_too_long', event.id);
+      return;
+    }
+    if (!_wellFormed(event)) {
+      onDiscard?.call('event_invalid', event.id);
+      return;
+    }
     if (TagEvent.deviceOfEventId(event.id) != peer.info.deviceId || event.authorDeviceId != peer.info.deviceId) {
       onDiscard?.call('event_wrong_device', event.id);
       return;
@@ -473,12 +547,52 @@ class TaggerHub {
       peer.link.send(TagAck(id: event.id, hostSeq: existing.hostSeq!, duplicate: true));
       return;
     }
-    final sequenced = _order(event);
+    // The author's role is the one accepted at join, whatever the event claims.
+    final accepted = peer.info.role.isEmpty ? null : peer.info.role;
+    var checked = event;
+    if (event.authorRole != accepted) {
+      checked = TagEvent(
+        id: event.id,
+        kind: event.kind,
+        ts: event.ts,
+        authorName: event.authorName,
+        authorRole: accepted,
+        authorDeviceId: event.authorDeviceId,
+        clipId: event.clipId,
+        requestId: event.requestId,
+        tagId: event.tagId,
+        title: event.title,
+        tagName: event.tagName,
+        tagColor: event.tagColor,
+      );
+      checked = checked.withSig(signer.signEvent(checked));
+    }
+    final sequenced = _order(checked);
     peer.link.send(TagAck(id: event.id, hostSeq: sequenced.hostSeq!));
     for (final other in _peers.values) {
       if (other.connId != connId) other.link.send(TagBroadcast(event: sequenced));
     }
   }
+
+  /// An event must say which clip it is about and carry what its kind needs; anything else would
+  /// take a slot in the order without changing any state.
+  static bool _wellFormed(TagEvent e) {
+    if (e.clipKey.isEmpty) return false;
+    return switch (e.kind) {
+      TagEventKind.tagAdd || TagEventKind.tagRemove => (e.tagId ?? '').isNotEmpty,
+      TagEventKind.clipTitle => e.title != null,
+    };
+  }
+
+  static bool _tooLong(TagEvent e) =>
+      e.id.length > taggerMaxIdLength ||
+      e.authorName.length > taggerMaxNameLength ||
+      (e.authorRole?.length ?? 0) > taggerMaxNameLength ||
+      (e.tagName?.length ?? 0) > taggerMaxNameLength ||
+      (e.title?.length ?? 0) > taggerMaxTitleLength ||
+      (e.clipId?.length ?? 0) > taggerMaxIdLength ||
+      (e.requestId?.length ?? 0) > taggerMaxIdLength ||
+      (e.tagId?.length ?? 0) > taggerMaxIdLength;
 
   /// An event of the host's own device: no signature or peer needed.
   TagEvent addLocal(TagEvent event) {
@@ -495,6 +609,14 @@ class TaggerHub {
     final sequenced = event.sequenced(++_seq, _now());
     _log.add(sequenced);
     _byId[sequenced.id] = sequenced;
+    if (_log.length > maxLogEvents) {
+      // Bounded memory: forget the oldest events (a late duplicate of one would be ordered again).
+      final drop = _log.length - maxLogEvents;
+      for (final old in _log.take(drop)) {
+        _byId.remove(old.id);
+      }
+      _log.removeRange(0, drop);
+    }
     onEvent?.call(sequenced);
     return sequenced;
   }
@@ -516,7 +638,9 @@ class TaggerHub {
     _rosterChanged();
   }
 
-  /// Removes [deviceId] and refuses it from now on.
+  /// Removes [deviceId] and refuses it from now on. It only stops that deviceId: a device that
+  /// still has the secret can rejoin under another one (see the SECURITY NOTE); restart the
+  /// Camera session to rotate the secret and really cut it off.
   void kick(String deviceId) {
     _banned.add(deviceId);
     for (final p in _peers.values.where((p) => p.info.deviceId == deviceId).toList()) {

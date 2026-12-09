@@ -6,11 +6,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 import 'package:vincere_handball/app/navigation_leading.dart';
+import 'package:vincere_handball/app/responsive_scaffold.dart';
+import 'package:vincere_handball/app/theme.dart';
+import 'package:vincere_handball/app/ui_kit.dart';
 import '../../../core/widgets/text_input_dialog.dart';
 
 import '../../../core/gallery_permissions.dart';
@@ -21,69 +25,73 @@ import '../../viewer/clips/clip_intro_config.dart';
 import '../../viewer/clips/export_preferences.dart';
 import '../../viewer/clips/clip_export.dart';
 import '../../viewer/clips/clip_transfers.dart';
+import '../../viewer/clips/telestrator_bitmaps.dart';
 import '../../viewer/tags/tags.dart';
 import '../../viewer/ui/clip_list.dart';
 import '../../viewer/ui/review_page.dart';
 import '../data/clip_meta.dart';
 import '../data/clip_thumbnail.dart';
 import '../data/library_database.dart';
+import '../data/tag_authors.dart';
+import 'tag_author_line.dart';
 import '../data/templates.dart';
 import '../library_providers.dart';
 import '../../club/club_author.dart';
 import '../../club/club_author_chip.dart';
 import '../../club/club_providers.dart';
 import '../../club/club_role.dart';
+import '../../club_public/club_public_providers.dart';
+import '../../club_public/presentation/club_public_folder_card.dart';
+import '../../club_public/presentation/club_public_view.dart';
+import '../../club_public/presentation/publish_actions.dart';
+import '../../teams/active_team_provider.dart';
 import '../../teams/team_catalog.dart';
 import '../../profile/drive_provider.dart';
 import '../../profile/analyst_profile.dart';
 import '../../profile/drive_folder_picker.dart';
 import '../../profile/google_drive_service.dart';
 import '../../settings/settings_providers.dart';
-import '../../data_export/data_export_actions.dart';
 import '../../playlists/library_clips_provider.dart';
 import '../../playlists/playlists_view.dart';
 import '../../quicktag/quick_tag_pad.dart' show ratingColor, ratingIcon;
+import '../labels.dart';
 import 'session_picker_view.dart';
 import 'session_stats.dart';
 import 'templates_page.dart';
 
 /// Imports a Drive training folder as a new local session. The originals in Drive are never changed.
 Future<void> _importTrainingFromDrive(BuildContext context, WidgetRef ref) async {
+  final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final drive = ref.read(googleDriveServiceProvider);
   try {
     final account = await drive.restoreAccount();
-    if (account == null) throw StateError('Conecta Google Drive desde Usuario / Perfil antes de importar.');
+    if (account == null) throw StateError(l10n.libraryImportConnectFirst);
     if (!context.mounted) return;
     final folder = await showDriveFolderPicker(
       initial: ref.read(driveTargetProvider).folder,
       context,
       drive,
-      title: 'Seleccionar entrenamiento de Google Drive',
+      title: l10n.libraryImportPickerTitle,
     );
     if (!context.mounted || folder == null) return;
-    if (folder.id == null) throw StateError('Selecciona una carpeta de entrenamiento, no «Mi unidad».');
+    if (folder.id == null) throw StateError(l10n.libraryImportPickFolder);
 
     final driveItems = await drive.listFiles(folder.id!);
     final videos = driveItems.where((item) =>
         item.name.toLowerCase().endsWith('.mp4') || item.mimeType == 'video/mp4').toList()
       ..sort((a, b) => a.name.compareTo(b.name));
-    if (videos.isEmpty) throw StateError('La carpeta «${folder.name}» no contiene vídeos MP4.');
+    if (videos.isEmpty) throw StateError(l10n.libraryImportNoVideos(folder.name));
     if (!context.mounted) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Importar entrenamiento'),
-        content: Text('Se descargarán ${videos.length} clips de «${folder.name}» a la biblioteca local. Los archivos originales de Drive no se modificarán.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Importar')),
-        ],
-      ),
+    final confirmed = await showConfirmDialog(
+      context,
+      title: l10n.libraryImportTitle,
+      message: l10n.libraryImportConfirm(videos.length, folder.name),
+      confirmLabel: l10n.libraryImportAction,
     );
-    if (confirmed != true || !context.mounted) return;
+    if (!confirmed || !context.mounted) return;
 
-    messenger.showSnackBar(const SnackBar(content: Text('Descargando entrenamiento desde Drive…'), duration: Duration(minutes: 10)));
+    messenger.showSnackBar(SnackBar(content: Text(l10n.libraryImportDownloading), duration: const Duration(minutes: 10)));
     final manifestFile = driveItems.where((item) => item.name == 'vincerehandball-session.json').firstOrNull;
     Map<String, dynamic> manifest = const {};
     if (manifestFile != null) {
@@ -134,7 +142,7 @@ Future<void> _importTrainingFromDrive(BuildContext context, WidgetRef ref) async
         staged.add((source: video, file: file, metadata: manifestClips[video.name] ?? const <String, dynamic>{}));
         if (context.mounted) {
           messenger.hideCurrentSnackBar();
-          messenger.showSnackBar(SnackBar(content: Text('Descargando clip ${index + 1} de ${videos.length}…'), duration: const Duration(minutes: 10)));
+          messenger.showSnackBar(SnackBar(content: Text(l10n.libraryImportDownloadingClip(index + 1, videos.length)), duration: const Duration(minutes: 10)));
         }
       }
 
@@ -144,7 +152,7 @@ Future<void> _importTrainingFromDrive(BuildContext context, WidgetRef ref) async
           : folder.name;
       final templateId = labelsByName.isEmpty
           ? null
-          : await db.createTemplate(name: 'Etiquetas - $sessionName', sport: 'generic');
+          : await db.createTemplate(name: l10n.libraryImportTemplateName(sessionName), sport: 'generic');
       createdTemplateId = templateId;
       if (templateId != null) {
         await db.replaceTags(templateId, labelsByName.values.toList());
@@ -215,19 +223,22 @@ Future<void> _importTrainingFromDrive(BuildContext context, WidgetRef ref) async
 
     if (context.mounted) {
       messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(SnackBar(content: Text('Entrenamiento «${createdSession.name}» importado con ${staged.length} clips. Ya puedes borrarlo localmente y volver a importarlo desde Drive cuando lo necesites.')));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.libraryImportDone(createdSession.name, staged.length))));
     }
   } catch (error) {
     if (context.mounted) {
       messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(SnackBar(content: Text('No se pudo importar desde Drive: $error')));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.libraryImportFailed('$error'))));
     }
   }
 }
 
 /// Library (SPEC §5.1.6), Android: sessions, newest first, with team filtering and direct management.
 class LibraryPage extends ConsumerStatefulWidget {
-  const LibraryPage({super.key});
+  const LibraryPage({super.key, this.initialTab = 0});
+
+  /// 0 = Sesiones, 1 = Recopilaciones.
+  final int initialTab;
 
   static Route<void> route() => MaterialPageRoute<void>(builder: (_) => const LibraryPage());
 
@@ -237,7 +248,12 @@ class LibraryPage extends ConsumerStatefulWidget {
 
 class _LibraryPageState extends ConsumerState<LibraryPage> {
   static const _unassignedFilter = '__unassigned__';
-  String? _selectedTeamId;
+  static const _allFilter = '__all__';
+
+  /// Temporary view override: null = the filter follows the app-wide active team; [_allFilter] =
+  /// explicit "Todos"; [_unassignedFilter] = sessions without team. Any change of the active team
+  /// (here or elsewhere) clears the override, so the filter and the active team never diverge.
+  String? _override;
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
@@ -247,101 +263,119 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     super.dispose();
   }
 
+  /// Picking a team makes it the app-wide active team (the filter follows it).
+  void _pickTeam(String id) {
+    setState(() => _override = null);
+    ref.read(activeTeamIdProvider.notifier).select(id);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final activeTeamId = ref.watch(activeTeamIdProvider);
+    // Changing the active team elsewhere (Home, drawer) re-links the filter to it.
+    ref.listen<String?>(activeTeamIdProvider, (prev, next) {
+      if (next != prev && _override != null) setState(() => _override = null);
+    });
+    final rawFilter = switch (_override) {
+      null => activeTeamId,
+      _allFilter => null,
+      final other => other,
+    };
     final sessions = ref.watch(librarySessionsProvider);
     final teams = ref.watch(teamCatalogProvider).value ?? const <TeamSummary>[];
     final teamById = {for (final team in teams) team.id: team.name};
+    // A stale active id (team no longer in the catalogue) must not hide every session.
+    final selectedTeamId =
+        rawFilter != null && rawFilter != _unassignedFilter && !teamById.containsKey(rawFilter) ? null : rawFilter;
     final assignments = ref.watch(sessionTeamAssignmentsProvider).value ?? const <String, String>{};
+    // The club's public library tab exists only for a club with a linked shared folder.
+    final publicAvailable = ref.watch(clubPublicAvailableProvider);
+    final canLinkPublic =
+        !publicAvailable && ref.watch(libraryEnabledProvider) && ref.watch(clubProvider.select((c) => c.value != null));
+    final tabCount = publicAvailable ? 3 : 2;
 
-    return DefaultTabController(
-      length: 2,
+    return ResponsiveScaffold(
+      currentPath: '/library',
+      child: DefaultTabController(
+      key: ValueKey('library-tabs-$tabCount'),
+      length: tabCount,
+      initialIndex: widget.initialTab.clamp(0, tabCount - 1),
       child: Scaffold(
       appBar: AppBar(
         leading: const VincereNavigationLeading(),
         leadingWidth: 104,
         title: Text(l10n.libraryTitle),
-        bottom: const TabBar(tabs: [
-          Tab(key: ValueKey('library-tab-sessions'), icon: Icon(Icons.event_note_outlined), text: 'Sesiones'),
-          Tab(key: ValueKey('library-tab-dossiers'), icon: Icon(Icons.playlist_play_rounded), text: 'Recopilaciones'),
+        bottom: TabBar(tabs: [
+          Tab(key: const ValueKey('library-tab-sessions'), icon: const Icon(Icons.event_note_outlined), text: l10n.libraryTabSessions),
+          Tab(key: const ValueKey('library-tab-dossiers'), icon: const Icon(Icons.playlist_play_rounded), text: l10n.homeCollections),
+          if (publicAvailable)
+            Tab(key: const ValueKey('library-tab-public'), icon: const Icon(Icons.groups_outlined), text: l10n.clubPublicTab),
         ]),
-        actions: [
-          IconButton(
-            key: const ValueKey('library-import-drive'),
-            tooltip: 'Importar entrenamiento desde Google Drive',
-            icon: const Icon(Icons.cloud_download_outlined),
-            onPressed: () => _importTrainingFromDrive(context, ref),
-          ),
-          IconButton(
-            tooltip: l10n.libraryTemplatesTitle,
-            icon: const Icon(Icons.sell_outlined),
-            onPressed: () => Navigator.of(context).push(TemplatesPage.route()),
-          ),
-        ],
       ),
       body: TabBarView(children: [
         SafeArea(
+        child: WideContentFrame(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-              child: TextField(
+            LibraryToolbar(
+              moreLabel: l10n.toolbarMore,
+              search: LibrarySearch(
                 key: const ValueKey('library-session-search'),
                 controller: _searchController,
-                textInputAction: TextInputAction.search,
+                hint: l10n.librarySearchSessionHint,
+                clearTooltip: l10n.libraryClearSearch,
                 onChanged: (value) => setState(() => _searchQuery = value.trim().toLowerCase()),
-                decoration: InputDecoration(
-                  hintText: 'Buscar sesión por nombre',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _searchQuery.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Limpiar búsqueda',
-                          icon: const Icon(Icons.close),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _searchQuery = '');
-                          },
-                        ),
+              ),
+              actions: [
+                if (canLinkPublic)
+                  ToolbarAction(
+                    key: const ValueKey('library-public-link'),
+                    tooltip: l10n.clubPublicLinkTooltip,
+                    icon: Icons.groups_outlined,
+                    onPressed: () => showClubPublicFolderSheet(context),
+                  ),
+                ToolbarAction(
+                  key: const ValueKey('library-import-drive'),
+                  tooltip: l10n.libraryImportTooltip,
+                  icon: Icons.cloud_download_outlined,
+                  onPressed: () => _importTrainingFromDrive(context, ref),
                 ),
-              ),
-            ),
-            SizedBox(
-              height: 58,
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                scrollDirection: Axis.horizontal,
-                children: [
-                  ChoiceChip(
-                    key: const ValueKey('library-team-filter-all'),
-                    label: const Text('Todos'),
-                    selected: _selectedTeamId == null,
-                    onSelected: (_) => setState(() => _selectedTeamId = null),
+                ToolbarAction(
+                  tooltip: l10n.libraryTemplatesTitle,
+                  icon: Icons.sell_outlined,
+                  onPressed: () {
+                    final router = GoRouter.maybeOf(context);
+                    if (router != null) {
+                      router.push('/library/templates');
+                    } else {
+                      Navigator.of(context).push(TemplatesPage.route());
+                    }
+                  },
+                ),
+              ],
+              filters: [
+                ToolbarFilter(
+                  key: const ValueKey('library-team-filter-all'),
+                  label: l10n.viewerFilterAll,
+                  selected: selectedTeamId == null,
+                  onTap: () => setState(() => _override = _allFilter),
+                ),
+                for (final team in teams)
+                  ToolbarFilter(
+                    key: ValueKey('library-team-filter-${team.id}'),
+                    label: team.name,
+                    selected: selectedTeamId == team.id,
+                    onTap: () => _pickTeam(team.id),
                   ),
-                  const SizedBox(width: 8),
-                  for (final team in teams) ...[
-                    ChoiceChip(
-                      key: ValueKey('library-team-filter-${team.id}'),
-                      label: Text(team.name),
-                      selected: _selectedTeamId == team.id,
-                      onSelected: (_) => setState(
-                        () => _selectedTeamId = _selectedTeamId == team.id ? null : team.id,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  ChoiceChip(
-                    key: const ValueKey('library-team-filter-unassigned'),
-                    label: const Text('Sin equipo'),
-                    selected: _selectedTeamId == _unassignedFilter,
-                    onSelected: (_) => setState(
-                      () => _selectedTeamId = _selectedTeamId == _unassignedFilter ? null : _unassignedFilter,
-                    ),
-                  ),
-                ],
-              ),
+                ToolbarFilter(
+                  key: const ValueKey('library-team-filter-unassigned'),
+                  label: l10n.libraryNoTeam,
+                  selected: selectedTeamId == _unassignedFilter,
+                  onTap: () => setState(() => _override = _unassignedFilter),
+                ),
+              ],
             ),
             Expanded(
               child: switch (sessions) {
@@ -353,12 +387,12 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                       final matchesSearch = _searchQuery.isEmpty ||
                           session.name.toLowerCase().contains(_searchQuery);
                       if (!matchesSearch) return false;
-                      if (_selectedTeamId == null) return true;
+                      if (selectedTeamId == null) return true;
                       final assigned = assignments[session.id];
-                      if (_selectedTeamId == _unassignedFilter) {
+                      if (selectedTeamId == _unassignedFilter) {
                         return assigned == null || !teamById.containsKey(assigned);
                       }
-                      return assigned == _selectedTeamId;
+                      return assigned == selectedTeamId;
                     }).toList(),
                     l10n,
                     assignments,
@@ -370,9 +404,12 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             ),
           ],
         ),
+        ),
       ),
-        const SafeArea(child: PlaylistsView()),
+        const SafeArea(child: WideContentFrame(child: PlaylistsView())),
+        if (publicAvailable) const SafeArea(child: WideContentFrame(child: ClubPublicView())),
       ]),
+    ),
     ),
     );
   }
@@ -385,37 +422,35 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     Map<String, String> teamById,
   ) {
     if (list.isEmpty) {
-      return const Center(child: Text('No hay sesiones que coincidan con la búsqueda y el equipo seleccionados.'));
+      return Center(child: Text(l10n.libraryNoSessionMatches));
     }
-    return ListView.builder(
+    return ListView.separated(
       itemCount: list.length,
+      separatorBuilder: (_, _) => const FlatDivider(),
       itemBuilder: (context, i) {
         final summary = list[i];
         final session = summary.session;
         final assignedTeam = teamById[assignments[session.id]];
-        return ListTile(
+        return FlatListRow(
           key: ValueKey('session-${session.id}'),
-          minTileHeight: 72,
-          leading: Icon(switch (session.type) {
+          icon: switch (session.type) {
             SessionType.match => Icons.sports,
             SessionType.training => Icons.fitness_center,
             SessionType.other => Icons.video_library_outlined,
-          }),
-          title: Text(session.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: Text([
-            sessionSubtitle(l10n, summary),
-            if (assignedTeam != null) assignedTeam,
-          ].join(' · ')),
+          },
+          title: session.name,
+          titleMaxLines: 1,
+          meta: [sessionSubtitle(l10n, summary), ?assignedTeam],
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
                 key: ValueKey('session-edit-${session.id}'),
-                tooltip: 'Editar sesión',
+                tooltip: l10n.libraryEditSession,
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: () => _editLibrarySession(context, ref, session),
               ),
-              const Icon(Icons.chevron_right),
+              Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurfaceVariant),
             ],
           ),
           onTap: () => Navigator.of(context).push(SessionClipsPage.route(session)),
@@ -430,7 +465,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
 Future<String?> _editLibrarySession(BuildContext context, WidgetRef ref, SessionRow session) async {
   final visibleTeams = ref.read(visibleTeamIdsProvider);
   final teams = [
-    for (final t in await TeamCatalog.load())
+    for (final t in await TeamCatalog.load(repo: ref.read(teamRepositoryProvider)))
       if (visibleTeams == null || visibleTeams.contains(t.id)) t,
   ];
   final assignments = await TeamCatalog.assignments();
@@ -440,6 +475,7 @@ Future<String?> _editLibrarySession(BuildContext context, WidgetRef ref, Session
   final templates = await db.templates();
   if (!context.mounted) return null;
 
+  final l10n = AppLocalizations.of(context);
   var name = currentSession.name;
   var teamId = assignments[session.id];
   if (!teams.any((team) => team.id == teamId)) teamId = null;
@@ -450,7 +486,7 @@ Future<String?> _editLibrarySession(BuildContext context, WidgetRef ref, Session
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (dialogContext, setDialogState) => AlertDialog(
-        title: const Text('Editar sesión'),
+        title: Text(l10n.libraryEditSession),
         content: SizedBox(
           width: 440,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -460,63 +496,52 @@ Future<String?> _editLibrarySession(BuildContext context, WidgetRef ref, Session
               autofocus: true,
               textCapitalization: TextCapitalization.sentences,
               maxLength: 60,
-              decoration: const InputDecoration(labelText: 'Nombre de la sesión', border: OutlineInputBorder()),
+              decoration: InputDecoration(labelText: l10n.librarySessionNameLabel, border: const OutlineInputBorder()),
               onChanged: (value) => name = value,
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              key: ValueKey('session-edit-team-$teamId'),
-              initialValue: teamId ?? '',
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Equipo', border: OutlineInputBorder()),
-              items: [
-                const DropdownMenuItem(value: '', child: Text('Sin equipo')),
-                for (final team in teams) DropdownMenuItem(value: team.id, child: Text(team.name)),
-              ],
-              onChanged: (value) => setDialogState(() => teamId = value?.isEmpty == true ? null : value),
+            PickerField<String>(
+              key: const ValueKey('session-edit-team'),
+              label: l10n.libraryTeam,
+              noneLabel: l10n.libraryNoTeam,
+              selected: teamId,
+              items: [for (final team in teams) PickerItem(value: team.id, label: team.name)],
+              onChanged: (value) => setDialogState(() => teamId = value),
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              key: ValueKey('session-edit-template-$templateId'),
-              initialValue: templateId ?? '',
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Carpeta de etiquetas',
-                helperText: 'También puedes cambiarla en entrenamientos importados desde Drive.',
-                border: OutlineInputBorder(),
-              ),
+            PickerField<String>(
+              key: const ValueKey('session-edit-template'),
+              label: l10n.libraryTagFolder,
+              noneLabel: l10n.libraryNoFolder,
+              selected: templateId,
               items: [
-                const DropdownMenuItem(value: '', child: Text('Sin carpeta de etiquetas')),
                 for (final template in templates)
-                  DropdownMenuItem(
+                  PickerItem(
                     value: template.id,
-                    child: Text(template.name ?? switch (template.id) {
-                      BuiltInTemplates.football => 'Fútbol',
-                      BuiltInTemplates.basketball => 'Baloncesto',
-                      BuiltInTemplates.handball => 'Balonmano',
-                      BuiltInTemplates.hockey => 'Hockey',
-                      BuiltInTemplates.generic => 'General',
-                      BuiltInTemplates.migrated => 'Etiquetas anteriores',
-                      _ => 'Plantilla',
-                    }),
+                    label: templateLabel(l10n, template),
                   ),
               ],
-              onChanged: (value) => setDialogState(() => templateId = value?.isEmpty == true ? null : value),
+              onChanged: (value) => setDialogState(() => templateId = value),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              l10n.libraryFolderHint,
+              style: Theme.of(dialogContext).textTheme.bodySmall?.copyWith(color: Theme.of(dialogContext).colorScheme.onSurfaceVariant),
             ),
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(l10n.viewerTagCancel)),
           TextButton.icon(
             key: const ValueKey('session-edit-delete'),
             onPressed: () => Navigator.pop(dialogContext, (name: '', teamId: teamId, templateId: templateId)),
             icon: const Icon(Icons.delete_outline),
-            label: const Text('Eliminar sesión'),
+            label: Text(l10n.libraryDeleteSession),
             style: TextButton.styleFrom(foregroundColor: Theme.of(dialogContext).colorScheme.error),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, (name: name.trim(), teamId: teamId, templateId: templateId)),
-            child: const Text('Guardar'),
+            child: Text(l10n.libraryDialogSave),
           ),
         ],
       ),
@@ -535,12 +560,12 @@ Future<String?> _editLibrarySession(BuildContext context, WidgetRef ref, Session
     if (!context.mounted) return result.name;
     ref.invalidate(sessionTeamAssignmentsProvider);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sesión actualizada.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.librarySessionUpdated)));
     }
     return result.name;
   } catch (error) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo actualizar la sesión: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.librarySessionUpdateFailed('$error'))));
     }
     return null;
   }
@@ -561,25 +586,15 @@ Future<void> _confirmDeleteSession(BuildContext context, WidgetRef ref, SessionR
 
 Future<bool> _confirm(BuildContext context, String message, String action) async {
   final l10n = AppLocalizations.of(context);
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      content: Text(message),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.viewerTagCancel)),
-        FilledButton(
-          key: const ValueKey('confirm-delete'),
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.error,
-            foregroundColor: Theme.of(context).colorScheme.onError,
-          ),
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(action),
-        ),
-      ],
-    ),
+  return showConfirmDialog(
+    context,
+    title: l10n.libraryConfirmTitle,
+    message: message,
+    confirmLabel: action,
+    cancelLabel: l10n.viewerTagCancel,
+    danger: true,
+    confirmKey: const ValueKey('confirm-delete'),
   );
-  return ok ?? false;
 }
 
 /// The clips of one session, newest first, with filter chips by tag. Long-press starts selecting
@@ -664,27 +679,16 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
   /// Uploads the current session to Drive as original clips or as one concatenated MP4.
   Future<void> _uploadToDrive(List<ClipEntry> clips, Map<String, ViewerTag> labels) async {
     if (clips.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Esta sesión todavía no tiene vídeos.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).libraryNoVideosYet)));
       return;
     }
-    final mode = await showModalBottomSheet<int>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            leading: const Icon(Icons.folder_copy_outlined),
-            title: const Text('Subir entrenamiento completo'),
-            subtitle: const Text('Copia todos los clips a una carpeta propia dentro de Drive.'),
-            onTap: () => Navigator.pop(context, 0),
-          ),
-          ListTile(
-            leading: const Icon(Icons.movie_outlined),
-            title: const Text('Subir un solo vídeo unificado'),
-            subtitle: const Text('Une todos los clips en orden e incluye sus rótulos.'),
-            onTap: () => Navigator.pop(context, 1),
-          ),
-        ]),
-      ),
+    final mode = await showActionSheet<int>(
+      context,
+      title: AppLocalizations.of(context).libraryUploadDriveTitle,
+      items: [
+        ActionSheetItem(label: AppLocalizations.of(context).libraryUploadFull, icon: Icons.folder_copy_outlined, value: 0),
+        ActionSheetItem(label: AppLocalizations.of(context).libraryUploadSingle, icon: Icons.movie_outlined, value: 1),
+      ],
     );
     if (mode == null || !mounted) return;
     final options = await showClipExportModeDialog(context, availableTags: labels.values.toList());
@@ -701,24 +705,14 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
     Map<String, ViewerTag> labels,
   ) async {
     // Step 1: destination.
-    final destination = await showModalBottomSheet<int>(
-      context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            leading: const Icon(Icons.save_alt),
-            title: const Text('Guardar en Local'),
-            subtitle: const Text('Exportar al dispositivo'),
-            onTap: () => Navigator.pop(sheetContext, 0),
-          ),
-          ListTile(
-            leading: const Icon(Icons.cloud_upload_outlined),
-            title: const Text('Subir a Google Drive'),
-            subtitle: const Text('Guardar en tu cuenta de Drive'),
-            onTap: () => Navigator.pop(sheetContext, 1),
-          ),
-        ]),
-      ),
+    final destination = await showActionSheet<int>(
+      context,
+      title: AppLocalizations.of(context).libraryExportSelectionTitle,
+      items: [
+        ActionSheetItem(label: AppLocalizations.of(context).librarySaveLocal, icon: Icons.save_alt, value: 0),
+        ActionSheetItem(
+            label: AppLocalizations.of(context).libraryUploadDriveTitle, icon: Icons.cloud_upload_outlined, value: 1),
+      ],
     );
     if (destination == null || !mounted) return;
 
@@ -774,11 +768,12 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
     if (entries.isEmpty || !mounted) return false;
     final drive = ref.read(googleDriveServiceProvider);
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     setState(() => _exporting = true);
-    messenger.showSnackBar(const SnackBar(content: Text('Conectando con Google Drive…'), duration: Duration(minutes: 5)));
+    messenger.showSnackBar(SnackBar(content: Text(l10n.libraryConnectingDrive), duration: const Duration(minutes: 5)));
     try {
       final account = await drive.restoreAccount();
-      if (account == null) throw StateError('Conecta Google Drive desde Usuario / Perfil antes de subir archivos.');
+      if (account == null) throw StateError(l10n.libraryConnectFirstUpload);
       if (!mounted) return false;
       final target = await showDriveFolderPicker(context, drive, initial: ref.read(driveTargetProvider).folder);
       if (!mounted) return false;
@@ -787,13 +782,12 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
         return false;
       }
       final ordered = [...entries]..sort((a, b) => a.clip.requestedAt.compareTo(b.clip.requestedAt));
-      final l10n = AppLocalizations.of(context);
 
       if (mode == 1 && !separateOnly) {
         final requestedName = await showTextInputDialog(
           context: context,
-          title: 'Nombre del archivo',
-          label: 'Nombre',
+          title: l10n.libraryFileNameTitle,
+          label: l10n.libraryFileNameLabel,
           initialValue: _safeName(sessionFolderName),
           suffixText: '.mp4',
         );
@@ -825,7 +819,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
         try {
           if (!mounted) return false;
           messenger.hideCurrentSnackBar();
-          messenger.showSnackBar(const SnackBar(content: Text('Subiendo vídeo unificado…'), duration: Duration(minutes: 5)));
+          messenger.showSnackBar(SnackBar(content: Text(l10n.libraryUploadingJoined), duration: const Duration(minutes: 5)));
           await drive.upload(
             filePath: output,
             fileName: driveFileName,
@@ -855,7 +849,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
           }
           if (mounted) {
             messenger.hideCurrentSnackBar();
-            messenger.showSnackBar(SnackBar(content: Text('Subiendo clip ${i + 1} de ${ordered.length}…'), duration: const Duration(minutes: 5)));
+            messenger.showSnackBar(SnackBar(content: Text(l10n.libraryUploadingClip(i + 1, ordered.length)), duration: const Duration(minutes: 5)));
           }
           final options = exportOptions;
           final useTools = options?.applyTools ?? true;
@@ -864,16 +858,22 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
           final drawings = useTools && (options?.includeDrawings ?? false)
               ? await ClipDrawingsStore.load(entry.clip.filePath)
               : const <Map<String, dynamic>>[];
+          // Text layers are rasterised in Dart and sent as `bitmaps` beside `drawings`.
+          final bitmaps = (useTools && (options?.includeDrawings ?? false))
+              ? await telestratorBitmapsForClip(entry.clip.filePath, await ClipDrawingsStore.loadElements(entry.clip.filePath))
+              : TelestratorBitmaps.empty;
           final showClipTitle = (options?.showTitle ?? false) && title.trim().isNotEmpty;
           final shouldRender = (options?.includeWatermark ?? true) || showClipTitle ||
               (useTools && (introVideos.isNotEmpty || introSlides.isNotEmpty || (options?.showTags ?? true) ||
-                  ((options?.includeNotesSlide ?? false) && (entry.clip.notes ?? '').trim().isNotEmpty) || drawings.isNotEmpty));
+                  ((options?.includeNotesSlide ?? false) && (entry.clip.notes ?? '').trim().isNotEmpty) || drawings.isNotEmpty)) ||
+              !bitmaps.isEmpty;
           var uploadPath = entry.clip.filePath;
           File? renderedIntro;
+          try {
           if (shouldRender) {
             final temp = await getTemporaryDirectory();
             renderedIntro = File(p.join(temp.path, 'drive_intro_${const Uuid().v4()}.mp4'));
-            await _exportChannel.invokeMethod<void>('overlay', {
+            final args = <String, Object?>{
               'input': entry.clip.filePath,
               'output': renderedIntro.path,
               'title': showClipTitle ? title : '',
@@ -896,13 +896,14 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
               'showTags': useTools && (options?.showTags ?? true),
               'drawings': drawings,
               'drawingPauseSeconds': options?.drawingPauseSeconds ?? 3,
-            });
+            };
+            bitmaps.addTo(args);
+            await _exportChannel.invokeMethod<void>('overlay', args);
             if (!await renderedIntro.exists() || await renderedIntro.length() == 0) {
-              throw StateError('No se ha podido generar el vídeo con intro para "$title".');
+              throw StateError(l10n.libraryIntroRenderFailed(title));
             }
             uploadPath = renderedIntro.path;
           }
-          try {
             await drive.upload(
               filePath: uploadPath,
               fileName: filename,
@@ -910,6 +911,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
               parentFolderId: driveSession.id,
             );
           } finally {
+            await bitmaps.dispose();
             if (renderedIntro != null && await renderedIntro.exists()) await renderedIntro.delete();
           }
           manifestClips.add({
@@ -940,16 +942,14 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
       if (mounted) {
         messenger.hideCurrentSnackBar();
         messenger.showSnackBar(SnackBar(
-          content: Text(separateOnly
-              ? 'Clips subidos por separado a Google Drive.'
-              : 'Subida a Google Drive completada.'),
+          content: Text(separateOnly ? l10n.libraryUploadedSeparate : l10n.libraryUploadDone),
         ));
       }
       return true;
     } catch (error) {
       if (mounted) {
         messenger.hideCurrentSnackBar();
-        messenger.showSnackBar(SnackBar(content: Text('No se pudo subir a Drive: $error')));
+        messenger.showSnackBar(SnackBar(content: Text(l10n.libraryUploadFailed('$error'))));
       }
       return false;
     } finally {
@@ -986,6 +986,34 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
       if (await manifest.exists()) await manifest.delete();
     }
   }
+
+  /// Publishes the selected clips for the club's staff (team and category are asked first).
+  Future<void> _publishSelected(List<ClipEntry> clips) async {
+    final ids = [
+      for (final e in clips)
+        if (_selected.contains(e.clip.id)) e.clip.id,
+    ];
+    if (ids.isEmpty) return;
+    await publishClipsToClub(
+      context,
+      ref,
+      subject: AppLocalizations.of(context).clubPublicSubjectClips(ids.length),
+      clipIds: ids,
+    );
+    if (mounted) setState(_selected.clear);
+  }
+
+  /// Publishes the whole session (every clip) as a collection of the public library.
+  Future<void> _publishSession(List<ClipEntry> clips) => publishClipsToClub(
+        context,
+        ref,
+        subject: AppLocalizations.of(context).clubPublicSubjectSession(_sessionName),
+        clipIds: [
+          for (final e in [...clips]..sort((a, b) => a.clip.requestedAt.compareTo(b.clip.requestedAt))) e.clip.id,
+        ],
+        collectionName: _sessionName,
+        collectionKind: publishKindSession,
+      );
 
   Future<void> _deleteSelected() async {
     final l10n = AppLocalizations.of(context);
@@ -1038,7 +1066,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('Editar clip'),
+          title: Text(l10n.libraryEditClip),
           content: SizedBox(
             width: 460,
             child: SingleChildScrollView(
@@ -1048,14 +1076,14 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                   autofocus: true,
                   maxLength: 80,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Nombre del clip', border: OutlineInputBorder()),
+                  decoration: InputDecoration(labelText: l10n.libraryClipNameLabel, border: const OutlineInputBorder()),
                   onChanged: (value) => title = value,
                 ),
                 const SizedBox(height: 12),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.schedule),
-                  title: const Text('Fecha y hora'),
+                  title: Text(l10n.libraryClipDateTime),
                   subtitle: Text(DateFormat.yMMMd(l10n.localeName).add_Hm().format(requestedAt)),
                   onTap: () async {
                     final date = await showDatePicker(
@@ -1078,48 +1106,39 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                   minLines: 2,
                   maxLines: 4,
                   maxLength: 500,
-                  decoration: const InputDecoration(labelText: 'Notas', border: OutlineInputBorder()),
+                  decoration: InputDecoration(labelText: l10n.libraryClipNotes, border: const OutlineInputBorder()),
                   onChanged: (value) => notes = value,
                 ),
                 const SizedBox(height: 12),
-                const Text('Valoración'),
+                Text(l10n.libraryClipRating),
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final r in ClipRating.values)
                     ChoiceChip(
                       key: ValueKey('clip-rating-${r.name}'),
-                      avatar: Icon(ratingIcon(r), size: 16, color: ratingColor(dialogContext, r)),
-                      label: Text(r.label),
+                      avatar: Icon(ratingIcon(r), size: 18, color: ratingColor(dialogContext, r)),
+                      label: Text(ratingLabel(l10n, r)),
                       selected: rating == r,
                       onSelected: (value) => setDialogState(() => rating = value ? r : null),
                     ),
                 ]),
                 if (playerChoices.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<String?>(
+                  PickerField<String>(
                     key: const ValueKey('clip-player'),
-                    initialValue: playerChoices.any((p) => p.id == playerId) ? playerId : null,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Jugador', isDense: true, border: OutlineInputBorder()),
+                    label: l10n.libraryClipPlayer,
+                    noneLabel: l10n.libraryClipNoPlayer,
+                    searchable: true,
+                    selected: playerChoices.any((p) => p.id == playerId) ? playerId : null,
                     items: [
-                      const DropdownMenuItem(value: null, child: Text('Sin jugador')),
                       for (final p in playerChoices)
-                        DropdownMenuItem(
-                          value: p.id,
-                          child: Text(
-                            [
-                              '${p.number} · ${p.name}',
-                              if (p.position != null) p.position!,
-                            ].join(' · '),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
+                        PickerItem(value: p.id, label: '${p.number} · ${p.name}', subtitle: p.position),
                     ],
-                    onChanged: (value) => playerId = value,
+                    onChanged: (value) => setDialogState(() => playerId = value),
                   ),
                 ],
                 const SizedBox(height: 12),
-                const Text('Etiquetas (puedes elegir varias)'),
+                Text(l10n.libraryClipTagsMulti),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -1136,7 +1155,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                         .values)
                       FilterChip(
                         selected: selected.contains(tag.id),
-                        avatar: Icon(Icons.circle, color: tag.colour, size: 14),
+                        avatar: Icon(Icons.circle, color: tag.colour, size: 18),
                         label: Text(tag.label(AppLocalizations.of(context))),
                         onSelected: (value) => setDialogState(() {
                           if (value) {
@@ -1153,13 +1172,13 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                     // Tags from another folder that the clip already carries (removable only).
                     if (selected.any((id) => !folderTags.containsKey(id) && labels[id] != null)) ...[
                       const SizedBox(height: 10),
-                      Text('De otra carpeta', style: Theme.of(dialogContext).textTheme.labelMedium),
+                      Text(l10n.libraryClipOtherFolder, style: Theme.of(dialogContext).textTheme.labelMedium),
                       const SizedBox(height: 6),
                       Wrap(spacing: 8, runSpacing: 8, children: [
                         for (final id in selected)
                           if (!folderTags.containsKey(id) && labels[id] != null)
                             InputChip(
-                              avatar: Icon(Icons.circle, color: labels[id]!.colour, size: 14),
+                              avatar: Icon(Icons.circle, color: labels[id]!.colour, size: 18),
                               label: Text(labels[id]!.label(AppLocalizations.of(context))),
                               onDeleted: () => setDialogState(() => selected.remove(id)),
                             ),
@@ -1173,15 +1192,15 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                       key: const ValueKey('clip-tags-show-all'),
                       onPressed: () => setDialogState(() => showAll = !showAll),
                       icon: Icon(showAll ? Icons.filter_list_off_rounded : Icons.filter_list_rounded, size: 18),
-                      label: Text(showAll ? 'Solo las de la sesión' : 'Ver todas'),
+                      label: Text(showAll ? l10n.libraryClipSessionOnly : l10n.libraryClipShowAll),
                     ),
                   ),
               ]),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, (title: title.trim(), notes: notes.trim(), requestedAt: requestedAt, tagIds: selected.toList(), meta: ClipMeta(rating: rating, playerId: playerId))), child: const Text('Guardar')),
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(l10n.viewerTagCancel)),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, (title: title.trim(), notes: notes.trim(), requestedAt: requestedAt, tagIds: selected.toList(), meta: ClipMeta(rating: rating, playerId: playerId))), child: Text(l10n.libraryDialogSave)),
           ],
         ),
       ),
@@ -1202,14 +1221,14 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
       if (persisted == null ||
           persisted.title != (result.title.isEmpty ? null : result.title) ||
           (persisted.notes ?? '') != result.notes) {
-        throw StateError('Los cambios del clip no se han confirmado en la biblioteca.');
+        throw StateError(l10n.libraryClipChangesUnconfirmed);
       }
       ref.read(clipTagsProvider.notifier).setMany(entry.clip.requestId ?? entry.clip.id, result.tagIds);
       ref.read(clipMetaProvider.notifier).set(entry.clip.requestId ?? entry.clip.id, result.meta);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Clip actualizado.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.libraryClipUpdated)));
       return (title: persisted.title, notes: persisted.notes ?? '');
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo actualizar el clip: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.libraryClipUpdateFailed('$e'))));
       return null;
     }
   }
@@ -1243,8 +1262,8 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
     final extension = format == 1 ? '.zip' : '.mp4';
     final requestedName = await showTextInputDialog(
       context: context,
-      title: 'Nombre del archivo',
-      label: 'Nombre',
+      title: l10n.libraryFileNameTitle,
+      label: l10n.libraryFileNameLabel,
       initialValue: base,
       suffixText: extension,
     );
@@ -1263,7 +1282,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _exporting = true);
     messenger.showSnackBar(SnackBar(
-      content: Text(destination == 0 ? 'Preparando exportación local…' : 'Conectando con Google Drive…'),
+      content: Text(destination == 0 ? l10n.libraryExportPreparingLocal : l10n.libraryConnectingDrive),
       duration: const Duration(minutes: 5),
     ));
     var result = ClipExportResult.failed;
@@ -1322,13 +1341,13 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
       } else {
         final drive = ref.read(googleDriveServiceProvider);
         final account = await drive.restoreAccount();
-        if (account == null) throw StateError('Conecta Google Drive desde Usuario / Perfil antes de subir archivos.');
+        if (account == null) throw StateError(l10n.libraryConnectFirstUpload);
         if (!mounted) return;
         final target = await showDriveFolderPicker(context, drive, initial: ref.read(driveTargetProvider).folder);
         if (!mounted) return;
         if (target == null) return;
         messenger.hideCurrentSnackBar();
-        messenger.showSnackBar(const SnackBar(content: Text('Generando archivo para Google Drive…'), duration: Duration(minutes: 5)));
+        messenger.showSnackBar(SnackBar(content: Text(l10n.libraryGeneratingDriveFile), duration: const Duration(minutes: 5)));
         final fileName = '$exportBase$extension';
         if (format == 0) {
           temporaryArchive = await ClipBatchExport.joinedFile(
@@ -1374,7 +1393,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
           );
         }
         messenger.hideCurrentSnackBar();
-        messenger.showSnackBar(const SnackBar(content: Text('Subiendo archivo a Google Drive…'), duration: Duration(minutes: 5)));
+        messenger.showSnackBar(SnackBar(content: Text(l10n.libraryUploadingFile), duration: const Duration(minutes: 5)));
         await drive.upload(
           filePath: temporaryArchive,
           fileName: fileName,
@@ -1385,7 +1404,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
       }
     } catch (error, stackTrace) {
       debugPrint('VincereHandball: error inesperado al exportar la selección: $error\n$stackTrace');
-      if (mounted) messenger.showSnackBar(SnackBar(content: Text('No se pudo completar la exportación: $error')));
+      if (mounted) messenger.showSnackBar(SnackBar(content: Text(l10n.libraryExportFailed('$error'))));
     } finally {
       final archivePathToClean = temporaryArchive;
       if (archivePathToClean != null) {
@@ -1403,7 +1422,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
     if (!mounted) return;
     final message = switch (result) {
       ClipExportResult.done => destination == 1
-          ? 'Exportación subida a Google Drive.'
+          ? l10n.libraryExportUploadedDrive
           : (format == 0 ? l10n.viewerClipSavedToGallery : null),
       ClipExportResult.denied => l10n.viewerClipGalleryDenied,
       ClipExportResult.noSpace => l10n.viewerClipExportNoSpace,
@@ -1440,7 +1459,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
       },
       onSaveTags: (requestId, tagIds) async {
         final target = siblings.where((entry) => (entry.clip.requestId ?? entry.clip.id) == requestId || entry.clip.id == requestId).firstOrNull;
-        if (target == null) throw StateError('No se encuentra el clip que se está editando.');
+        if (target == null) throw StateError(AppLocalizations.of(context).libraryClipNotFound);
         await ref.read(libraryDatabaseProvider).setClipTags(target.clip.id, tagIds, author: ref.read(authorStampProvider));
         ref.read(clipTagsProvider.notifier).setMany(requestId, tagIds);
       },
@@ -1454,6 +1473,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
     ref.watch(clipLabelWriterProvider);
     final clips = ref.watch(sessionClipsProvider(widget.session.id)).value ?? const <ClipEntry>[];
     final labels = ref.watch(libraryLabelsProvider).value ?? const <String, ViewerTag>{};
+    final publicAvailable = ref.watch(clubPublicAvailableProvider);
     final isGrid = ref.watch(libraryGridViewProvider);
     final sortOrder = ref.watch(libraryClipSortProvider);
     final players = ref.watch(playerDirectoryProvider);
@@ -1467,6 +1487,21 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
           clipRole: e.clip.authorRole,
           sessionAuthor: widget.session.author,
         );
+
+    // Who tagged each tag: only when the clip has several taggers or one that is not this device.
+    final tagAuthors = ref.watch(sessionTagAuthorsProvider(widget.session.id)).value ?? const {};
+    final ownStamp = ref.watch(authorStampProvider);
+    List<({String tag, TagAuthorLabel author})> tagAuthorsOf(ClipEntry e) {
+      final visible = visibleTagAuthors(
+        tagAuthors[e.clip.id] ?? const [],
+        ownDeviceId: ownStamp?.deviceId,
+        ownName: ownStamp?.name,
+      );
+      return [
+        for (final id in e.tagIds)
+          if (visible[id] case final a? when labels[id] != null) (tag: labels[id]!.label(l10n), author: a),
+      ];
+    }
 
     final usedTags = {for (final e in clips) ...e.tagIds};
     final tags = [for (final id in usedTags) ?labels[id]];
@@ -1494,144 +1529,144 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(selecting ? l10n.librarySelected(_selected.length) : _sessionName),
-          leading: VincereNavigationLeading(
-            showBack: !selecting,
-            prefix: selecting ? IconButton(icon: const Icon(Icons.close), onPressed: () => setState(_selected.clear)) : null,
-          ),
+          title: Text(_sessionName),
+          leading: VincereNavigationLeading(showBack: !selecting),
           leadingWidth: 104,
-          actions: [
-            IconButton(
-              key: const ValueKey('library-select-all-always-visible'),
-              tooltip: l10n.librarySelectAll,
-              icon: const Icon(Icons.select_all),
-              onPressed: shown.isEmpty ? null : () => setState(() => _selected
-                ..clear()
-                ..addAll([for (final e in shown) e.clip.id])),
-            ),
-            if (!selecting)
-              IconButton(
-                key: const ValueKey('library-configure-intros'),
-                tooltip: 'Configuración de exportación',
-                color: Theme.of(context).colorScheme.onSurface,
-                icon: const Icon(Icons.tune_rounded),
-                onPressed: _exporting ? null : () => _configureIntros(labels),
-              ),
-            if (selecting) ...[
-              IconButton(
-                key: const ValueKey('library-export-selected-unified'),
-                tooltip: 'Exportar',
-                icon: _exporting
-                    ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.ios_share),
-                onPressed: _exporting ? null : () => _chooseSelectedExportDestination(clips, labels),
-              ),
-              IconButton(
-                key: const ValueKey('library-delete-selected'),
-                tooltip: l10n.libraryDelete,
-                icon: const Icon(Icons.delete_outline),
-                onPressed: _deleteSelected,
-              ),
-            ] else ...[
-              IconButton(
-                key: const ValueKey('library-upload-drive'),
-                tooltip: 'Subir sesión a Google Drive',
-                icon: _exporting ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.cloud_upload_outlined),
-                onPressed: _exporting || clips.isEmpty ? null : () => _uploadToDrive(clips, labels),
-              ),
-              DataExportMenuButton(
-                name: _sessionName,
-                enabled: !_exporting && clips.isNotEmpty,
-                loadClips: (ref) async => [
-                  for (final c in await ref.read(libraryClipsProvider.future))
-                    if (c.session.id == widget.session.id) c,
-                ]..sort((a, b) => a.entry.clip.requestedAt.compareTo(b.entry.clip.requestedAt)),
-              ),
-            ],
-          ],
         ),
         body: SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-                child: TextField(
+              LibraryToolbar(
+                moreLabel: l10n.toolbarMore,
+                search: LibrarySearch(
                   key: const ValueKey('library-search-clips'),
                   controller: _searchController,
+                  hint: l10n.librarySearchHint,
+                  clearTooltip: l10n.viewerTagCancel,
                   onChanged: (value) => setState(() => _search = value),
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: l10n.librarySearchHint,
-                    labelText: l10n.librarySearch,
-                    isDense: true,
-                    border: const OutlineInputBorder(),
-                    suffixIcon: _search.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: l10n.viewerTagCancel,
-                            icon: const Icon(Icons.close),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _search = '');
-                            },
-                          ),
-                  ),
                 ),
+                selection: selecting
+                    ? ToolbarSelection(
+                        label: l10n.librarySelected(_selected.length),
+                        clearTooltip: l10n.toolbarClearSelection,
+                        onClear: () => setState(_selected.clear),
+                        actions: [
+                          ToolbarAction(
+                            key: const ValueKey('library-export-selected-unified'),
+                            tooltip: l10n.libraryExport,
+                            icon: Icons.ios_share_rounded,
+                            busy: _exporting,
+                            onPressed: () => _chooseSelectedExportDestination(clips, labels),
+                          ),
+                          ToolbarAction(
+                            key: const ValueKey('library-delete-selected'),
+                            tooltip: l10n.libraryDelete,
+                            icon: Icons.delete_outline_rounded,
+                            onPressed: _deleteSelected,
+                          ),
+                          if (publicAvailable)
+                            ToolbarAction(
+                              key: const ValueKey('library-publish-selected'),
+                              tooltip: l10n.clubPublicPublishAction,
+                              icon: Icons.groups_outlined,
+                              onPressed: _exporting ? null : () => _publishSelected(clips),
+                            ),
+                          ToolbarAction(
+                            key: const ValueKey('library-select-all-always-visible'),
+                            tooltip: l10n.librarySelectAll,
+                            icon: Icons.select_all_rounded,
+                            onPressed: shown.isEmpty
+                                ? null
+                                : () => setState(() => _selected
+                                  ..clear()
+                                  ..addAll([for (final e in shown) e.clip.id])),
+                          ),
+                        ],
+                      )
+                    : null,
+                actions: [
+                  ToolbarAction(
+                    key: const ValueKey('library-select-all-always-visible'),
+                    tooltip: l10n.librarySelectAll,
+                    icon: Icons.select_all_rounded,
+                    onPressed: shown.isEmpty
+                        ? null
+                        : () => setState(() => _selected
+                          ..clear()
+                          ..addAll([for (final e in shown) e.clip.id])),
+                  ),
+                  ToolbarAction(
+                    key: const ValueKey('library-configure-intros'),
+                    tooltip: l10n.libraryExportSettings,
+                    icon: Icons.tune_rounded,
+                    onPressed: _exporting ? null : () => _configureIntros(labels),
+                  ),
+                  if (publicAvailable)
+                    ToolbarAction(
+                      key: const ValueKey('library-publish-session'),
+                      tooltip: l10n.clubPublicPublishAction,
+                      icon: Icons.groups_outlined,
+                      onPressed: _exporting || clips.isEmpty ? null : () => _publishSession(clips),
+                    ),
+                  ToolbarAction(
+                    key: const ValueKey('library-upload-drive'),
+                    tooltip: l10n.libraryUploadSession,
+                    icon: Icons.cloud_upload_outlined,
+                    busy: _exporting,
+                    onPressed: clips.isEmpty ? null : () => _uploadToDrive(clips, labels),
+                  ),
+                  dataExportToolbarAction(
+                    context,
+                    ref,
+                    name: _sessionName,
+                    enabled: !_exporting && clips.isNotEmpty,
+                    loadClips: (ref) async => [
+                      for (final c in await ref.read(libraryClipsProvider.future))
+                        if (c.session.id == widget.session.id) c,
+                    ]..sort((a, b) => a.entry.clip.requestedAt.compareTo(b.entry.clip.requestedAt)),
+                  ),
+                ],
               ),
               if (clips.isNotEmpty) SessionStatsPanel(entries: clips, labels: labels),
               if (clips.any((e) => e.meta.rating != null))
-                SizedBox(
-                  height: 52,
-                  child: ListView(
-                    key: const ValueKey('library-rating-filter'),
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    children: [
-                      for (final rating in ClipRating.values)
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(start: 8),
-                          child: ChoiceChip(
-                            key: ValueKey('library-rating-${rating.name}'),
-                            avatar: Icon(ratingIcon(rating), size: 16, color: ratingColor(context, rating)),
-                            label: Text('${rating.label} (${clips.where((e) => e.meta.rating == rating).length})'),
-                            selected: _rating == rating,
-                            onSelected: (_) => setState(() {
-                              _rating = _rating == rating ? null : rating;
-                              _selected.clear();
-                            }),
-                          ),
-                        ),
-                    ],
-                  ),
+                LibraryToolbar(
+                  key: const ValueKey('library-rating-filter'),
+                  filters: [
+                    for (final rating in ClipRating.values)
+                      ToolbarFilter(
+                        key: ValueKey('library-rating-${rating.name}'),
+                        icon: ratingIcon(rating),
+                        iconColor: ratingColor(context, rating),
+                        label: ratingLabel(l10n, rating),
+                        count: clips.where((e) => e.meta.rating == rating).length,
+                        selected: _rating == rating,
+                        onTap: () => setState(() {
+                          _rating = _rating == rating ? null : rating;
+                          _selected.clear();
+                        }),
+                      ),
+                  ],
                 ),
               if (tags.isNotEmpty)
-                SizedBox(
-                  height: 52,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    children: [
-                      ChoiceChip(
-                        key: const ValueKey('library-filter-all'),
-                        label: Text(l10n.viewerFilterAll),
-                        selected: _tag == null,
-                        onSelected: (_) => _filter(null, clips),
+                LibraryToolbar(
+                  filters: [
+                    ToolbarFilter(
+                      key: const ValueKey('library-filter-all'),
+                      label: l10n.viewerFilterAll,
+                      selected: _tag == null,
+                      onTap: () => _filter(null, clips),
+                    ),
+                    for (final t in tags)
+                      ToolbarFilter(
+                        key: ValueKey('library-filter-${t.id}'),
+                        icon: Icons.circle,
+                        iconColor: t.colour,
+                        label: t.label(l10n),
+                        selected: _tag == t.id,
+                        onTap: () => _filter(_tag == t.id ? null : t.id, clips),
                       ),
-                      for (final t in tags)
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(start: 8),
-                          child: ChoiceChip(
-                            key: ValueKey('library-filter-${t.id}'),
-                            avatar: Icon(Icons.circle, size: 14, color: t.colour),
-                            label: Text(t.label(l10n)),
-                            selected: _tag == t.id,
-                            onSelected: (_) => _filter(_tag == t.id ? null : t.id, clips),
-                          ),
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
               Expanded(
                 child: clips.isEmpty
@@ -1696,7 +1731,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                                             width: 104,
                                             height: 66,
                                             child: ClipRRect(
-                                              borderRadius: BorderRadius.circular(8),
+                                              borderRadius: BorderRadius.circular(kChipRadius),
                                               child: _ClipArtwork(
                                                 filePath: c.filePath,
                                                 title: c.title ?? clipName(l10n, tag, c.requestedAt),
@@ -1720,7 +1755,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                                             DateFormat.yMMMd(l10n.localeName).add_Hm().format(c.requestedAt),
                                             if (clipTags.isNotEmpty) clipTags.map((t) => t.label(l10n)).join(', '),
                                             ?playerOf(e),
-                                            if (e.meta.rating != null) e.meta.rating!.label,
+                                            if (e.meta.rating != null) ratingLabel(l10n, e.meta.rating!),
                                           ].join(' · '),
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
@@ -1730,13 +1765,21 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                                             padding: const EdgeInsets.only(top: 4),
                                             child: ClubAuthorChip(key: ValueKey('library-clip-author-${c.id}'), name: a.name, role: a.role),
                                           ),
+                                        if (tagAuthorsOf(e).isNotEmpty)
+                                          Padding(
+                                            padding: const EdgeInsets.only(top: 4),
+                                            child: TagAuthorLine(
+                                              key: ValueKey('library-clip-tag-authors-${c.id}'),
+                                              entries: tagAuthorsOf(e),
+                                            ),
+                                          ),
                                       ],
                                     ),
                                     trailing: selecting
                                         ? null
                                         : Row(mainAxisSize: MainAxisSize.min, children: [
                                             IconButton(
-                                              tooltip: 'Editar clip',
+                                              tooltip: l10n.libraryEditClip,
                                               icon: const Icon(Icons.edit_outlined),
                                               onPressed: () => _editClip(e, labels),
                                             ),
@@ -1788,7 +1831,7 @@ class _ClipGridTile extends StatelessWidget {
     final theme = Theme.of(context);
     return Material(
       color: selected ? theme.colorScheme.secondaryContainer : theme.colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(kControlRadius),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -1807,7 +1850,7 @@ class _ClipGridTile extends StatelessWidget {
                       bottom: 6,
                       child: DecoratedBox(
                         key: const ValueKey('library-clip-rating'),
-                        decoration: BoxDecoration(color: const Color(0xB3000000), borderRadius: BorderRadius.circular(12)),
+                        decoration: BoxDecoration(color: VincerePalette.of(context).scrim, borderRadius: BorderRadius.circular(kChipRadius)),
                         child: Padding(
                           padding: const EdgeInsets.all(4),
                           child: Icon(ratingIcon(rating!), size: 16, color: ratingColor(context, rating!)),
@@ -1848,9 +1891,9 @@ class _ClipGridTile extends StatelessWidget {
                 ),
                 if (!selecting)
                   IconButton(
-                    visualDensity: VisualDensity.compact,
-                    tooltip: 'Editar clip',
-                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    tooltip: AppLocalizations.of(context).libraryEditClip,
+                    icon: const Icon(Icons.edit_outlined, size: 24),
                     onPressed: onEdit,
                   ),
               ]),
@@ -1915,7 +1958,7 @@ class _ClipArtwork extends StatelessWidget {
                   alignment: Alignment.topRight,
                   child: _ClipOverlayPill(
                     text: title,
-                    background: const Color(0xCC071426),
+                    background: VincerePalette.of(context).heroSurface.withValues(alpha: .8),
                     fontSize: fontSize,
                     alignment: TextAlign.right,
                   ),
@@ -1946,14 +1989,14 @@ class _ClipOverlayPill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         constraints: const BoxConstraints(minHeight: 18),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(5)),
+        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(kChipRadius)),
         child: Text(
           text,
           textAlign: alignment,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            color: background.computeLuminance() > 0.48 ? const Color(0xFF102033) : Colors.white,
+            color: background.computeLuminance() > 0.48 ? VincerePalette.of(context).heroSurface : VincerePalette.of(context).onHero,
             fontSize: fontSize,
             fontWeight: FontWeight.w600,
             height: 1.1,

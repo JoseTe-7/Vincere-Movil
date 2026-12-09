@@ -134,8 +134,8 @@ final activitySummaryProvider = FutureProvider.autoDispose<ActivitySummary>((ref
   if (!ref.watch(libraryEnabledProvider)) {
     return ActivitySummary(sessions: 0, clips: 0, playlists: playlists);
   }
-  final db = ref.watch(libraryDatabaseProvider);
-  final sessions = await db.watchSessions().first;
-  final usage = await db.usage();
-  return ActivitySummary(sessions: sessions.length, clips: usage.$2, playlists: playlists);
+  // Only what the active coach may see (ClubScope), not the whole club's library.
+  final sessions = await ref.watch(librarySessionsProvider.future);
+  final clips = sessions.fold<int>(0, (sum, s) => sum + s.clipCount);
+  return ActivitySummary(sessions: sessions.length, clips: clips, playlists: playlists);
 });

@@ -2969,8 +2969,36 @@ class $ClubsTable extends Clubs with TableInfo<$ClubsTable, ClubRow> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _publicFolderIdMeta = const VerificationMeta(
+    'publicFolderId',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, name, createdAt];
+  late final GeneratedColumn<String> publicFolderId = GeneratedColumn<String>(
+    'public_folder_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _publicFolderNameMeta = const VerificationMeta(
+    'publicFolderName',
+  );
+  @override
+  late final GeneratedColumn<String> publicFolderName = GeneratedColumn<String>(
+    'public_folder_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    createdAt,
+    publicFolderId,
+    publicFolderName,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3004,6 +3032,24 @@ class $ClubsTable extends Clubs with TableInfo<$ClubsTable, ClubRow> {
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('public_folder_id')) {
+      context.handle(
+        _publicFolderIdMeta,
+        publicFolderId.isAcceptableOrUnknown(
+          data['public_folder_id']!,
+          _publicFolderIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('public_folder_name')) {
+      context.handle(
+        _publicFolderNameMeta,
+        publicFolderName.isAcceptableOrUnknown(
+          data['public_folder_name']!,
+          _publicFolderNameMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3025,6 +3071,14 @@ class $ClubsTable extends Clubs with TableInfo<$ClubsTable, ClubRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      publicFolderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}public_folder_id'],
+      ),
+      publicFolderName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}public_folder_name'],
+      ),
     );
   }
 
@@ -3038,10 +3092,16 @@ class ClubRow extends DataClass implements Insertable<ClubRow> {
   final String id;
   final String name;
   final DateTime createdAt;
+
+  /// The shared Google Drive folder of the club's public library (null: not linked on this device).
+  final String? publicFolderId;
+  final String? publicFolderName;
   const ClubRow({
     required this.id,
     required this.name,
     required this.createdAt,
+    this.publicFolderId,
+    this.publicFolderName,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3049,6 +3109,12 @@ class ClubRow extends DataClass implements Insertable<ClubRow> {
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || publicFolderId != null) {
+      map['public_folder_id'] = Variable<String>(publicFolderId);
+    }
+    if (!nullToAbsent || publicFolderName != null) {
+      map['public_folder_name'] = Variable<String>(publicFolderName);
+    }
     return map;
   }
 
@@ -3057,6 +3123,12 @@ class ClubRow extends DataClass implements Insertable<ClubRow> {
       id: Value(id),
       name: Value(name),
       createdAt: Value(createdAt),
+      publicFolderId: publicFolderId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(publicFolderId),
+      publicFolderName: publicFolderName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(publicFolderName),
     );
   }
 
@@ -3069,6 +3141,8 @@ class ClubRow extends DataClass implements Insertable<ClubRow> {
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      publicFolderId: serializer.fromJson<String?>(json['publicFolderId']),
+      publicFolderName: serializer.fromJson<String?>(json['publicFolderName']),
     );
   }
   @override
@@ -3078,19 +3152,39 @@ class ClubRow extends DataClass implements Insertable<ClubRow> {
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'publicFolderId': serializer.toJson<String?>(publicFolderId),
+      'publicFolderName': serializer.toJson<String?>(publicFolderName),
     };
   }
 
-  ClubRow copyWith({String? id, String? name, DateTime? createdAt}) => ClubRow(
+  ClubRow copyWith({
+    String? id,
+    String? name,
+    DateTime? createdAt,
+    Value<String?> publicFolderId = const Value.absent(),
+    Value<String?> publicFolderName = const Value.absent(),
+  }) => ClubRow(
     id: id ?? this.id,
     name: name ?? this.name,
     createdAt: createdAt ?? this.createdAt,
+    publicFolderId: publicFolderId.present
+        ? publicFolderId.value
+        : this.publicFolderId,
+    publicFolderName: publicFolderName.present
+        ? publicFolderName.value
+        : this.publicFolderName,
   );
   ClubRow copyWithCompanion(ClubsCompanion data) {
     return ClubRow(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      publicFolderId: data.publicFolderId.present
+          ? data.publicFolderId.value
+          : this.publicFolderId,
+      publicFolderName: data.publicFolderName.present
+          ? data.publicFolderName.value
+          : this.publicFolderName,
     );
   }
 
@@ -3099,37 +3193,48 @@ class ClubRow extends DataClass implements Insertable<ClubRow> {
     return (StringBuffer('ClubRow(')
           ..write('id: $id, ')
           ..write('name: $name, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('publicFolderId: $publicFolderId, ')
+          ..write('publicFolderName: $publicFolderName')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, createdAt);
+  int get hashCode =>
+      Object.hash(id, name, createdAt, publicFolderId, publicFolderName);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ClubRow &&
           other.id == this.id &&
           other.name == this.name &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.publicFolderId == this.publicFolderId &&
+          other.publicFolderName == this.publicFolderName);
 }
 
 class ClubsCompanion extends UpdateCompanion<ClubRow> {
   final Value<String> id;
   final Value<String> name;
   final Value<DateTime> createdAt;
+  final Value<String?> publicFolderId;
+  final Value<String?> publicFolderName;
   final Value<int> rowid;
   const ClubsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.publicFolderId = const Value.absent(),
+    this.publicFolderName = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ClubsCompanion.insert({
     required String id,
     required String name,
     required DateTime createdAt,
+    this.publicFolderId = const Value.absent(),
+    this.publicFolderName = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -3138,12 +3243,16 @@ class ClubsCompanion extends UpdateCompanion<ClubRow> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<DateTime>? createdAt,
+    Expression<String>? publicFolderId,
+    Expression<String>? publicFolderName,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (createdAt != null) 'created_at': createdAt,
+      if (publicFolderId != null) 'public_folder_id': publicFolderId,
+      if (publicFolderName != null) 'public_folder_name': publicFolderName,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3152,12 +3261,16 @@ class ClubsCompanion extends UpdateCompanion<ClubRow> {
     Value<String>? id,
     Value<String>? name,
     Value<DateTime>? createdAt,
+    Value<String?>? publicFolderId,
+    Value<String?>? publicFolderName,
     Value<int>? rowid,
   }) {
     return ClubsCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       createdAt: createdAt ?? this.createdAt,
+      publicFolderId: publicFolderId ?? this.publicFolderId,
+      publicFolderName: publicFolderName ?? this.publicFolderName,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3174,6 +3287,12 @@ class ClubsCompanion extends UpdateCompanion<ClubRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (publicFolderId.present) {
+      map['public_folder_id'] = Variable<String>(publicFolderId.value);
+    }
+    if (publicFolderName.present) {
+      map['public_folder_name'] = Variable<String>(publicFolderName.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3186,6 +3305,8 @@ class ClubsCompanion extends UpdateCompanion<ClubRow> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('createdAt: $createdAt, ')
+          ..write('publicFolderId: $publicFolderId, ')
+          ..write('publicFolderName: $publicFolderName, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3916,6 +4037,1924 @@ class TeamAssignmentsCompanion extends UpdateCompanion<TeamAssignmentRow> {
   }
 }
 
+class $TeamsTable extends Teams with TableInfo<$TeamsTable, TeamRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TeamsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _clubIdMeta = const VerificationMeta('clubId');
+  @override
+  late final GeneratedColumn<String> clubId = GeneratedColumn<String>(
+    'club_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _seasonMeta = const VerificationMeta('season');
+  @override
+  late final GeneratedColumn<String> season = GeneratedColumn<String>(
+    'season',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    clubId,
+    name,
+    category,
+    season,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'teams';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TeamRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('club_id')) {
+      context.handle(
+        _clubIdMeta,
+        clubId.isAcceptableOrUnknown(data['club_id']!, _clubIdMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('season')) {
+      context.handle(
+        _seasonMeta,
+        season.isAcceptableOrUnknown(data['season']!, _seasonMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TeamRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TeamRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      clubId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}club_id'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      ),
+      season: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}season'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TeamsTable createAlias(String alias) {
+    return $TeamsTable(attachedDatabase, alias);
+  }
+}
+
+class TeamRow extends DataClass implements Insertable<TeamRow> {
+  final String id;
+  final String? clubId;
+  final String name;
+
+  /// Free-text age/level category ("Juvenil", "Senior"...).
+  final String? category;
+  final String? season;
+  final DateTime createdAt;
+  const TeamRow({
+    required this.id,
+    this.clubId,
+    required this.name,
+    this.category,
+    this.season,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || clubId != null) {
+      map['club_id'] = Variable<String>(clubId);
+    }
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || category != null) {
+      map['category'] = Variable<String>(category);
+    }
+    if (!nullToAbsent || season != null) {
+      map['season'] = Variable<String>(season);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  TeamsCompanion toCompanion(bool nullToAbsent) {
+    return TeamsCompanion(
+      id: Value(id),
+      clubId: clubId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(clubId),
+      name: Value(name),
+      category: category == null && nullToAbsent
+          ? const Value.absent()
+          : Value(category),
+      season: season == null && nullToAbsent
+          ? const Value.absent()
+          : Value(season),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory TeamRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TeamRow(
+      id: serializer.fromJson<String>(json['id']),
+      clubId: serializer.fromJson<String?>(json['clubId']),
+      name: serializer.fromJson<String>(json['name']),
+      category: serializer.fromJson<String?>(json['category']),
+      season: serializer.fromJson<String?>(json['season']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'clubId': serializer.toJson<String?>(clubId),
+      'name': serializer.toJson<String>(name),
+      'category': serializer.toJson<String?>(category),
+      'season': serializer.toJson<String?>(season),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  TeamRow copyWith({
+    String? id,
+    Value<String?> clubId = const Value.absent(),
+    String? name,
+    Value<String?> category = const Value.absent(),
+    Value<String?> season = const Value.absent(),
+    DateTime? createdAt,
+  }) => TeamRow(
+    id: id ?? this.id,
+    clubId: clubId.present ? clubId.value : this.clubId,
+    name: name ?? this.name,
+    category: category.present ? category.value : this.category,
+    season: season.present ? season.value : this.season,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  TeamRow copyWithCompanion(TeamsCompanion data) {
+    return TeamRow(
+      id: data.id.present ? data.id.value : this.id,
+      clubId: data.clubId.present ? data.clubId.value : this.clubId,
+      name: data.name.present ? data.name.value : this.name,
+      category: data.category.present ? data.category.value : this.category,
+      season: data.season.present ? data.season.value : this.season,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TeamRow(')
+          ..write('id: $id, ')
+          ..write('clubId: $clubId, ')
+          ..write('name: $name, ')
+          ..write('category: $category, ')
+          ..write('season: $season, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, clubId, name, category, season, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TeamRow &&
+          other.id == this.id &&
+          other.clubId == this.clubId &&
+          other.name == this.name &&
+          other.category == this.category &&
+          other.season == this.season &&
+          other.createdAt == this.createdAt);
+}
+
+class TeamsCompanion extends UpdateCompanion<TeamRow> {
+  final Value<String> id;
+  final Value<String?> clubId;
+  final Value<String> name;
+  final Value<String?> category;
+  final Value<String?> season;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const TeamsCompanion({
+    this.id = const Value.absent(),
+    this.clubId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.category = const Value.absent(),
+    this.season = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TeamsCompanion.insert({
+    required String id,
+    this.clubId = const Value.absent(),
+    required String name,
+    this.category = const Value.absent(),
+    this.season = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       createdAt = Value(createdAt);
+  static Insertable<TeamRow> custom({
+    Expression<String>? id,
+    Expression<String>? clubId,
+    Expression<String>? name,
+    Expression<String>? category,
+    Expression<String>? season,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (clubId != null) 'club_id': clubId,
+      if (name != null) 'name': name,
+      if (category != null) 'category': category,
+      if (season != null) 'season': season,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TeamsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? clubId,
+    Value<String>? name,
+    Value<String?>? category,
+    Value<String?>? season,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return TeamsCompanion(
+      id: id ?? this.id,
+      clubId: clubId ?? this.clubId,
+      name: name ?? this.name,
+      category: category ?? this.category,
+      season: season ?? this.season,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (clubId.present) {
+      map['club_id'] = Variable<String>(clubId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (season.present) {
+      map['season'] = Variable<String>(season.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TeamsCompanion(')
+          ..write('id: $id, ')
+          ..write('clubId: $clubId, ')
+          ..write('name: $name, ')
+          ..write('category: $category, ')
+          ..write('season: $season, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PublishedClipsTable extends PublishedClips
+    with TableInfo<$PublishedClipsTable, PublishedClipRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PublishedClipsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _clipIdMeta = const VerificationMeta('clipId');
+  @override
+  late final GeneratedColumn<String> clipId = GeneratedColumn<String>(
+    'clip_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _clubIdMeta = const VerificationMeta('clubId');
+  @override
+  late final GeneratedColumn<String> clubId = GeneratedColumn<String>(
+    'club_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _teamIdMeta = const VerificationMeta('teamId');
+  @override
+  late final GeneratedColumn<String> teamId = GeneratedColumn<String>(
+    'team_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _teamNameMeta = const VerificationMeta(
+    'teamName',
+  );
+  @override
+  late final GeneratedColumn<String> teamName = GeneratedColumn<String>(
+    'team_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _collectionNameMeta = const VerificationMeta(
+    'collectionName',
+  );
+  @override
+  late final GeneratedColumn<String> collectionName = GeneratedColumn<String>(
+    'collection_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _collectionKindMeta = const VerificationMeta(
+    'collectionKind',
+  );
+  @override
+  late final GeneratedColumn<String> collectionKind = GeneratedColumn<String>(
+    'collection_kind',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _trimStartMsMeta = const VerificationMeta(
+    'trimStartMs',
+  );
+  @override
+  late final GeneratedColumn<int> trimStartMs = GeneratedColumn<int>(
+    'trim_start_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _trimEndMsMeta = const VerificationMeta(
+    'trimEndMs',
+  );
+  @override
+  late final GeneratedColumn<int> trimEndMs = GeneratedColumn<int>(
+    'trim_end_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _durationMsMeta = const VerificationMeta(
+    'durationMs',
+  );
+  @override
+  late final GeneratedColumn<int> durationMs = GeneratedColumn<int>(
+    'duration_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _authorNameMeta = const VerificationMeta(
+    'authorName',
+  );
+  @override
+  late final GeneratedColumn<String> authorName = GeneratedColumn<String>(
+    'author_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ClubRole?, String> authorRole =
+      GeneratedColumn<String>(
+        'author_role',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<ClubRole?>($PublishedClipsTable.$converterauthorRolen);
+  static const VerificationMeta _authorDeviceIdMeta = const VerificationMeta(
+    'authorDeviceId',
+  );
+  @override
+  late final GeneratedColumn<String> authorDeviceId = GeneratedColumn<String>(
+    'author_device_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tagsJsonMeta = const VerificationMeta(
+    'tagsJson',
+  );
+  @override
+  late final GeneratedColumn<String> tagsJson = GeneratedColumn<String>(
+    'tags_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _publishedAtMeta = const VerificationMeta(
+    'publishedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> publishedAt = GeneratedColumn<DateTime>(
+    'published_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _videoFileIdMeta = const VerificationMeta(
+    'videoFileId',
+  );
+  @override
+  late final GeneratedColumn<String> videoFileId = GeneratedColumn<String>(
+    'video_file_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _metaFileIdMeta = const VerificationMeta(
+    'metaFileId',
+  );
+  @override
+  late final GeneratedColumn<String> metaFileId = GeneratedColumn<String>(
+    'meta_file_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
+  @override
+  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
+    'sha256',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sizeBytesMeta = const VerificationMeta(
+    'sizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
+    'size_bytes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _downloadedMeta = const VerificationMeta(
+    'downloaded',
+  );
+  @override
+  late final GeneratedColumn<bool> downloaded = GeneratedColumn<bool>(
+    'downloaded',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("downloaded" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _localClipIdMeta = const VerificationMeta(
+    'localClipId',
+  );
+  @override
+  late final GeneratedColumn<String> localClipId = GeneratedColumn<String>(
+    'local_clip_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _localPathMeta = const VerificationMeta(
+    'localPath',
+  );
+  @override
+  late final GeneratedColumn<String> localPath = GeneratedColumn<String>(
+    'local_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _thumbFileIdMeta = const VerificationMeta(
+    'thumbFileId',
+  );
+  @override
+  late final GeneratedColumn<String> thumbFileId = GeneratedColumn<String>(
+    'thumb_file_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _collectionIdMeta = const VerificationMeta(
+    'collectionId',
+  );
+  @override
+  late final GeneratedColumn<String> collectionId = GeneratedColumn<String>(
+    'collection_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    clipId,
+    clubId,
+    teamId,
+    teamName,
+    category,
+    title,
+    notes,
+    collectionName,
+    collectionKind,
+    trimStartMs,
+    trimEndMs,
+    durationMs,
+    authorName,
+    authorRole,
+    authorDeviceId,
+    tagsJson,
+    publishedAt,
+    videoFileId,
+    metaFileId,
+    sha256,
+    sizeBytes,
+    downloaded,
+    localClipId,
+    localPath,
+    thumbFileId,
+    collectionId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'published_clips';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PublishedClipRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('clip_id')) {
+      context.handle(
+        _clipIdMeta,
+        clipId.isAcceptableOrUnknown(data['clip_id']!, _clipIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_clipIdMeta);
+    }
+    if (data.containsKey('club_id')) {
+      context.handle(
+        _clubIdMeta,
+        clubId.isAcceptableOrUnknown(data['club_id']!, _clubIdMeta),
+      );
+    }
+    if (data.containsKey('team_id')) {
+      context.handle(
+        _teamIdMeta,
+        teamId.isAcceptableOrUnknown(data['team_id']!, _teamIdMeta),
+      );
+    }
+    if (data.containsKey('team_name')) {
+      context.handle(
+        _teamNameMeta,
+        teamName.isAcceptableOrUnknown(data['team_name']!, _teamNameMeta),
+      );
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('collection_name')) {
+      context.handle(
+        _collectionNameMeta,
+        collectionName.isAcceptableOrUnknown(
+          data['collection_name']!,
+          _collectionNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('collection_kind')) {
+      context.handle(
+        _collectionKindMeta,
+        collectionKind.isAcceptableOrUnknown(
+          data['collection_kind']!,
+          _collectionKindMeta,
+        ),
+      );
+    }
+    if (data.containsKey('trim_start_ms')) {
+      context.handle(
+        _trimStartMsMeta,
+        trimStartMs.isAcceptableOrUnknown(
+          data['trim_start_ms']!,
+          _trimStartMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('trim_end_ms')) {
+      context.handle(
+        _trimEndMsMeta,
+        trimEndMs.isAcceptableOrUnknown(data['trim_end_ms']!, _trimEndMsMeta),
+      );
+    }
+    if (data.containsKey('duration_ms')) {
+      context.handle(
+        _durationMsMeta,
+        durationMs.isAcceptableOrUnknown(data['duration_ms']!, _durationMsMeta),
+      );
+    }
+    if (data.containsKey('author_name')) {
+      context.handle(
+        _authorNameMeta,
+        authorName.isAcceptableOrUnknown(data['author_name']!, _authorNameMeta),
+      );
+    }
+    if (data.containsKey('author_device_id')) {
+      context.handle(
+        _authorDeviceIdMeta,
+        authorDeviceId.isAcceptableOrUnknown(
+          data['author_device_id']!,
+          _authorDeviceIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('tags_json')) {
+      context.handle(
+        _tagsJsonMeta,
+        tagsJson.isAcceptableOrUnknown(data['tags_json']!, _tagsJsonMeta),
+      );
+    }
+    if (data.containsKey('published_at')) {
+      context.handle(
+        _publishedAtMeta,
+        publishedAt.isAcceptableOrUnknown(
+          data['published_at']!,
+          _publishedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_publishedAtMeta);
+    }
+    if (data.containsKey('video_file_id')) {
+      context.handle(
+        _videoFileIdMeta,
+        videoFileId.isAcceptableOrUnknown(
+          data['video_file_id']!,
+          _videoFileIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_videoFileIdMeta);
+    }
+    if (data.containsKey('meta_file_id')) {
+      context.handle(
+        _metaFileIdMeta,
+        metaFileId.isAcceptableOrUnknown(
+          data['meta_file_id']!,
+          _metaFileIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_metaFileIdMeta);
+    }
+    if (data.containsKey('sha256')) {
+      context.handle(
+        _sha256Meta,
+        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
+      );
+    }
+    if (data.containsKey('size_bytes')) {
+      context.handle(
+        _sizeBytesMeta,
+        sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
+      );
+    }
+    if (data.containsKey('downloaded')) {
+      context.handle(
+        _downloadedMeta,
+        downloaded.isAcceptableOrUnknown(data['downloaded']!, _downloadedMeta),
+      );
+    }
+    if (data.containsKey('local_clip_id')) {
+      context.handle(
+        _localClipIdMeta,
+        localClipId.isAcceptableOrUnknown(
+          data['local_clip_id']!,
+          _localClipIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('local_path')) {
+      context.handle(
+        _localPathMeta,
+        localPath.isAcceptableOrUnknown(data['local_path']!, _localPathMeta),
+      );
+    }
+    if (data.containsKey('thumb_file_id')) {
+      context.handle(
+        _thumbFileIdMeta,
+        thumbFileId.isAcceptableOrUnknown(
+          data['thumb_file_id']!,
+          _thumbFileIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('collection_id')) {
+      context.handle(
+        _collectionIdMeta,
+        collectionId.isAcceptableOrUnknown(
+          data['collection_id']!,
+          _collectionIdMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PublishedClipRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PublishedClipRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      clipId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}clip_id'],
+      )!,
+      clubId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}club_id'],
+      ),
+      teamId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}team_id'],
+      ),
+      teamName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}team_name'],
+      ),
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      collectionName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}collection_name'],
+      ),
+      collectionKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}collection_kind'],
+      ),
+      trimStartMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}trim_start_ms'],
+      ),
+      trimEndMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}trim_end_ms'],
+      ),
+      durationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_ms'],
+      ),
+      authorName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}author_name'],
+      ),
+      authorRole: $PublishedClipsTable.$converterauthorRolen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}author_role'],
+        ),
+      ),
+      authorDeviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}author_device_id'],
+      ),
+      tagsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tags_json'],
+      )!,
+      publishedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}published_at'],
+      )!,
+      videoFileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}video_file_id'],
+      )!,
+      metaFileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta_file_id'],
+      )!,
+      sha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sha256'],
+      ),
+      sizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size_bytes'],
+      ),
+      downloaded: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}downloaded'],
+      )!,
+      localClipId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_clip_id'],
+      ),
+      localPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_path'],
+      ),
+      thumbFileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thumb_file_id'],
+      ),
+      collectionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}collection_id'],
+      ),
+    );
+  }
+
+  @override
+  $PublishedClipsTable createAlias(String alias) {
+    return $PublishedClipsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ClubRole, String, String> $converterauthorRole =
+      const EnumNameConverter<ClubRole>(ClubRole.values);
+  static JsonTypeConverter2<ClubRole?, String?, String?> $converterauthorRolen =
+      JsonTypeConverter2.asNullable($converterauthorRole);
+}
+
+class PublishedClipRow extends DataClass
+    implements Insertable<PublishedClipRow> {
+  final String id;
+  final String clipId;
+  final String? clubId;
+  final String? teamId;
+  final String? teamName;
+  final String? category;
+  final String title;
+  final String? notes;
+
+  /// What it was published with: a session or a recopilación (null: the clip alone).
+  final String? collectionName;
+  final String? collectionKind;
+  final int? trimStartMs;
+  final int? trimEndMs;
+  final int? durationMs;
+  final String? authorName;
+  final ClubRole? authorRole;
+  final String? authorDeviceId;
+
+  /// JSON list of `{name, color, authorName, authorRole}`.
+  final String tagsJson;
+  final DateTime publishedAt;
+  final String videoFileId;
+  final String metaFileId;
+  final String? sha256;
+  final int? sizeBytes;
+  final bool downloaded;
+  final String? localClipId;
+  final String? localPath;
+
+  /// Drive file id of the published `<key>.thumb.jpg` (null: published without one).
+  final String? thumbFileId;
+
+  /// Stable id of the collection it was published with (null for metas that predate it).
+  final String? collectionId;
+  const PublishedClipRow({
+    required this.id,
+    required this.clipId,
+    this.clubId,
+    this.teamId,
+    this.teamName,
+    this.category,
+    required this.title,
+    this.notes,
+    this.collectionName,
+    this.collectionKind,
+    this.trimStartMs,
+    this.trimEndMs,
+    this.durationMs,
+    this.authorName,
+    this.authorRole,
+    this.authorDeviceId,
+    required this.tagsJson,
+    required this.publishedAt,
+    required this.videoFileId,
+    required this.metaFileId,
+    this.sha256,
+    this.sizeBytes,
+    required this.downloaded,
+    this.localClipId,
+    this.localPath,
+    this.thumbFileId,
+    this.collectionId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['clip_id'] = Variable<String>(clipId);
+    if (!nullToAbsent || clubId != null) {
+      map['club_id'] = Variable<String>(clubId);
+    }
+    if (!nullToAbsent || teamId != null) {
+      map['team_id'] = Variable<String>(teamId);
+    }
+    if (!nullToAbsent || teamName != null) {
+      map['team_name'] = Variable<String>(teamName);
+    }
+    if (!nullToAbsent || category != null) {
+      map['category'] = Variable<String>(category);
+    }
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    if (!nullToAbsent || collectionName != null) {
+      map['collection_name'] = Variable<String>(collectionName);
+    }
+    if (!nullToAbsent || collectionKind != null) {
+      map['collection_kind'] = Variable<String>(collectionKind);
+    }
+    if (!nullToAbsent || trimStartMs != null) {
+      map['trim_start_ms'] = Variable<int>(trimStartMs);
+    }
+    if (!nullToAbsent || trimEndMs != null) {
+      map['trim_end_ms'] = Variable<int>(trimEndMs);
+    }
+    if (!nullToAbsent || durationMs != null) {
+      map['duration_ms'] = Variable<int>(durationMs);
+    }
+    if (!nullToAbsent || authorName != null) {
+      map['author_name'] = Variable<String>(authorName);
+    }
+    if (!nullToAbsent || authorRole != null) {
+      map['author_role'] = Variable<String>(
+        $PublishedClipsTable.$converterauthorRolen.toSql(authorRole),
+      );
+    }
+    if (!nullToAbsent || authorDeviceId != null) {
+      map['author_device_id'] = Variable<String>(authorDeviceId);
+    }
+    map['tags_json'] = Variable<String>(tagsJson);
+    map['published_at'] = Variable<DateTime>(publishedAt);
+    map['video_file_id'] = Variable<String>(videoFileId);
+    map['meta_file_id'] = Variable<String>(metaFileId);
+    if (!nullToAbsent || sha256 != null) {
+      map['sha256'] = Variable<String>(sha256);
+    }
+    if (!nullToAbsent || sizeBytes != null) {
+      map['size_bytes'] = Variable<int>(sizeBytes);
+    }
+    map['downloaded'] = Variable<bool>(downloaded);
+    if (!nullToAbsent || localClipId != null) {
+      map['local_clip_id'] = Variable<String>(localClipId);
+    }
+    if (!nullToAbsent || localPath != null) {
+      map['local_path'] = Variable<String>(localPath);
+    }
+    if (!nullToAbsent || thumbFileId != null) {
+      map['thumb_file_id'] = Variable<String>(thumbFileId);
+    }
+    if (!nullToAbsent || collectionId != null) {
+      map['collection_id'] = Variable<String>(collectionId);
+    }
+    return map;
+  }
+
+  PublishedClipsCompanion toCompanion(bool nullToAbsent) {
+    return PublishedClipsCompanion(
+      id: Value(id),
+      clipId: Value(clipId),
+      clubId: clubId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(clubId),
+      teamId: teamId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(teamId),
+      teamName: teamName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(teamName),
+      category: category == null && nullToAbsent
+          ? const Value.absent()
+          : Value(category),
+      title: Value(title),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      collectionName: collectionName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(collectionName),
+      collectionKind: collectionKind == null && nullToAbsent
+          ? const Value.absent()
+          : Value(collectionKind),
+      trimStartMs: trimStartMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trimStartMs),
+      trimEndMs: trimEndMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trimEndMs),
+      durationMs: durationMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(durationMs),
+      authorName: authorName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(authorName),
+      authorRole: authorRole == null && nullToAbsent
+          ? const Value.absent()
+          : Value(authorRole),
+      authorDeviceId: authorDeviceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(authorDeviceId),
+      tagsJson: Value(tagsJson),
+      publishedAt: Value(publishedAt),
+      videoFileId: Value(videoFileId),
+      metaFileId: Value(metaFileId),
+      sha256: sha256 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sha256),
+      sizeBytes: sizeBytes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sizeBytes),
+      downloaded: Value(downloaded),
+      localClipId: localClipId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localClipId),
+      localPath: localPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localPath),
+      thumbFileId: thumbFileId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thumbFileId),
+      collectionId: collectionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(collectionId),
+    );
+  }
+
+  factory PublishedClipRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PublishedClipRow(
+      id: serializer.fromJson<String>(json['id']),
+      clipId: serializer.fromJson<String>(json['clipId']),
+      clubId: serializer.fromJson<String?>(json['clubId']),
+      teamId: serializer.fromJson<String?>(json['teamId']),
+      teamName: serializer.fromJson<String?>(json['teamName']),
+      category: serializer.fromJson<String?>(json['category']),
+      title: serializer.fromJson<String>(json['title']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      collectionName: serializer.fromJson<String?>(json['collectionName']),
+      collectionKind: serializer.fromJson<String?>(json['collectionKind']),
+      trimStartMs: serializer.fromJson<int?>(json['trimStartMs']),
+      trimEndMs: serializer.fromJson<int?>(json['trimEndMs']),
+      durationMs: serializer.fromJson<int?>(json['durationMs']),
+      authorName: serializer.fromJson<String?>(json['authorName']),
+      authorRole: $PublishedClipsTable.$converterauthorRolen.fromJson(
+        serializer.fromJson<String?>(json['authorRole']),
+      ),
+      authorDeviceId: serializer.fromJson<String?>(json['authorDeviceId']),
+      tagsJson: serializer.fromJson<String>(json['tagsJson']),
+      publishedAt: serializer.fromJson<DateTime>(json['publishedAt']),
+      videoFileId: serializer.fromJson<String>(json['videoFileId']),
+      metaFileId: serializer.fromJson<String>(json['metaFileId']),
+      sha256: serializer.fromJson<String?>(json['sha256']),
+      sizeBytes: serializer.fromJson<int?>(json['sizeBytes']),
+      downloaded: serializer.fromJson<bool>(json['downloaded']),
+      localClipId: serializer.fromJson<String?>(json['localClipId']),
+      localPath: serializer.fromJson<String?>(json['localPath']),
+      thumbFileId: serializer.fromJson<String?>(json['thumbFileId']),
+      collectionId: serializer.fromJson<String?>(json['collectionId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'clipId': serializer.toJson<String>(clipId),
+      'clubId': serializer.toJson<String?>(clubId),
+      'teamId': serializer.toJson<String?>(teamId),
+      'teamName': serializer.toJson<String?>(teamName),
+      'category': serializer.toJson<String?>(category),
+      'title': serializer.toJson<String>(title),
+      'notes': serializer.toJson<String?>(notes),
+      'collectionName': serializer.toJson<String?>(collectionName),
+      'collectionKind': serializer.toJson<String?>(collectionKind),
+      'trimStartMs': serializer.toJson<int?>(trimStartMs),
+      'trimEndMs': serializer.toJson<int?>(trimEndMs),
+      'durationMs': serializer.toJson<int?>(durationMs),
+      'authorName': serializer.toJson<String?>(authorName),
+      'authorRole': serializer.toJson<String?>(
+        $PublishedClipsTable.$converterauthorRolen.toJson(authorRole),
+      ),
+      'authorDeviceId': serializer.toJson<String?>(authorDeviceId),
+      'tagsJson': serializer.toJson<String>(tagsJson),
+      'publishedAt': serializer.toJson<DateTime>(publishedAt),
+      'videoFileId': serializer.toJson<String>(videoFileId),
+      'metaFileId': serializer.toJson<String>(metaFileId),
+      'sha256': serializer.toJson<String?>(sha256),
+      'sizeBytes': serializer.toJson<int?>(sizeBytes),
+      'downloaded': serializer.toJson<bool>(downloaded),
+      'localClipId': serializer.toJson<String?>(localClipId),
+      'localPath': serializer.toJson<String?>(localPath),
+      'thumbFileId': serializer.toJson<String?>(thumbFileId),
+      'collectionId': serializer.toJson<String?>(collectionId),
+    };
+  }
+
+  PublishedClipRow copyWith({
+    String? id,
+    String? clipId,
+    Value<String?> clubId = const Value.absent(),
+    Value<String?> teamId = const Value.absent(),
+    Value<String?> teamName = const Value.absent(),
+    Value<String?> category = const Value.absent(),
+    String? title,
+    Value<String?> notes = const Value.absent(),
+    Value<String?> collectionName = const Value.absent(),
+    Value<String?> collectionKind = const Value.absent(),
+    Value<int?> trimStartMs = const Value.absent(),
+    Value<int?> trimEndMs = const Value.absent(),
+    Value<int?> durationMs = const Value.absent(),
+    Value<String?> authorName = const Value.absent(),
+    Value<ClubRole?> authorRole = const Value.absent(),
+    Value<String?> authorDeviceId = const Value.absent(),
+    String? tagsJson,
+    DateTime? publishedAt,
+    String? videoFileId,
+    String? metaFileId,
+    Value<String?> sha256 = const Value.absent(),
+    Value<int?> sizeBytes = const Value.absent(),
+    bool? downloaded,
+    Value<String?> localClipId = const Value.absent(),
+    Value<String?> localPath = const Value.absent(),
+    Value<String?> thumbFileId = const Value.absent(),
+    Value<String?> collectionId = const Value.absent(),
+  }) => PublishedClipRow(
+    id: id ?? this.id,
+    clipId: clipId ?? this.clipId,
+    clubId: clubId.present ? clubId.value : this.clubId,
+    teamId: teamId.present ? teamId.value : this.teamId,
+    teamName: teamName.present ? teamName.value : this.teamName,
+    category: category.present ? category.value : this.category,
+    title: title ?? this.title,
+    notes: notes.present ? notes.value : this.notes,
+    collectionName: collectionName.present
+        ? collectionName.value
+        : this.collectionName,
+    collectionKind: collectionKind.present
+        ? collectionKind.value
+        : this.collectionKind,
+    trimStartMs: trimStartMs.present ? trimStartMs.value : this.trimStartMs,
+    trimEndMs: trimEndMs.present ? trimEndMs.value : this.trimEndMs,
+    durationMs: durationMs.present ? durationMs.value : this.durationMs,
+    authorName: authorName.present ? authorName.value : this.authorName,
+    authorRole: authorRole.present ? authorRole.value : this.authorRole,
+    authorDeviceId: authorDeviceId.present
+        ? authorDeviceId.value
+        : this.authorDeviceId,
+    tagsJson: tagsJson ?? this.tagsJson,
+    publishedAt: publishedAt ?? this.publishedAt,
+    videoFileId: videoFileId ?? this.videoFileId,
+    metaFileId: metaFileId ?? this.metaFileId,
+    sha256: sha256.present ? sha256.value : this.sha256,
+    sizeBytes: sizeBytes.present ? sizeBytes.value : this.sizeBytes,
+    downloaded: downloaded ?? this.downloaded,
+    localClipId: localClipId.present ? localClipId.value : this.localClipId,
+    localPath: localPath.present ? localPath.value : this.localPath,
+    thumbFileId: thumbFileId.present ? thumbFileId.value : this.thumbFileId,
+    collectionId: collectionId.present ? collectionId.value : this.collectionId,
+  );
+  PublishedClipRow copyWithCompanion(PublishedClipsCompanion data) {
+    return PublishedClipRow(
+      id: data.id.present ? data.id.value : this.id,
+      clipId: data.clipId.present ? data.clipId.value : this.clipId,
+      clubId: data.clubId.present ? data.clubId.value : this.clubId,
+      teamId: data.teamId.present ? data.teamId.value : this.teamId,
+      teamName: data.teamName.present ? data.teamName.value : this.teamName,
+      category: data.category.present ? data.category.value : this.category,
+      title: data.title.present ? data.title.value : this.title,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      collectionName: data.collectionName.present
+          ? data.collectionName.value
+          : this.collectionName,
+      collectionKind: data.collectionKind.present
+          ? data.collectionKind.value
+          : this.collectionKind,
+      trimStartMs: data.trimStartMs.present
+          ? data.trimStartMs.value
+          : this.trimStartMs,
+      trimEndMs: data.trimEndMs.present ? data.trimEndMs.value : this.trimEndMs,
+      durationMs: data.durationMs.present
+          ? data.durationMs.value
+          : this.durationMs,
+      authorName: data.authorName.present
+          ? data.authorName.value
+          : this.authorName,
+      authorRole: data.authorRole.present
+          ? data.authorRole.value
+          : this.authorRole,
+      authorDeviceId: data.authorDeviceId.present
+          ? data.authorDeviceId.value
+          : this.authorDeviceId,
+      tagsJson: data.tagsJson.present ? data.tagsJson.value : this.tagsJson,
+      publishedAt: data.publishedAt.present
+          ? data.publishedAt.value
+          : this.publishedAt,
+      videoFileId: data.videoFileId.present
+          ? data.videoFileId.value
+          : this.videoFileId,
+      metaFileId: data.metaFileId.present
+          ? data.metaFileId.value
+          : this.metaFileId,
+      sha256: data.sha256.present ? data.sha256.value : this.sha256,
+      sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
+      downloaded: data.downloaded.present
+          ? data.downloaded.value
+          : this.downloaded,
+      localClipId: data.localClipId.present
+          ? data.localClipId.value
+          : this.localClipId,
+      localPath: data.localPath.present ? data.localPath.value : this.localPath,
+      thumbFileId: data.thumbFileId.present
+          ? data.thumbFileId.value
+          : this.thumbFileId,
+      collectionId: data.collectionId.present
+          ? data.collectionId.value
+          : this.collectionId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PublishedClipRow(')
+          ..write('id: $id, ')
+          ..write('clipId: $clipId, ')
+          ..write('clubId: $clubId, ')
+          ..write('teamId: $teamId, ')
+          ..write('teamName: $teamName, ')
+          ..write('category: $category, ')
+          ..write('title: $title, ')
+          ..write('notes: $notes, ')
+          ..write('collectionName: $collectionName, ')
+          ..write('collectionKind: $collectionKind, ')
+          ..write('trimStartMs: $trimStartMs, ')
+          ..write('trimEndMs: $trimEndMs, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('authorName: $authorName, ')
+          ..write('authorRole: $authorRole, ')
+          ..write('authorDeviceId: $authorDeviceId, ')
+          ..write('tagsJson: $tagsJson, ')
+          ..write('publishedAt: $publishedAt, ')
+          ..write('videoFileId: $videoFileId, ')
+          ..write('metaFileId: $metaFileId, ')
+          ..write('sha256: $sha256, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('downloaded: $downloaded, ')
+          ..write('localClipId: $localClipId, ')
+          ..write('localPath: $localPath, ')
+          ..write('thumbFileId: $thumbFileId, ')
+          ..write('collectionId: $collectionId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    clipId,
+    clubId,
+    teamId,
+    teamName,
+    category,
+    title,
+    notes,
+    collectionName,
+    collectionKind,
+    trimStartMs,
+    trimEndMs,
+    durationMs,
+    authorName,
+    authorRole,
+    authorDeviceId,
+    tagsJson,
+    publishedAt,
+    videoFileId,
+    metaFileId,
+    sha256,
+    sizeBytes,
+    downloaded,
+    localClipId,
+    localPath,
+    thumbFileId,
+    collectionId,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PublishedClipRow &&
+          other.id == this.id &&
+          other.clipId == this.clipId &&
+          other.clubId == this.clubId &&
+          other.teamId == this.teamId &&
+          other.teamName == this.teamName &&
+          other.category == this.category &&
+          other.title == this.title &&
+          other.notes == this.notes &&
+          other.collectionName == this.collectionName &&
+          other.collectionKind == this.collectionKind &&
+          other.trimStartMs == this.trimStartMs &&
+          other.trimEndMs == this.trimEndMs &&
+          other.durationMs == this.durationMs &&
+          other.authorName == this.authorName &&
+          other.authorRole == this.authorRole &&
+          other.authorDeviceId == this.authorDeviceId &&
+          other.tagsJson == this.tagsJson &&
+          other.publishedAt == this.publishedAt &&
+          other.videoFileId == this.videoFileId &&
+          other.metaFileId == this.metaFileId &&
+          other.sha256 == this.sha256 &&
+          other.sizeBytes == this.sizeBytes &&
+          other.downloaded == this.downloaded &&
+          other.localClipId == this.localClipId &&
+          other.localPath == this.localPath &&
+          other.thumbFileId == this.thumbFileId &&
+          other.collectionId == this.collectionId);
+}
+
+class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
+  final Value<String> id;
+  final Value<String> clipId;
+  final Value<String?> clubId;
+  final Value<String?> teamId;
+  final Value<String?> teamName;
+  final Value<String?> category;
+  final Value<String> title;
+  final Value<String?> notes;
+  final Value<String?> collectionName;
+  final Value<String?> collectionKind;
+  final Value<int?> trimStartMs;
+  final Value<int?> trimEndMs;
+  final Value<int?> durationMs;
+  final Value<String?> authorName;
+  final Value<ClubRole?> authorRole;
+  final Value<String?> authorDeviceId;
+  final Value<String> tagsJson;
+  final Value<DateTime> publishedAt;
+  final Value<String> videoFileId;
+  final Value<String> metaFileId;
+  final Value<String?> sha256;
+  final Value<int?> sizeBytes;
+  final Value<bool> downloaded;
+  final Value<String?> localClipId;
+  final Value<String?> localPath;
+  final Value<String?> thumbFileId;
+  final Value<String?> collectionId;
+  final Value<int> rowid;
+  const PublishedClipsCompanion({
+    this.id = const Value.absent(),
+    this.clipId = const Value.absent(),
+    this.clubId = const Value.absent(),
+    this.teamId = const Value.absent(),
+    this.teamName = const Value.absent(),
+    this.category = const Value.absent(),
+    this.title = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.collectionName = const Value.absent(),
+    this.collectionKind = const Value.absent(),
+    this.trimStartMs = const Value.absent(),
+    this.trimEndMs = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.authorName = const Value.absent(),
+    this.authorRole = const Value.absent(),
+    this.authorDeviceId = const Value.absent(),
+    this.tagsJson = const Value.absent(),
+    this.publishedAt = const Value.absent(),
+    this.videoFileId = const Value.absent(),
+    this.metaFileId = const Value.absent(),
+    this.sha256 = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    this.downloaded = const Value.absent(),
+    this.localClipId = const Value.absent(),
+    this.localPath = const Value.absent(),
+    this.thumbFileId = const Value.absent(),
+    this.collectionId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PublishedClipsCompanion.insert({
+    required String id,
+    required String clipId,
+    this.clubId = const Value.absent(),
+    this.teamId = const Value.absent(),
+    this.teamName = const Value.absent(),
+    this.category = const Value.absent(),
+    required String title,
+    this.notes = const Value.absent(),
+    this.collectionName = const Value.absent(),
+    this.collectionKind = const Value.absent(),
+    this.trimStartMs = const Value.absent(),
+    this.trimEndMs = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.authorName = const Value.absent(),
+    this.authorRole = const Value.absent(),
+    this.authorDeviceId = const Value.absent(),
+    this.tagsJson = const Value.absent(),
+    required DateTime publishedAt,
+    required String videoFileId,
+    required String metaFileId,
+    this.sha256 = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    this.downloaded = const Value.absent(),
+    this.localClipId = const Value.absent(),
+    this.localPath = const Value.absent(),
+    this.thumbFileId = const Value.absent(),
+    this.collectionId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       clipId = Value(clipId),
+       title = Value(title),
+       publishedAt = Value(publishedAt),
+       videoFileId = Value(videoFileId),
+       metaFileId = Value(metaFileId);
+  static Insertable<PublishedClipRow> custom({
+    Expression<String>? id,
+    Expression<String>? clipId,
+    Expression<String>? clubId,
+    Expression<String>? teamId,
+    Expression<String>? teamName,
+    Expression<String>? category,
+    Expression<String>? title,
+    Expression<String>? notes,
+    Expression<String>? collectionName,
+    Expression<String>? collectionKind,
+    Expression<int>? trimStartMs,
+    Expression<int>? trimEndMs,
+    Expression<int>? durationMs,
+    Expression<String>? authorName,
+    Expression<String>? authorRole,
+    Expression<String>? authorDeviceId,
+    Expression<String>? tagsJson,
+    Expression<DateTime>? publishedAt,
+    Expression<String>? videoFileId,
+    Expression<String>? metaFileId,
+    Expression<String>? sha256,
+    Expression<int>? sizeBytes,
+    Expression<bool>? downloaded,
+    Expression<String>? localClipId,
+    Expression<String>? localPath,
+    Expression<String>? thumbFileId,
+    Expression<String>? collectionId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (clipId != null) 'clip_id': clipId,
+      if (clubId != null) 'club_id': clubId,
+      if (teamId != null) 'team_id': teamId,
+      if (teamName != null) 'team_name': teamName,
+      if (category != null) 'category': category,
+      if (title != null) 'title': title,
+      if (notes != null) 'notes': notes,
+      if (collectionName != null) 'collection_name': collectionName,
+      if (collectionKind != null) 'collection_kind': collectionKind,
+      if (trimStartMs != null) 'trim_start_ms': trimStartMs,
+      if (trimEndMs != null) 'trim_end_ms': trimEndMs,
+      if (durationMs != null) 'duration_ms': durationMs,
+      if (authorName != null) 'author_name': authorName,
+      if (authorRole != null) 'author_role': authorRole,
+      if (authorDeviceId != null) 'author_device_id': authorDeviceId,
+      if (tagsJson != null) 'tags_json': tagsJson,
+      if (publishedAt != null) 'published_at': publishedAt,
+      if (videoFileId != null) 'video_file_id': videoFileId,
+      if (metaFileId != null) 'meta_file_id': metaFileId,
+      if (sha256 != null) 'sha256': sha256,
+      if (sizeBytes != null) 'size_bytes': sizeBytes,
+      if (downloaded != null) 'downloaded': downloaded,
+      if (localClipId != null) 'local_clip_id': localClipId,
+      if (localPath != null) 'local_path': localPath,
+      if (thumbFileId != null) 'thumb_file_id': thumbFileId,
+      if (collectionId != null) 'collection_id': collectionId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PublishedClipsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? clipId,
+    Value<String?>? clubId,
+    Value<String?>? teamId,
+    Value<String?>? teamName,
+    Value<String?>? category,
+    Value<String>? title,
+    Value<String?>? notes,
+    Value<String?>? collectionName,
+    Value<String?>? collectionKind,
+    Value<int?>? trimStartMs,
+    Value<int?>? trimEndMs,
+    Value<int?>? durationMs,
+    Value<String?>? authorName,
+    Value<ClubRole?>? authorRole,
+    Value<String?>? authorDeviceId,
+    Value<String>? tagsJson,
+    Value<DateTime>? publishedAt,
+    Value<String>? videoFileId,
+    Value<String>? metaFileId,
+    Value<String?>? sha256,
+    Value<int?>? sizeBytes,
+    Value<bool>? downloaded,
+    Value<String?>? localClipId,
+    Value<String?>? localPath,
+    Value<String?>? thumbFileId,
+    Value<String?>? collectionId,
+    Value<int>? rowid,
+  }) {
+    return PublishedClipsCompanion(
+      id: id ?? this.id,
+      clipId: clipId ?? this.clipId,
+      clubId: clubId ?? this.clubId,
+      teamId: teamId ?? this.teamId,
+      teamName: teamName ?? this.teamName,
+      category: category ?? this.category,
+      title: title ?? this.title,
+      notes: notes ?? this.notes,
+      collectionName: collectionName ?? this.collectionName,
+      collectionKind: collectionKind ?? this.collectionKind,
+      trimStartMs: trimStartMs ?? this.trimStartMs,
+      trimEndMs: trimEndMs ?? this.trimEndMs,
+      durationMs: durationMs ?? this.durationMs,
+      authorName: authorName ?? this.authorName,
+      authorRole: authorRole ?? this.authorRole,
+      authorDeviceId: authorDeviceId ?? this.authorDeviceId,
+      tagsJson: tagsJson ?? this.tagsJson,
+      publishedAt: publishedAt ?? this.publishedAt,
+      videoFileId: videoFileId ?? this.videoFileId,
+      metaFileId: metaFileId ?? this.metaFileId,
+      sha256: sha256 ?? this.sha256,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      downloaded: downloaded ?? this.downloaded,
+      localClipId: localClipId ?? this.localClipId,
+      localPath: localPath ?? this.localPath,
+      thumbFileId: thumbFileId ?? this.thumbFileId,
+      collectionId: collectionId ?? this.collectionId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (clipId.present) {
+      map['clip_id'] = Variable<String>(clipId.value);
+    }
+    if (clubId.present) {
+      map['club_id'] = Variable<String>(clubId.value);
+    }
+    if (teamId.present) {
+      map['team_id'] = Variable<String>(teamId.value);
+    }
+    if (teamName.present) {
+      map['team_name'] = Variable<String>(teamName.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (collectionName.present) {
+      map['collection_name'] = Variable<String>(collectionName.value);
+    }
+    if (collectionKind.present) {
+      map['collection_kind'] = Variable<String>(collectionKind.value);
+    }
+    if (trimStartMs.present) {
+      map['trim_start_ms'] = Variable<int>(trimStartMs.value);
+    }
+    if (trimEndMs.present) {
+      map['trim_end_ms'] = Variable<int>(trimEndMs.value);
+    }
+    if (durationMs.present) {
+      map['duration_ms'] = Variable<int>(durationMs.value);
+    }
+    if (authorName.present) {
+      map['author_name'] = Variable<String>(authorName.value);
+    }
+    if (authorRole.present) {
+      map['author_role'] = Variable<String>(
+        $PublishedClipsTable.$converterauthorRolen.toSql(authorRole.value),
+      );
+    }
+    if (authorDeviceId.present) {
+      map['author_device_id'] = Variable<String>(authorDeviceId.value);
+    }
+    if (tagsJson.present) {
+      map['tags_json'] = Variable<String>(tagsJson.value);
+    }
+    if (publishedAt.present) {
+      map['published_at'] = Variable<DateTime>(publishedAt.value);
+    }
+    if (videoFileId.present) {
+      map['video_file_id'] = Variable<String>(videoFileId.value);
+    }
+    if (metaFileId.present) {
+      map['meta_file_id'] = Variable<String>(metaFileId.value);
+    }
+    if (sha256.present) {
+      map['sha256'] = Variable<String>(sha256.value);
+    }
+    if (sizeBytes.present) {
+      map['size_bytes'] = Variable<int>(sizeBytes.value);
+    }
+    if (downloaded.present) {
+      map['downloaded'] = Variable<bool>(downloaded.value);
+    }
+    if (localClipId.present) {
+      map['local_clip_id'] = Variable<String>(localClipId.value);
+    }
+    if (localPath.present) {
+      map['local_path'] = Variable<String>(localPath.value);
+    }
+    if (thumbFileId.present) {
+      map['thumb_file_id'] = Variable<String>(thumbFileId.value);
+    }
+    if (collectionId.present) {
+      map['collection_id'] = Variable<String>(collectionId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PublishedClipsCompanion(')
+          ..write('id: $id, ')
+          ..write('clipId: $clipId, ')
+          ..write('clubId: $clubId, ')
+          ..write('teamId: $teamId, ')
+          ..write('teamName: $teamName, ')
+          ..write('category: $category, ')
+          ..write('title: $title, ')
+          ..write('notes: $notes, ')
+          ..write('collectionName: $collectionName, ')
+          ..write('collectionKind: $collectionKind, ')
+          ..write('trimStartMs: $trimStartMs, ')
+          ..write('trimEndMs: $trimEndMs, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('authorName: $authorName, ')
+          ..write('authorRole: $authorRole, ')
+          ..write('authorDeviceId: $authorDeviceId, ')
+          ..write('tagsJson: $tagsJson, ')
+          ..write('publishedAt: $publishedAt, ')
+          ..write('videoFileId: $videoFileId, ')
+          ..write('metaFileId: $metaFileId, ')
+          ..write('sha256: $sha256, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('downloaded: $downloaded, ')
+          ..write('localClipId: $localClipId, ')
+          ..write('localPath: $localPath, ')
+          ..write('thumbFileId: $thumbFileId, ')
+          ..write('collectionId: $collectionId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LibraryDatabase extends GeneratedDatabase {
   _$LibraryDatabase(QueryExecutor e) : super(e);
   $LibraryDatabaseManager get managers => $LibraryDatabaseManager(this);
@@ -3929,6 +5968,8 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
   late final $TeamAssignmentsTable teamAssignments = $TeamAssignmentsTable(
     this,
   );
+  late final $TeamsTable teams = $TeamsTable(this);
+  late final $PublishedClipsTable publishedClips = $PublishedClipsTable(this);
   late final Index clipTagsEventId = Index(
     'clip_tags_event_id',
     'CREATE UNIQUE INDEX clip_tags_event_id ON clip_tags (event_id)',
@@ -3946,6 +5987,8 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     clubs,
     coachProfiles,
     teamAssignments,
+    teams,
+    publishedClips,
     clipTagsEventId,
   ];
   @override
@@ -6231,6 +8274,8 @@ typedef $$ClubsTableCreateCompanionBuilder =
       required String id,
       required String name,
       required DateTime createdAt,
+      Value<String?> publicFolderId,
+      Value<String?> publicFolderName,
       Value<int> rowid,
     });
 typedef $$ClubsTableUpdateCompanionBuilder =
@@ -6238,6 +8283,8 @@ typedef $$ClubsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> name,
       Value<DateTime> createdAt,
+      Value<String?> publicFolderId,
+      Value<String?> publicFolderName,
       Value<int> rowid,
     });
 
@@ -6262,6 +8309,16 @@ class $$ClubsTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get publicFolderId => $composableBuilder(
+    column: $table.publicFolderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get publicFolderName => $composableBuilder(
+    column: $table.publicFolderName,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6289,6 +8346,16 @@ class $$ClubsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get publicFolderId => $composableBuilder(
+    column: $table.publicFolderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get publicFolderName => $composableBuilder(
+    column: $table.publicFolderName,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ClubsTableAnnotationComposer
@@ -6308,6 +8375,16 @@ class $$ClubsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get publicFolderId => $composableBuilder(
+    column: $table.publicFolderId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get publicFolderName => $composableBuilder(
+    column: $table.publicFolderName,
+    builder: (column) => column,
+  );
 }
 
 class $$ClubsTableTableManager
@@ -6341,11 +8418,15 @@ class $$ClubsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> publicFolderId = const Value.absent(),
+                Value<String?> publicFolderName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ClubsCompanion(
                 id: id,
                 name: name,
                 createdAt: createdAt,
+                publicFolderId: publicFolderId,
+                publicFolderName: publicFolderName,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6353,11 +8434,15 @@ class $$ClubsTableTableManager
                 required String id,
                 required String name,
                 required DateTime createdAt,
+                Value<String?> publicFolderId = const Value.absent(),
+                Value<String?> publicFolderName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ClubsCompanion.insert(
                 id: id,
                 name: name,
                 createdAt: createdAt,
+                publicFolderId: publicFolderId,
+                publicFolderName: publicFolderName,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -6799,6 +8884,877 @@ typedef $$TeamAssignmentsTableProcessedTableManager =
       TeamAssignmentRow,
       PrefetchHooks Function()
     >;
+typedef $$TeamsTableCreateCompanionBuilder =
+    TeamsCompanion Function({
+      required String id,
+      Value<String?> clubId,
+      required String name,
+      Value<String?> category,
+      Value<String?> season,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$TeamsTableUpdateCompanionBuilder =
+    TeamsCompanion Function({
+      Value<String> id,
+      Value<String?> clubId,
+      Value<String> name,
+      Value<String?> category,
+      Value<String?> season,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$TeamsTableFilterComposer
+    extends Composer<_$LibraryDatabase, $TeamsTable> {
+  $$TeamsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get clubId => $composableBuilder(
+    column: $table.clubId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get season => $composableBuilder(
+    column: $table.season,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TeamsTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $TeamsTable> {
+  $$TeamsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get clubId => $composableBuilder(
+    column: $table.clubId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get season => $composableBuilder(
+    column: $table.season,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TeamsTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $TeamsTable> {
+  $$TeamsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get clubId =>
+      $composableBuilder(column: $table.clubId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get season =>
+      $composableBuilder(column: $table.season, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$TeamsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $TeamsTable,
+          TeamRow,
+          $$TeamsTableFilterComposer,
+          $$TeamsTableOrderingComposer,
+          $$TeamsTableAnnotationComposer,
+          $$TeamsTableCreateCompanionBuilder,
+          $$TeamsTableUpdateCompanionBuilder,
+          (TeamRow, BaseReferences<_$LibraryDatabase, $TeamsTable, TeamRow>),
+          TeamRow,
+          PrefetchHooks Function()
+        > {
+  $$TeamsTableTableManager(_$LibraryDatabase db, $TeamsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TeamsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TeamsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TeamsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> clubId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> category = const Value.absent(),
+                Value<String?> season = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TeamsCompanion(
+                id: id,
+                clubId: clubId,
+                name: name,
+                category: category,
+                season: season,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> clubId = const Value.absent(),
+                required String name,
+                Value<String?> category = const Value.absent(),
+                Value<String?> season = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => TeamsCompanion.insert(
+                id: id,
+                clubId: clubId,
+                name: name,
+                category: category,
+                season: season,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TeamsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $TeamsTable,
+      TeamRow,
+      $$TeamsTableFilterComposer,
+      $$TeamsTableOrderingComposer,
+      $$TeamsTableAnnotationComposer,
+      $$TeamsTableCreateCompanionBuilder,
+      $$TeamsTableUpdateCompanionBuilder,
+      (TeamRow, BaseReferences<_$LibraryDatabase, $TeamsTable, TeamRow>),
+      TeamRow,
+      PrefetchHooks Function()
+    >;
+typedef $$PublishedClipsTableCreateCompanionBuilder =
+    PublishedClipsCompanion Function({
+      required String id,
+      required String clipId,
+      Value<String?> clubId,
+      Value<String?> teamId,
+      Value<String?> teamName,
+      Value<String?> category,
+      required String title,
+      Value<String?> notes,
+      Value<String?> collectionName,
+      Value<String?> collectionKind,
+      Value<int?> trimStartMs,
+      Value<int?> trimEndMs,
+      Value<int?> durationMs,
+      Value<String?> authorName,
+      Value<ClubRole?> authorRole,
+      Value<String?> authorDeviceId,
+      Value<String> tagsJson,
+      required DateTime publishedAt,
+      required String videoFileId,
+      required String metaFileId,
+      Value<String?> sha256,
+      Value<int?> sizeBytes,
+      Value<bool> downloaded,
+      Value<String?> localClipId,
+      Value<String?> localPath,
+      Value<String?> thumbFileId,
+      Value<String?> collectionId,
+      Value<int> rowid,
+    });
+typedef $$PublishedClipsTableUpdateCompanionBuilder =
+    PublishedClipsCompanion Function({
+      Value<String> id,
+      Value<String> clipId,
+      Value<String?> clubId,
+      Value<String?> teamId,
+      Value<String?> teamName,
+      Value<String?> category,
+      Value<String> title,
+      Value<String?> notes,
+      Value<String?> collectionName,
+      Value<String?> collectionKind,
+      Value<int?> trimStartMs,
+      Value<int?> trimEndMs,
+      Value<int?> durationMs,
+      Value<String?> authorName,
+      Value<ClubRole?> authorRole,
+      Value<String?> authorDeviceId,
+      Value<String> tagsJson,
+      Value<DateTime> publishedAt,
+      Value<String> videoFileId,
+      Value<String> metaFileId,
+      Value<String?> sha256,
+      Value<int?> sizeBytes,
+      Value<bool> downloaded,
+      Value<String?> localClipId,
+      Value<String?> localPath,
+      Value<String?> thumbFileId,
+      Value<String?> collectionId,
+      Value<int> rowid,
+    });
+
+class $$PublishedClipsTableFilterComposer
+    extends Composer<_$LibraryDatabase, $PublishedClipsTable> {
+  $$PublishedClipsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get clipId => $composableBuilder(
+    column: $table.clipId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get clubId => $composableBuilder(
+    column: $table.clubId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get teamId => $composableBuilder(
+    column: $table.teamId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get teamName => $composableBuilder(
+    column: $table.teamName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get collectionName => $composableBuilder(
+    column: $table.collectionName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get collectionKind => $composableBuilder(
+    column: $table.collectionKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get trimStartMs => $composableBuilder(
+    column: $table.trimStartMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get trimEndMs => $composableBuilder(
+    column: $table.trimEndMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get authorName => $composableBuilder(
+    column: $table.authorName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ClubRole?, ClubRole, String> get authorRole =>
+      $composableBuilder(
+        column: $table.authorRole,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get authorDeviceId => $composableBuilder(
+    column: $table.authorDeviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tagsJson => $composableBuilder(
+    column: $table.tagsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get publishedAt => $composableBuilder(
+    column: $table.publishedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get videoFileId => $composableBuilder(
+    column: $table.videoFileId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get metaFileId => $composableBuilder(
+    column: $table.metaFileId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get downloaded => $composableBuilder(
+    column: $table.downloaded,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localClipId => $composableBuilder(
+    column: $table.localClipId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localPath => $composableBuilder(
+    column: $table.localPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get thumbFileId => $composableBuilder(
+    column: $table.thumbFileId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get collectionId => $composableBuilder(
+    column: $table.collectionId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PublishedClipsTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $PublishedClipsTable> {
+  $$PublishedClipsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get clipId => $composableBuilder(
+    column: $table.clipId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get clubId => $composableBuilder(
+    column: $table.clubId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get teamId => $composableBuilder(
+    column: $table.teamId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get teamName => $composableBuilder(
+    column: $table.teamName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get collectionName => $composableBuilder(
+    column: $table.collectionName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get collectionKind => $composableBuilder(
+    column: $table.collectionKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get trimStartMs => $composableBuilder(
+    column: $table.trimStartMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get trimEndMs => $composableBuilder(
+    column: $table.trimEndMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get authorName => $composableBuilder(
+    column: $table.authorName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get authorRole => $composableBuilder(
+    column: $table.authorRole,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get authorDeviceId => $composableBuilder(
+    column: $table.authorDeviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tagsJson => $composableBuilder(
+    column: $table.tagsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get publishedAt => $composableBuilder(
+    column: $table.publishedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get videoFileId => $composableBuilder(
+    column: $table.videoFileId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get metaFileId => $composableBuilder(
+    column: $table.metaFileId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get downloaded => $composableBuilder(
+    column: $table.downloaded,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localClipId => $composableBuilder(
+    column: $table.localClipId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localPath => $composableBuilder(
+    column: $table.localPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get thumbFileId => $composableBuilder(
+    column: $table.thumbFileId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get collectionId => $composableBuilder(
+    column: $table.collectionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PublishedClipsTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $PublishedClipsTable> {
+  $$PublishedClipsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get clipId =>
+      $composableBuilder(column: $table.clipId, builder: (column) => column);
+
+  GeneratedColumn<String> get clubId =>
+      $composableBuilder(column: $table.clubId, builder: (column) => column);
+
+  GeneratedColumn<String> get teamId =>
+      $composableBuilder(column: $table.teamId, builder: (column) => column);
+
+  GeneratedColumn<String> get teamName =>
+      $composableBuilder(column: $table.teamName, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get collectionName => $composableBuilder(
+    column: $table.collectionName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get collectionKind => $composableBuilder(
+    column: $table.collectionKind,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get trimStartMs => $composableBuilder(
+    column: $table.trimStartMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get trimEndMs =>
+      $composableBuilder(column: $table.trimEndMs, builder: (column) => column);
+
+  GeneratedColumn<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get authorName => $composableBuilder(
+    column: $table.authorName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<ClubRole?, String> get authorRole =>
+      $composableBuilder(
+        column: $table.authorRole,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<String> get authorDeviceId => $composableBuilder(
+    column: $table.authorDeviceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get tagsJson =>
+      $composableBuilder(column: $table.tagsJson, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get publishedAt => $composableBuilder(
+    column: $table.publishedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get videoFileId => $composableBuilder(
+    column: $table.videoFileId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get metaFileId => $composableBuilder(
+    column: $table.metaFileId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sha256 =>
+      $composableBuilder(column: $table.sha256, builder: (column) => column);
+
+  GeneratedColumn<int> get sizeBytes =>
+      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
+
+  GeneratedColumn<bool> get downloaded => $composableBuilder(
+    column: $table.downloaded,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get localClipId => $composableBuilder(
+    column: $table.localClipId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get localPath =>
+      $composableBuilder(column: $table.localPath, builder: (column) => column);
+
+  GeneratedColumn<String> get thumbFileId => $composableBuilder(
+    column: $table.thumbFileId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get collectionId => $composableBuilder(
+    column: $table.collectionId,
+    builder: (column) => column,
+  );
+}
+
+class $$PublishedClipsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $PublishedClipsTable,
+          PublishedClipRow,
+          $$PublishedClipsTableFilterComposer,
+          $$PublishedClipsTableOrderingComposer,
+          $$PublishedClipsTableAnnotationComposer,
+          $$PublishedClipsTableCreateCompanionBuilder,
+          $$PublishedClipsTableUpdateCompanionBuilder,
+          (
+            PublishedClipRow,
+            BaseReferences<
+              _$LibraryDatabase,
+              $PublishedClipsTable,
+              PublishedClipRow
+            >,
+          ),
+          PublishedClipRow,
+          PrefetchHooks Function()
+        > {
+  $$PublishedClipsTableTableManager(
+    _$LibraryDatabase db,
+    $PublishedClipsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PublishedClipsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PublishedClipsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PublishedClipsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> clipId = const Value.absent(),
+                Value<String?> clubId = const Value.absent(),
+                Value<String?> teamId = const Value.absent(),
+                Value<String?> teamName = const Value.absent(),
+                Value<String?> category = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<String?> collectionName = const Value.absent(),
+                Value<String?> collectionKind = const Value.absent(),
+                Value<int?> trimStartMs = const Value.absent(),
+                Value<int?> trimEndMs = const Value.absent(),
+                Value<int?> durationMs = const Value.absent(),
+                Value<String?> authorName = const Value.absent(),
+                Value<ClubRole?> authorRole = const Value.absent(),
+                Value<String?> authorDeviceId = const Value.absent(),
+                Value<String> tagsJson = const Value.absent(),
+                Value<DateTime> publishedAt = const Value.absent(),
+                Value<String> videoFileId = const Value.absent(),
+                Value<String> metaFileId = const Value.absent(),
+                Value<String?> sha256 = const Value.absent(),
+                Value<int?> sizeBytes = const Value.absent(),
+                Value<bool> downloaded = const Value.absent(),
+                Value<String?> localClipId = const Value.absent(),
+                Value<String?> localPath = const Value.absent(),
+                Value<String?> thumbFileId = const Value.absent(),
+                Value<String?> collectionId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PublishedClipsCompanion(
+                id: id,
+                clipId: clipId,
+                clubId: clubId,
+                teamId: teamId,
+                teamName: teamName,
+                category: category,
+                title: title,
+                notes: notes,
+                collectionName: collectionName,
+                collectionKind: collectionKind,
+                trimStartMs: trimStartMs,
+                trimEndMs: trimEndMs,
+                durationMs: durationMs,
+                authorName: authorName,
+                authorRole: authorRole,
+                authorDeviceId: authorDeviceId,
+                tagsJson: tagsJson,
+                publishedAt: publishedAt,
+                videoFileId: videoFileId,
+                metaFileId: metaFileId,
+                sha256: sha256,
+                sizeBytes: sizeBytes,
+                downloaded: downloaded,
+                localClipId: localClipId,
+                localPath: localPath,
+                thumbFileId: thumbFileId,
+                collectionId: collectionId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String clipId,
+                Value<String?> clubId = const Value.absent(),
+                Value<String?> teamId = const Value.absent(),
+                Value<String?> teamName = const Value.absent(),
+                Value<String?> category = const Value.absent(),
+                required String title,
+                Value<String?> notes = const Value.absent(),
+                Value<String?> collectionName = const Value.absent(),
+                Value<String?> collectionKind = const Value.absent(),
+                Value<int?> trimStartMs = const Value.absent(),
+                Value<int?> trimEndMs = const Value.absent(),
+                Value<int?> durationMs = const Value.absent(),
+                Value<String?> authorName = const Value.absent(),
+                Value<ClubRole?> authorRole = const Value.absent(),
+                Value<String?> authorDeviceId = const Value.absent(),
+                Value<String> tagsJson = const Value.absent(),
+                required DateTime publishedAt,
+                required String videoFileId,
+                required String metaFileId,
+                Value<String?> sha256 = const Value.absent(),
+                Value<int?> sizeBytes = const Value.absent(),
+                Value<bool> downloaded = const Value.absent(),
+                Value<String?> localClipId = const Value.absent(),
+                Value<String?> localPath = const Value.absent(),
+                Value<String?> thumbFileId = const Value.absent(),
+                Value<String?> collectionId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PublishedClipsCompanion.insert(
+                id: id,
+                clipId: clipId,
+                clubId: clubId,
+                teamId: teamId,
+                teamName: teamName,
+                category: category,
+                title: title,
+                notes: notes,
+                collectionName: collectionName,
+                collectionKind: collectionKind,
+                trimStartMs: trimStartMs,
+                trimEndMs: trimEndMs,
+                durationMs: durationMs,
+                authorName: authorName,
+                authorRole: authorRole,
+                authorDeviceId: authorDeviceId,
+                tagsJson: tagsJson,
+                publishedAt: publishedAt,
+                videoFileId: videoFileId,
+                metaFileId: metaFileId,
+                sha256: sha256,
+                sizeBytes: sizeBytes,
+                downloaded: downloaded,
+                localClipId: localClipId,
+                localPath: localPath,
+                thumbFileId: thumbFileId,
+                collectionId: collectionId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PublishedClipsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $PublishedClipsTable,
+      PublishedClipRow,
+      $$PublishedClipsTableFilterComposer,
+      $$PublishedClipsTableOrderingComposer,
+      $$PublishedClipsTableAnnotationComposer,
+      $$PublishedClipsTableCreateCompanionBuilder,
+      $$PublishedClipsTableUpdateCompanionBuilder,
+      (
+        PublishedClipRow,
+        BaseReferences<
+          _$LibraryDatabase,
+          $PublishedClipsTable,
+          PublishedClipRow
+        >,
+      ),
+      PublishedClipRow,
+      PrefetchHooks Function()
+    >;
 
 class $LibraryDatabaseManager {
   final _$LibraryDatabase _db;
@@ -6818,4 +9774,8 @@ class $LibraryDatabaseManager {
       $$CoachProfilesTableTableManager(_db, _db.coachProfiles);
   $$TeamAssignmentsTableTableManager get teamAssignments =>
       $$TeamAssignmentsTableTableManager(_db, _db.teamAssignments);
+  $$TeamsTableTableManager get teams =>
+      $$TeamsTableTableManager(_db, _db.teams);
+  $$PublishedClipsTableTableManager get publishedClips =>
+      $$PublishedClipsTableTableManager(_db, _db.publishedClips);
 }

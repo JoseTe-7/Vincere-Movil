@@ -29,14 +29,24 @@ class TaggerSessionNotifier extends Notifier<TaggerSessionState> {
     if (link == null || secret == null) return TaggerSessionState(hasKey: secret != null);
     final identity = ref.read(taggerIdentityProvider);
     final store = ref.read(taggerStoreProvider);
+    final sink = ref.watch(taggerSinkProvider); // watched: keeps the autoDispose sink (and its retries) alive with the session
     final client = TaggerClient(
       transport: SessionLinkTransport(link),
       outbox: TaggerClient.restoreOutbox(secret: secret, identity: identity, store: store),
-      sink: ref.read(taggerSinkProvider),
+      sink: sink,
       store: store,
       identity: () => ref.read(taggerIdentityProvider),
     )..start();
-    final sub = client.states.listen((s) => state = TaggerSessionState(hasKey: true, client: s));
+    // A new session starts with a new sink: nothing from the previous one is pending.
+    Future.microtask(() => ref.mounted ? ref.read(taggerUnsavedProvider.notifier).set(const {}) : null);
+    var wasJoined = false;
+    final sub = client.states.listen((s) {
+      state = TaggerSessionState(hasKey: true, client: s);
+      final joined = s.phase == TaggerPhase.joined;
+      // Back online: the clips that were missing may be in the library now.
+      if (joined && !wasJoined) unawaited(sink.retryUnsaved());
+      wasJoined = joined;
+    });
     final echo = ref.read(taggerEchoProvider);
 
     // Local taps become events: a tag added or removed on this device.

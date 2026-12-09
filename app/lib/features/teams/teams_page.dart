@@ -4,9 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vincere_handball/app/navigation_leading.dart';
+import 'package:vincere_handball/app/ui_kit.dart';
 
 import '../club/club_providers.dart';
 import '../club/club_role.dart';
+import '../../l10n/app_localizations.dart';
+import 'active_team_provider.dart';
+import 'team_catalog.dart';
+import 'team_repository.dart';
 import '../viewer/clips/clip_intro_config.dart';
 
 /// Gestión local de equipos, categorías de jugadores, dorsales y ejercicios.
@@ -21,6 +26,7 @@ class TeamsPage extends ConsumerStatefulWidget {
 }
 
 class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProviderStateMixin {
+  AppLocalizations get _l => AppLocalizations.of(context);
   static const _storageKey = 'vincerehandball.teams.v1';
   static const _defaultPlayerCategory = 'Jugadores';
   static const _defaultExercises = [
@@ -65,15 +71,60 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
         _teams = [];
       }
     }
+    final repo = ref.read(teamRepositoryProvider);
+    if (repo != null) {
+      try {
+        await _mergeStoredTeams(repo);
+      } catch (error) {
+        debugPrint('Could not read the stored teams: $error');
+      }
+    }
     if (mounted) {
       setState(() {
         _loading = false;
-        _selectedId ??= _shownTeams.isEmpty ? null : _shownTeams.first.id;
+        final active = ref.read(activeTeamIdProvider);
+        _selectedId ??= _shownTeams.any((t) => t.id == active)
+            ? active
+            : (_shownTeams.isEmpty ? null : _shownTeams.first.id);
       });
     }
     // Persist the one-time migration from the previous team/player JSON format.
     if (raw != null && _teams.isNotEmpty) await _save();
   }
+
+  /// The stored teams (library database) decide which teams exist, their name and category; the
+  /// SharedPreferences list supplies players and exercises. Teams only found in the list are added
+  /// to the database (self-healing, idempotent) so nothing is lost; teams only in the database get
+  /// the default catalogue.
+  Future<void> _mergeStoredTeams(TeamRepository repo) async {
+    final stored = await repo.all();
+    final byId = {for (final t in _teams) t.id: t};
+    final merged = <_Team>[];
+    for (final s in stored) {
+      final team = byId.remove(s.id) ?? _newTeam(s.id, s.name);
+      team.name = s.name;
+      team.category = s.category;
+      merged.add(team);
+    }
+    if (byId.isNotEmpty) {
+      await repo.importMissing([for (final t in byId.values) TeamSummary(id: t.id, name: t.name, category: t.category)]);
+      merged.addAll(byId.values);
+    }
+    _teams = merged;
+  }
+
+  _Team _newTeam(String teamId, String name, {String? category}) => _Team(
+        id: teamId,
+        name: name,
+        category: category,
+        categories: [_NamedCategory(id: '${teamId}_players', name: _defaultPlayerCategory)],
+        players: [],
+        exerciseCategories: [],
+        exercises: [
+          for (var i = 0; i < _defaultExercises.length; i++)
+            _Exercise(id: '${teamId}_exercise_$i', name: _defaultExercises[i]),
+        ],
+      );
 
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
@@ -107,47 +158,34 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
     });
   }
 
-  Future<String?> _askName({required String title, String initial = '', String label = 'Nombre'}) async {
+  Future<String?> _askName({required String title, String initial = '', String? label}) async {
     // Keep input state inside the dialog subtree. Disposing a controller immediately
     // after showDialog completes can happen before the reverse route animation unmounts
     // its TextField, leaving a live inherited dependency during deactivation.
     var input = initial;
-    final value = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: TextFormField(
+    final value = await showAppSheet<String>(
+      context,
+      builder: (sheetContext) => FormSheetBody(
+        title: title,
+        actionLabel: _l.libraryDialogSave,
+        onSubmit: () => Navigator.pop(sheetContext, input.trim()),
+        child: TextFormField(
           initialValue: initial,
           autofocus: true,
           textCapitalization: TextCapitalization.words,
           maxLength: 40,
-          decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+          decoration: InputDecoration(labelText: label ?? _l.viewerTagName),
           onChanged: (text) => input = text,
-          onFieldSubmitted: (text) => Navigator.pop(dialogContext, text.trim()),
+          onFieldSubmitted: (text) => Navigator.pop(sheetContext, text.trim()),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, input.trim()), child: const Text('Guardar')),
-        ],
       ),
     );
     final clean = value?.trim();
     return clean == null || clean.isEmpty ? null : clean;
   }
 
-  Future<bool> _confirm({required String title, required String message, String action = 'Eliminar'}) async {
-    return await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(title),
-            content: Text(message),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
-              FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(action)),
-            ],
-          ),
-        ) ??
-        false;
+  Future<bool> _confirm({required String title, required String message, String? action}) async {
+    return showConfirmDialog(context, title: title, message: message, confirmLabel: action ?? _l.l10nFixDelete, danger: true);
   }
 
   void _notice(String message) {
@@ -155,48 +193,106 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _editTeam([_Team? existing]) async {
-    final name = await _askName(
-      title: existing == null ? 'Nuevo equipo' : 'Editar equipo',
-      initial: existing?.name ?? '',
-      label: 'Nombre del equipo',
-    );
-    if (name == null) return;
-    if (_nameExists(_teams.map((e) => e.name), name, except: existing?.name)) {
-      _notice('Ya existe un equipo con ese nombre.');
-      return;
+  /// Creates a team with the default catalogue, assigns it to the coach when needed and makes it the
+  /// selected (and globally active) team.
+  Future<_Team> _createTeam(String name, {String? category}) async {
+    final teamId = _newId();
+    final team = _newTeam(teamId, name, category: category);
+    await ref.read(teamRepositoryProvider)?.create(
+          id: teamId,
+          name: name,
+          category: category,
+          clubId: ref.read(clubScopeProvider).clubId,
+        );
+    // A coach who is not a club administrator would not see the team they just created.
+    final scope = ref.read(clubScopeProvider);
+    if (scope.restricted && !scope.isClubAdmin && scope.clubId != null && scope.coachId != null) {
+      await ref.read(clubRepositoryProvider).assign(
+            clubId: scope.clubId!,
+            coachId: scope.coachId!,
+            teamId: team.id,
+            role: scope.primaryRole ?? ClubRole.headCoach,
+          );
     }
-    if (existing == null) {
-      final teamId = _newId();
-      final team = _Team(
-        id: teamId,
-        name: name,
-        categories: [_NamedCategory(id: '${teamId}_players', name: _defaultPlayerCategory)],
-        players: [],
-        exerciseCategories: [],
-        exercises: [
-          for (var i = 0; i < _defaultExercises.length; i++)
-            _Exercise(id: '${teamId}_exercise_$i', name: _defaultExercises[i]),
-        ],
-      );
-      // A coach who is not a club administrator would not see the team they just created.
-      final scope = ref.read(clubScopeProvider);
-      if (scope.restricted && !scope.isClubAdmin && scope.clubId != null && scope.coachId != null) {
-        await ref.read(clubRepositoryProvider).assign(
-              clubId: scope.clubId!,
-              coachId: scope.coachId!,
-              teamId: team.id,
-              role: scope.primaryRole ?? ClubRole.headCoach,
-            );
-      }
+    if (mounted) {
       setState(() {
         _teams.add(team);
         _selectedId = team.id;
       });
     } else {
-      setState(() => existing.name = name);
+      _teams.add(team);
     }
     await _save();
+    await ref.read(activeTeamIdProvider.notifier).select(team.id);
+    return team;
+  }
+
+  void _selectTeam(String? id) {
+    setState(() => _selectedId = id);
+    ref.read(activeTeamIdProvider.notifier).select(id);
+  }
+
+  Future<void> _editTeam([_Team? existing]) async {
+    final input = await _askTeam(existing);
+    if (input == null) return;
+    final name = input.name;
+    final category = input.category.isEmpty ? null : input.category;
+    if (_nameExists(_teams.map((e) => e.name), name, except: existing?.name)) {
+      _notice(_l.l10nFixTeamsNameExists);
+      return;
+    }
+    if (existing == null) {
+      await _createTeam(name, category: category);
+      return;
+    }
+    await ref.read(teamRepositoryProvider)?.update(existing.id, name: name, category: category);
+    setState(() {
+      existing.name = name;
+      existing.category = category;
+    });
+    await _save();
+  }
+
+  /// Name and optional category of a team, in one sheet.
+  Future<({String name, String category})?> _askTeam(_Team? existing) async {
+    final l10n = _l;
+    var name = existing?.name ?? '';
+    var category = existing?.category ?? '';
+    final result = await showAppSheet<({String name, String category})>(
+      context,
+      builder: (sheetContext) => FormSheetBody(
+        title: existing == null ? l10n.l10nFixTeamsNew : l10n.l10nFixTeamsEdit,
+        actionLabel: l10n.libraryDialogSave,
+        onSubmit: () => Navigator.pop(sheetContext, (name: name.trim(), category: category.trim())),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              initialValue: name,
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              maxLength: 40,
+              decoration: InputDecoration(labelText: l10n.clubTeamNameLabel),
+              onChanged: (text) => name = text,
+            ),
+            const SizedBox(height: 8),
+            TextFormField(
+              initialValue: category,
+              textCapitalization: TextCapitalization.words,
+              maxLength: 30,
+              decoration: InputDecoration(
+                labelText: l10n.clubTeamCategoryLabel,
+                hintText: l10n.clubTeamCategoryHint,
+              ),
+              onChanged: (text) => category = text,
+              onFieldSubmitted: (_) => Navigator.pop(sheetContext, (name: name.trim(), category: category.trim())),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (result == null || result.name.isEmpty) return null;
+    return result;
   }
 
   Future<void> _configureIntro(String key, String title) async {
@@ -205,34 +301,36 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
     final config = await showClipIntroConfigDialog(context, title: title, initial: initial);
     if (config == null || !mounted) return;
     await ClipIntroRepository.save(key, config);
-    _notice('Intro guardada. Se aplicará automáticamente al exportar.');
+    _notice(_l.l10nFixTeamsIntroSaved);
   }
 
   Future<void> _removeIntro(String key, String title) async {
     if (await ClipIntroRepository.load(key) == null) {
-      _notice('No hay ninguna intro configurada para $title.');
+      _notice(_l.l10nFixTeamsIntroNone(title));
       return;
     }
     final ok = await _confirm(
-      title: 'Quitar intro',
-      message: '¿Eliminar la intro asignada a $title? Se aplicará el siguiente nivel disponible (equipo o general).',
-      action: 'Quitar intro',
+      title: _l.l10nFixTeamsIntroRemove,
+      message: _l.l10nFixTeamsIntroRemoveConfirm(title),
+      action: _l.l10nFixTeamsIntroRemove,
     );
     if (!ok || !mounted) return;
     await ClipIntroRepository.remove(key);
-    _notice('Intro eliminada. Se aplicará el siguiente nivel de la jerarquía.');
+    _notice(_l.l10nFixTeamsIntroRemoved);
   }
 
   Future<void> _deleteTeam(_Team team) async {
     final ok = await _confirm(
-      title: 'Eliminar equipo',
-      message: '¿Eliminar «${team.name}», sus ${team.players.length} jugadores y sus ${team.exercises.length} ejercicios?',
+      title: _l.l10nFixTeamsDelete,
+      message: _l.l10nFixTeamsDeleteConfirm(team.name, team.players.length, team.exercises.length),
     );
     if (!ok) return;
     setState(() {
       _teams.removeWhere((e) => e.id == team.id);
       _selectedId = _shownTeams.isEmpty ? null : _shownTeams.first.id;
     });
+    await ref.read(activeTeamIdProvider.notifier).select(_selectedId);
+    await ref.read(teamRepositoryProvider)?.delete(team.id);
     await ClipIntroRepository.remove(ClipIntroRepository.teamKey(team.id));
     for (final player in team.players) {
       await ClipIntroRepository.remove(ClipIntroRepository.playerKey(team.id, player.id));
@@ -244,38 +342,39 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
     final team = _selected;
     if (team == null) return;
     List<_NamedCategory> categories() => exercises ? team.exerciseCategories : team.categories;
-    await showDialog<void>(
-      context: context,
+    await showAppSheet<void>(
+      context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text(exercises ? 'Categorías de ejercicios' : 'Categorías de jugadores'),
-          content: SizedBox(
-            width: 420,
+        builder: (dialogContext, setDialogState) => FormSheetBody(
+          title: exercises ? _l.l10nFixTeamsExerciseCategories : _l.l10nFixTeamsPlayerCategories,
+          actionLabel: _l.viewerTagPanelClose,
+          onSubmit: () => Navigator.pop(dialogContext),
+          child: SizedBox(
             height: 340,
             child: Column(
               children: [
                 Expanded(
                   child: categories().isEmpty
-                      ? const Center(child: Text('Todavía no hay categorías.'))
+                      ? Center(child: Text(_l.l10nFixTeamsNoCategories))
                       : ListView.separated(
                           itemCount: categories().length,
-                          separatorBuilder: (_, _) => const Divider(height: 1),
+                          separatorBuilder: (_, _) => const SizedBox.shrink(),
                           itemBuilder: (context, index) {
                             final category = categories()[index];
-                            return ListTile(
-                              dense: true,
-                              title: Text(category.name),
+                            return AppListRow(
+                              title: category.name,
+                              divider: index < categories().length - 1,
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   IconButton(
-                                    tooltip: 'Renombrar',
+                                    tooltip: _l.l10nFixRename,
                                     icon: const Icon(Icons.edit_outlined),
                                     onPressed: () async {
-                                      final name = await _askName(title: 'Renombrar categoría', initial: category.name);
+                                      final name = await _askName(title: _l.l10nFixTeamsRenameCategory, initial: category.name);
                                       if (name == null) return;
                                       if (_nameExists(categories().map((c) => c.name), name, except: category.name)) {
-                                        _notice('Ya existe una categoría con ese nombre.');
+                                        _notice(_l.l10nFixTeamsCategoryExists);
                                         return;
                                       }
                                       setState(() => category.name = name);
@@ -284,12 +383,12 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
                                     },
                                   ),
                                   IconButton(
-                                    tooltip: 'Eliminar categoría',
+                                    tooltip: _l.l10nFixTeamsDeleteCategory,
                                     icon: const Icon(Icons.delete_outline),
                                     onPressed: () async {
                                       final ok = await _confirm(
-                                        title: 'Eliminar categoría',
-                                        message: 'Los elementos de «${category.name}» se conservarán como «Sin categoría».',
+                                        title: _l.l10nFixTeamsDeleteCategory,
+                                        message: _l.l10nFixTeamsDeleteCategoryBody(category.name),
                                       );
                                       if (!ok) return;
                                       setState(() {
@@ -315,18 +414,18 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
                           },
                         ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: FilledButton.tonalIcon(
                     onPressed: () async {
                       final name = await _askName(
-                        title: exercises ? 'Nueva categoría de ejercicios' : 'Nueva categoría de jugadores',
-                        label: 'Nombre de la categoría',
+                        title: exercises ? _l.l10nFixTeamsNewExerciseCategory : _l.l10nFixTeamsNewPlayerCategory,
+                        label: _l.l10nFixTeamsCategoryName,
                       );
                       if (name == null) return;
                       if (_nameExists(categories().map((c) => c.name), name)) {
-                        _notice('Ya existe una categoría con ese nombre.');
+                        _notice(_l.l10nFixTeamsCategoryExists);
                         return;
                       }
                       setState(() => categories().add(_NamedCategory(id: _newId(), name: name)));
@@ -334,13 +433,12 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
                       setDialogState(() {});
                     },
                     icon: const Icon(Icons.add),
-                    label: const Text('Añadir categoría'),
+                    label: Text(_l.l10nFixTeamsAddCategory),
                   ),
                 ),
               ],
             ),
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cerrar'))],
         ),
       ),
     );
@@ -358,11 +456,24 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
     } else {
       categorySelection = team.categories.any((c) => c.id == existing.categoryId) ? existing.categoryId! : '';
     }
-    final result = await showDialog<_PlayerDraft>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(existing == null ? 'Añadir jugador' : 'Editar jugador'),
-        content: Form(
+    final result = await showAppSheet<_PlayerDraft>(
+      context,
+      builder: (dialogContext) => FormSheetBody(
+        title: existing == null ? _l.l10nFixTeamsAddPlayer : _l.l10nFixTeamsEditPlayer,
+        actionLabel: _l.libraryDialogSave,
+        onSubmit: () {
+          if (formKey.currentState!.validate()) {
+            Navigator.pop(
+              dialogContext,
+              _PlayerDraft(
+                playerName.trim(),
+                int.parse(playerNumber.trim()),
+                categorySelection.isEmpty ? null : categorySelection,
+              ),
+            );
+          }
+        },
+        child: Form(
           key: formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -373,63 +484,43 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
                 autofocus: true,
                 textCapitalization: TextCapitalization.words,
                 maxLength: 40,
-                decoration: const InputDecoration(labelText: 'Nombre del jugador'),
+                decoration: InputDecoration(labelText: _l.l10nFixTeamsPlayerName),
                 validator: (value) {
                   final name = (value ?? '').trim();
-                  if (name.isEmpty) return 'Escribe un nombre';
+                  if (name.isEmpty) return _l.l10nFixTeamsEnterName;
                   if (_nameExists(team.players.map((p) => p.name), name, except: existing?.name)) {
-                    return 'Ya existe un jugador con ese nombre';
+                    return _l.l10nFixTeamsPlayerExists;
                   }
                   return null;
                 },
               ),
+              const SizedBox(height: 12),
               TextFormField(
                 initialValue: playerNumber,
                 onChanged: (value) => playerNumber = value,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Dorsal (0–99)'),
+                decoration: InputDecoration(labelText: _l.l10nFixTeamsJerseyLabel),
                 validator: (value) {
                   final number = int.tryParse((value ?? '').trim());
-                  if (number == null || number < 0 || number > 99) return 'Introduce un dorsal entre 0 y 99';
-                  if (team.players.any((p) => p.number == number && p.id != existing?.id)) return 'Ese dorsal ya está asignado';
+                  if (number == null || number < 0 || number > 99) return _l.l10nFixTeamsJerseyRange;
+                  if (team.players.any((p) => p.number == number && p.id != existing?.id)) return _l.l10nFixTeamsJerseyTaken;
                   return null;
                 },
               ),
               const SizedBox(height: 12),
               StatefulBuilder(
-                builder: (context, setDropdownState) => DropdownButtonFormField<String>(
-                  initialValue: categorySelection,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Categoría', border: OutlineInputBorder()),
-                  items: [
-                    const DropdownMenuItem(value: '', child: Text('Sin categoría')),
-                    for (final category in team.categories)
-                      DropdownMenuItem(value: category.id, child: Text(category.name, overflow: TextOverflow.ellipsis)),
-                  ],
-                  onChanged: (value) => setDropdownState(() => categorySelection = value ?? ''),
+                builder: (context, setPickerState) => PickerField<String>(
+                  key: const ValueKey('category-picker'),
+                  label: _l.l10nFixTeamsCategory,
+                  noneLabel: _l.l10nFixTeamsNoCategory,
+                  selected: categorySelection.isEmpty ? null : categorySelection,
+                  items: [for (final category in team.categories) PickerItem(value: category.id, label: category.name)],
+                  onChanged: (value) => setPickerState(() => categorySelection = value ?? ''),
                 ),
               ),
             ],
           ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(
-                  dialogContext,
-                  _PlayerDraft(
-                    playerName.trim(),
-                    int.parse(playerNumber.trim()),
-                    categorySelection.isEmpty ? null : categorySelection,
-                  ),
-                );
-              }
-            },
-            child: const Text('Guardar'),
-          ),
-        ],
       ),
     );
     if (result == null) return;
@@ -451,7 +542,7 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
   Future<void> _deletePlayer(_Player player) async {
     final team = _selected;
     if (team == null) return;
-    final ok = await _confirm(title: 'Eliminar jugador', message: '¿Eliminar a ${player.name}?');
+    final ok = await _confirm(title: _l.l10nFixTeamsDeletePlayer, message: _l.l10nFixTeamsDeletePlayerConfirm(player.name));
     if (!ok) return;
     setState(() => team.players.removeWhere((p) => p.id == player.id));
     await ClipIntroRepository.remove(ClipIntroRepository.playerKey(team.id, player.id));
@@ -464,11 +555,17 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
     var exerciseName = existing?.name ?? '';
     final formKey = GlobalKey<FormState>();
     String categorySelection = team.exerciseCategories.any((c) => c.id == existing?.categoryId) ? existing!.categoryId! : '';
-    final result = await showDialog<_ExerciseDraft>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(existing == null ? 'Añadir ejercicio' : 'Editar ejercicio'),
-        content: Form(
+    final result = await showAppSheet<_ExerciseDraft>(
+      context,
+      builder: (dialogContext) => FormSheetBody(
+        title: existing == null ? _l.l10nFixTeamsAddExercise : _l.l10nFixTeamsEditExercise,
+        actionLabel: _l.libraryDialogSave,
+        onSubmit: () {
+          if (formKey.currentState!.validate()) {
+            Navigator.pop(dialogContext, _ExerciseDraft(exerciseName.trim(), categorySelection.isEmpty ? null : categorySelection));
+          }
+        },
+        child: Form(
           key: formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -479,44 +576,30 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
                 autofocus: true,
                 textCapitalization: TextCapitalization.sentences,
                 maxLength: 40,
-                decoration: const InputDecoration(labelText: 'Nombre del ejercicio'),
+                decoration: InputDecoration(labelText: _l.l10nFixTeamsExerciseName),
                 validator: (value) {
                   final name = (value ?? '').trim();
-                  if (name.isEmpty) return 'Escribe un nombre';
+                  if (name.isEmpty) return _l.l10nFixTeamsEnterName;
                   if (_nameExists(team.exercises.map((e) => e.name), name, except: existing?.name)) {
-                    return 'Ya existe un ejercicio con ese nombre';
+                    return _l.l10nFixTeamsExerciseExists;
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 12),
               StatefulBuilder(
-                builder: (context, setDropdownState) => DropdownButtonFormField<String>(
-                  initialValue: categorySelection,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Categoría', border: OutlineInputBorder()),
-                  items: [
-                    const DropdownMenuItem(value: '', child: Text('Sin categoría')),
-                    for (final category in team.exerciseCategories)
-                      DropdownMenuItem(value: category.id, child: Text(category.name, overflow: TextOverflow.ellipsis)),
-                  ],
-                  onChanged: (value) => setDropdownState(() => categorySelection = value ?? ''),
+                builder: (context, setPickerState) => PickerField<String>(
+                  key: const ValueKey('category-picker'),
+                  label: _l.l10nFixTeamsCategory,
+                  noneLabel: _l.l10nFixTeamsNoCategory,
+                  selected: categorySelection.isEmpty ? null : categorySelection,
+                  items: [for (final category in team.exerciseCategories) PickerItem(value: category.id, label: category.name)],
+                  onChanged: (value) => setPickerState(() => categorySelection = value ?? ''),
                 ),
               ),
             ],
           ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(dialogContext, _ExerciseDraft(exerciseName.trim(), categorySelection.isEmpty ? null : categorySelection));
-              }
-            },
-            child: const Text('Guardar'),
-          ),
-        ],
       ),
     );
     if (result == null) return;
@@ -535,7 +618,7 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
   Future<void> _deleteExercise(_Exercise exercise) async {
     final team = _selected;
     if (team == null) return;
-    final ok = await _confirm(title: 'Eliminar ejercicio', message: '¿Eliminar «${exercise.name}» del catálogo?');
+    final ok = await _confirm(title: _l.l10nFixTeamsDeleteExercise, message: _l.l10nFixTeamsDeleteExerciseConfirm(exercise.name));
     if (!ok) return;
     setState(() => team.exercises.removeWhere((e) => e.id == exercise.id));
     await _save();
@@ -550,12 +633,12 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
       appBar: AppBar(
         leading: const VincereNavigationLeading(),
         leadingWidth: 104,
-        title: const Text('Equipos y jugadores'),
+        title: Text(_l.navTeams),
         bottom: TabBar(
           controller: _tabs,
-          tabs: const [
-            Tab(icon: Icon(Icons.groups_outlined), text: 'Jugadores'),
-            Tab(icon: Icon(Icons.sports_handball), text: 'Ejercicios'),
+          tabs: [
+            Tab(icon: const Icon(Icons.groups_outlined), text: _l.l10nFixTeamsTabPlayers),
+            Tab(icon: const Icon(Icons.sports_handball), text: _l.l10nFixTeamsTabExercises),
           ],
         ),
       ),
@@ -564,7 +647,7 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
           : FloatingActionButton.extended(
               onPressed: () => _tabs.index == 0 ? _editPlayer() : _editExercise(),
               icon: Icon(_tabs.index == 0 ? Icons.person_add_alt_1 : Icons.add_task),
-              label: Text(_tabs.index == 0 ? 'Jugador' : 'Ejercicio'),
+              label: Text(_tabs.index == 0 ? _l.l10nFixTeamsPlayer : _l.l10nFixTeamsExercise),
             ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -582,7 +665,7 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
                 ),
                 Padding(
                   padding: const EdgeInsets.all(8),
-                  child: Text('Guardado local en esta tablet · Sin Internet', style: Theme.of(context).textTheme.bodySmall),
+                  child: Text(_l.l10nFixTeamsLocalOnly, style: Theme.of(context).textTheme.bodySmall),
                 ),
               ],
             ),
@@ -595,70 +678,102 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
           children: [
             Expanded(
               child: _shownTeams.isEmpty
-                  ? const Text('Crea un equipo para empezar', style: TextStyle(fontWeight: FontWeight.w600))
-                  : DropdownButtonFormField<String>(
-                      initialValue: _selectedId,
-                      isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'Equipo', border: OutlineInputBorder(), isDense: true),
-                      items: _shownTeams.map((team) => DropdownMenuItem(value: team.id, child: Text(team.name, overflow: TextOverflow.ellipsis))).toList(),
-                      onChanged: (id) => setState(() => _selectedId = id),
+                  ? Text(_l.l10nFixTeamsCreateToStart, style: const TextStyle(fontWeight: FontWeight.w600))
+                  : PickerField<String>(
+                      key: const ValueKey('team-picker'),
+                      label: _l.libraryTeam,
+                      title: _l.navActiveTeam,
+                      searchable: true,
+                      selected: _selectedId,
+                      items: [for (final team in _shownTeams) PickerItem(value: team.id, label: team.category == null ? team.name : '${team.name} · ${team.category}')],
+                      createLabel: _l.l10nFixTeamsNew,
+                      onCreate: (query) async {
+                        final name = query.trim().isEmpty
+                            ? await _askName(title: _l.l10nFixTeamsNew, label: _l.clubTeamNameLabel)
+                            : query.trim();
+                        if (name == null || name.isEmpty) return null;
+                        if (_nameExists(_teams.map((e) => e.name), name)) {
+                          _notice(_l.l10nFixTeamsNameExists);
+                          return null;
+                        }
+                        return (await _createTeam(name)).id;
+                      },
+                      onChanged: (id) {
+                        if (id != null) _selectTeam(id);
+                      },
                     ),
             ),
             const SizedBox(width: 8),
-            IconButton.filledTonal(tooltip: 'Nuevo equipo', onPressed: () => _editTeam(), icon: const Icon(Icons.add)),
+            IconButton.filledTonal(tooltip: _l.l10nFixTeamsNew, onPressed: () => _editTeam(), icon: const Icon(Icons.add)),
             PopupMenuButton<String>(
-              tooltip: 'Opciones del equipo',
+              tooltip: _l.l10nFixTeamsOptions,
               enabled: _selected != null,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kControlRadius + 2)),
               onSelected: (value) {
                 final team = _selected;
                 if (team == null) return;
                 if (value == 'edit') _editTeam(team);
-                if (value == 'intro') _configureIntro(ClipIntroRepository.teamKey(team.id), 'Intro del equipo · ${team.name}');
-                if (value == 'remove_intro') _removeIntro(ClipIntroRepository.teamKey(team.id), 'el equipo ${team.name}');
+                if (value == 'intro') _configureIntro(ClipIntroRepository.teamKey(team.id), _l.l10nFixTeamsIntroOfTeam(team.name));
+                if (value == 'remove_intro') _removeIntro(ClipIntroRepository.teamKey(team.id), _l.l10nFixTeamsTheTeam(team.name));
                 if (value == 'delete') _deleteTeam(team);
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'edit', child: ListTile(leading: Icon(Icons.edit_outlined), title: Text('Editar equipo'), contentPadding: EdgeInsets.zero)),
-                PopupMenuItem(value: 'intro', child: ListTile(leading: Icon(Icons.movie_filter_outlined), title: Text('Configurar intro'), contentPadding: EdgeInsets.zero)),
-                PopupMenuItem(value: 'remove_intro', child: ListTile(leading: Icon(Icons.videocam_off_outlined), title: Text('Quitar intro asignada'), contentPadding: EdgeInsets.zero)),
-                PopupMenuItem(value: 'delete', child: ListTile(leading: Icon(Icons.delete_outline), title: Text('Eliminar equipo'), contentPadding: EdgeInsets.zero)),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'edit', child: ListTile(leading: const Icon(Icons.edit_outlined), title: Text(_l.l10nFixTeamsEdit), contentPadding: EdgeInsets.zero)),
+                PopupMenuItem(value: 'intro', child: ListTile(leading: const Icon(Icons.movie_filter_outlined), title: Text(_l.l10nFixTeamsIntroConfigure), contentPadding: EdgeInsets.zero)),
+                PopupMenuItem(value: 'remove_intro', child: ListTile(leading: const Icon(Icons.videocam_off_outlined), title: Text(_l.l10nFixTeamsIntroRemoveAssigned), contentPadding: EdgeInsets.zero)),
+                PopupMenuItem(value: 'delete', child: ListTile(leading: const Icon(Icons.delete_outline), title: Text(_l.l10nFixTeamsDelete), contentPadding: EdgeInsets.zero)),
               ],
             ),
           ],
         ),
       );
 
+  Widget _summaryBar(String summary, bool exercises) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 8, 0),
+        child: Row(
+          children: [
+            Expanded(child: Text(summary, style: Theme.of(context).textTheme.bodySmall)),
+            TextButton.icon(
+              onPressed: () => _manageCategories(exercises: exercises),
+              icon: const Icon(Icons.category_outlined),
+              label: Text(_l.l10nFixTeamsCategories),
+            ),
+          ],
+        ),
+      );
+
+  Widget _rowMenu({
+    required List<(String, String, IconData)> entries,
+    required ValueChanged<String> onSelected,
+  }) =>
+      PopupMenuButton<String>(
+        tooltip: _l.l10nFixOptions,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kControlRadius + 2)),
+        onSelected: onSelected,
+        itemBuilder: (_) => [
+          for (final e in entries)
+            PopupMenuItem(value: e.$1, child: ListTile(leading: Icon(e.$3), title: Text(e.$2), contentPadding: EdgeInsets.zero)),
+        ],
+      );
+
   Widget _playersTab(_Team? team) {
     if (team == null) {
       return Center(
-        child: FilledButton.icon(onPressed: () => _editTeam(), icon: const Icon(Icons.add), label: const Text('Crear equipo')),
+        child: FilledButton.icon(onPressed: () => _editTeam(), icon: const Icon(Icons.add), label: Text(_l.l10nFixTeamsCreate)),
       );
     }
     final categorized = team.players.where((p) => p.categoryId != null).length;
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 2, 8, 4),
-          child: Row(
-            children: [
-              Expanded(child: Text('${team.players.length} jugadores · $categorized clasificados', style: Theme.of(context).textTheme.bodySmall)),
-              TextButton.icon(
-                onPressed: () => _manageCategories(exercises: false),
-                icon: const Icon(Icons.category_outlined),
-                label: const Text('Categorías'),
-              ),
-            ],
-          ),
-        ),
+        _summaryBar(_l.l10nFixTeamsPlayersSummary(team.players.length, categorized), false),
         Expanded(
           child: team.players.isEmpty
-              ? const Center(child: Text('Añade jugadores y organízalos por categorías.'))
+              ? Center(child: Text(_l.l10nFixTeamsPlayersEmpty))
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 88),
+                  padding: const EdgeInsets.only(bottom: 88),
                   children: [
-                    for (final category in team.categories)
-                      _playerGroup(team, category.id, category.name),
-                    if (team.players.any((p) => p.categoryId == null)) _playerGroup(team, null, 'Sin categoría'),
+                    for (final category in team.categories) ..._playerGroup(team, category.id, category.name),
+                    if (team.players.any((p) => p.categoryId == null)) ..._playerGroup(team, null, _l.l10nFixTeamsNoCategory),
                   ],
                 ),
         ),
@@ -666,73 +781,57 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
     );
   }
 
-  Widget _playerGroup(_Team team, String? categoryId, String title) {
+  List<Widget> _playerGroup(_Team team, String? categoryId, String title) {
     final players = team.players.where((p) => p.categoryId == categoryId).toList()..sort((a, b) => a.number.compareTo(b.number));
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      clipBehavior: Clip.antiAlias,
-      child: ExpansionTile(
-        key: PageStorageKey('players-${team.id}-${categoryId ?? 'none'}'),
-        initiallyExpanded: true,
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text('${players.length} ${players.length == 1 ? 'jugador' : 'jugadores'}'),
-        children: [
-          if (players.isEmpty)
-            const ListTile(dense: true, title: Text('Sin jugadores en esta categoría')),
-          for (final player in players)
-            ListTile(
-              leading: CircleAvatar(child: Text(player.number.toString(), style: const TextStyle(fontWeight: FontWeight.bold))),
-              title: Text(player.name),
-              subtitle: Text('Dorsal ${player.number}'),
-              trailing: PopupMenuButton<String>(
-                onSelected: (value) {
-                  if (value == 'edit') _editPlayer(player);
-                  if (value == 'intro') _configureIntro(ClipIntroRepository.playerKey(team.id, player.id), 'Intro del jugador · ${player.name}');
-                  if (value == 'remove_intro') _removeIntro(ClipIntroRepository.playerKey(team.id, player.id), 'el jugador ${player.name}');
-                  if (value == 'delete') _deletePlayer(player);
-                },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'intro', child: ListTile(leading: Icon(Icons.movie_filter_outlined), title: Text('Configurar intro'), contentPadding: EdgeInsets.zero)),
-                  PopupMenuItem(value: 'remove_intro', child: ListTile(leading: Icon(Icons.videocam_off_outlined), title: Text('Quitar intro asignada'), contentPadding: EdgeInsets.zero)),
-                  PopupMenuItem(value: 'edit', child: ListTile(leading: Icon(Icons.edit_outlined), title: Text('Editar'), contentPadding: EdgeInsets.zero)),
-                  PopupMenuItem(value: 'delete', child: ListTile(leading: Icon(Icons.delete_outline), title: Text('Eliminar'), contentPadding: EdgeInsets.zero)),
-                ],
-              ),
-            ),
-        ],
+    return [
+      SectionHeader.editorial(
+        title,
+        trailing: Text(_l.l10nFixTeamsPlayerCount(players.length), style: Theme.of(context).textTheme.bodySmall),
       ),
-    );
+      if (players.isEmpty) AppListRow(title: _l.l10nFixTeamsNoPlayersInCategory, divider: false),
+      for (var i = 0; i < players.length; i++)
+        AppListRow(
+          key: ValueKey('player-${players[i].id}'),
+          icon: Icons.person_outline,
+          title: players[i].name,
+          subtitle: _l.l10nFixTeamsJersey(players[i].number),
+          divider: i < players.length - 1,
+          onTap: () => _editPlayer(players[i]),
+          trailing: _rowMenu(
+            entries: [
+              ('intro', _l.l10nFixTeamsIntroConfigure, Icons.movie_filter_outlined),
+              ('remove_intro', _l.l10nFixTeamsIntroRemoveAssigned, Icons.videocam_off_outlined),
+              ('edit', _l.l10nFixEdit, Icons.edit_outlined),
+              ('delete', _l.l10nFixDelete, Icons.delete_outline),
+            ],
+            onSelected: (value) {
+              final player = players[i];
+              if (value == 'edit') _editPlayer(player);
+              if (value == 'intro') _configureIntro(ClipIntroRepository.playerKey(team.id, player.id), _l.l10nFixTeamsIntroOfPlayer(player.name));
+              if (value == 'remove_intro') _removeIntro(ClipIntroRepository.playerKey(team.id, player.id), _l.l10nFixTeamsThePlayer(player.name));
+              if (value == 'delete') _deletePlayer(player);
+            },
+          ),
+        ),
+    ];
   }
 
   Widget _exercisesTab(_Team? team) {
     if (team == null) {
-      return const Center(child: Text('Crea un equipo para configurar su catálogo de ejercicios.'));
+      return Center(child: Text(_l.l10nFixTeamsExercisesNoTeam));
     }
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 2, 8, 4),
-          child: Row(
-            children: [
-              Expanded(child: Text('${team.exercises.length} ejercicios en el catálogo', style: Theme.of(context).textTheme.bodySmall)),
-              TextButton.icon(
-                onPressed: () => _manageCategories(exercises: true),
-                icon: const Icon(Icons.category_outlined),
-                label: const Text('Categorías'),
-              ),
-            ],
-          ),
-        ),
+        _summaryBar(_l.l10nFixTeamsExercisesSummary(team.exercises.length), true),
         Expanded(
           child: team.exercises.isEmpty
-              ? const Center(child: Text('El catálogo está vacío. Añade el primer ejercicio.'))
+              ? Center(child: Text(_l.l10nFixTeamsExercisesEmpty))
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 88),
+                  padding: const EdgeInsets.only(bottom: 88),
                   children: [
-                    for (final category in team.exerciseCategories)
-                      _exerciseGroup(team, category.id, category.name),
+                    for (final category in team.exerciseCategories) ..._exerciseGroup(team, category.id, category.name),
                     if (team.exercises.any((e) => e.categoryId == null) || team.exerciseCategories.isEmpty)
-                      _exerciseGroup(team, null, 'Sin categoría'),
+                      ..._exerciseGroup(team, null, _l.l10nFixTeamsNoCategory),
                   ],
                 ),
         ),
@@ -740,36 +839,33 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
     );
   }
 
-  Widget _exerciseGroup(_Team team, String? categoryId, String title) {
+  List<Widget> _exerciseGroup(_Team team, String? categoryId, String title) {
     final exercises = team.exercises.where((e) => e.categoryId == categoryId).toList();
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      clipBehavior: Clip.antiAlias,
-      child: ExpansionTile(
-        key: PageStorageKey('exercises-${team.id}-${categoryId ?? 'none'}'),
-        initiallyExpanded: true,
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text('${exercises.length} ${exercises.length == 1 ? 'ejercicio' : 'ejercicios'}'),
-        children: [
-          if (exercises.isEmpty) const ListTile(dense: true, title: Text('Sin ejercicios en esta categoría')),
-          for (final exercise in exercises)
-            ListTile(
-              leading: const CircleAvatar(child: Icon(Icons.sports_handball)),
-              title: Text(exercise.name),
-              trailing: PopupMenuButton<String>(
-                onSelected: (value) {
-                  if (value == 'edit') _editExercise(exercise);
-                  if (value == 'delete') _deleteExercise(exercise);
-                },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'edit', child: Text('Editar')),
-                  PopupMenuItem(value: 'delete', child: Text('Eliminar')),
-                ],
-              ),
-            ),
-        ],
+    return [
+      SectionHeader.editorial(
+        title,
+        trailing: Text(_l.l10nFixTeamsExerciseCount(exercises.length), style: Theme.of(context).textTheme.bodySmall),
       ),
-    );
+      if (exercises.isEmpty) AppListRow(title: _l.l10nFixTeamsNoExercisesInCategory, divider: false),
+      for (var i = 0; i < exercises.length; i++)
+        AppListRow(
+          key: ValueKey('exercise-${exercises[i].id}'),
+          icon: Icons.sports_handball,
+          title: exercises[i].name,
+          divider: i < exercises.length - 1,
+          onTap: () => _editExercise(exercises[i]),
+          trailing: _rowMenu(
+            entries: [
+              ('edit', _l.l10nFixEdit, Icons.edit_outlined),
+              ('delete', _l.l10nFixDelete, Icons.delete_outline),
+            ],
+            onSelected: (value) {
+              if (value == 'edit') _editExercise(exercises[i]);
+              if (value == 'delete') _deleteExercise(exercises[i]);
+            },
+          ),
+        ),
+    ];
   }
 }
 
@@ -777,6 +873,7 @@ class _Team {
   _Team({
     required this.id,
     required this.name,
+    this.category,
     required this.categories,
     required this.players,
     required this.exerciseCategories,
@@ -785,6 +882,9 @@ class _Team {
 
   final String id;
   String name;
+
+  /// Age/level category of the team (stored in the database; mirrored here so the list stays complete).
+  String? category;
   final List<_NamedCategory> categories;
   final List<_Player> players;
   final List<_NamedCategory> exerciseCategories;
@@ -793,6 +893,7 @@ class _Team {
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
+        if (category != null) 'category': category,
         'categories': categories.map((category) => category.toJson()).toList(),
         'players': players.map((player) => player.toJson()).toList(),
         'exerciseCategories': exerciseCategories.map((category) => category.toJson()).toList(),
@@ -829,6 +930,7 @@ class _Team {
     return _Team(
       id: id,
       name: json['name'] as String,
+      category: json['category'] is String ? json['category'] as String : null,
       categories: categories,
       players: players,
       exerciseCategories: (json['exerciseCategories'] as List<dynamic>? ?? [])

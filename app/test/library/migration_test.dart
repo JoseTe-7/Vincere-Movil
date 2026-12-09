@@ -151,7 +151,7 @@ void main() {
       ),
     );
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
 
     final club = (await db.select(db.clubs).get()).single;
     expect(club.name, 'CB Norte');
@@ -178,10 +178,171 @@ void main() {
     schema.rawDatabase.execute("INSERT INTO sessions (id, name, type, started_at) VALUES ('s1', 'S', 'match', 1761825600)");
     final db = LibraryDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 6);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
     final club = (await db.select(db.clubs).get()).single;
     expect(club.name, 'Mi club');
     expect((await db.session('s1'))!.clubId, club.id);
+  });
+
+  const legacyTeams = '[{"id":"t-1","name":"Senior","players":[{"id":"p1","name":"Ana","number":7}]},'
+      '{"id":"1731000000000000","name":"Juvenil","category":"Sub-18"},{"name":"Sin id"},{"id":"t-1","name":"Duplicado"}]';
+
+  test('v6 → v7: teams move from preferences to the table keeping ids, and nothing else changes', () async {
+    final schema = await verifier.schemaAt(6);
+    final raw = schema.rawDatabase;
+    raw.execute("INSERT INTO clubs (id, name, created_at) VALUES ('club-1', 'CB Norte', 1761825600)");
+    raw.execute(
+      "INSERT INTO sessions (id, name, type, started_at, club_id, team_id) VALUES "
+      "('s1', 'S1', 'match', 1761825600, 'club-1', 't-1'), ('s2', 'S2', 'match', 1761825700, 'club-1', NULL)",
+    );
+    raw.execute(
+      "INSERT INTO team_assignments (id, club_id, coach_id, team_id, role) VALUES "
+      "('a1', 'club-1', 'coach-1', 't-1', 'headCoach'), ('a2', 'club-1', 'coach-1', NULL, 'clubAdmin')",
+    );
+    final db = LibraryDatabase(schema.newConnection(), legacyTeamsJson: legacyTeams);
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 7);
+
+    final teams = await db.allTeams();
+    expect([for (final t in teams) (t.id, t.name, t.category, t.clubId)], [
+      ('t-1', 'Senior', null, 'club-1'),
+      ('1731000000000000', 'Juvenil', 'Sub-18', 'club-1'),
+    ]);
+    // Sessions and assignments still point at the same ids.
+    expect((await db.session('s1'))!.teamId, 't-1');
+    expect((await db.select(db.teamAssignments).get()).map((a) => a.teamId).toSet(), {'t-1', null});
+    // Running the import again (same JSON, edited names) adds nothing and renames nothing.
+    await db.updateTeam('t-1', name: 'Senior A');
+    expect(await db.importLegacyTeams(legacyTeams), 0);
+    expect((await db.allTeams()).first.name, 'Senior A');
+  });
+
+  test('v6 → v7 without legacy teams just creates the empty table', () async {
+    final schema = await verifier.schemaAt(6);
+    final db = LibraryDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 7);
+    expect(await db.allTeams(), isEmpty);
+  });
+
+  test('v6 → v7 with unreadable legacy JSON does not fail the upgrade', () async {
+    final schema = await verifier.schemaAt(6);
+    final db = LibraryDatabase(schema.newConnection(), legacyTeamsJson: '{not json');
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 7);
+    expect(await db.allTeams(), isEmpty);
+  });
+
+  test('v5 → v7 in one step creates the club first and then adopts the teams into it', () async {
+    final schema = await verifier.schemaAt(5);
+    schema.rawDatabase.execute("INSERT INTO sessions (id, name, type, started_at) VALUES ('s1', 'S', 'match', 1761825600)");
+    final db = LibraryDatabase(
+      schema.newConnection(),
+      legacyTeamsJson: legacyTeams,
+      clubSeed: const ClubSeed(clubName: 'CB Norte', teamBySession: {'s1': 't-1'}),
+    );
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
+    final club = (await db.select(db.clubs).get()).single;
+    expect({for (final t in await db.allTeams()) t.clubId}, {club.id});
+    expect((await db.session('s1'))!.teamId, 't-1');
+  });
+
+  test('a fresh install imports the preferences teams (the sample team) with the current schema', () async {
+    final db = LibraryDatabase(NativeDatabase.memory(), legacyTeamsJson: legacyTeams);
+    addTearDown(db.close);
+    expect([for (final t in await db.allTeams()) t.id], ['t-1', '1731000000000000']);
+    await db.validateDatabaseSchema();
+  });
+
+  test('v7 → v9: the public library is added and every existing row survives untouched', () async {
+    final schema = await verifier.schemaAt(7);
+    final raw = schema.rawDatabase;
+    raw.execute("INSERT INTO clubs (id, name, created_at) VALUES ('club-1', 'CB Norte', 1761825600)");
+    raw.execute(
+      "INSERT INTO sessions (id, name, type, started_at, club_id, team_id, author) VALUES "
+      "('s1', 'S1', 'match', 1761825600, 'club-1', 't-1', 'Ana')",
+    );
+    raw.execute(
+      'INSERT INTO clips (id, session_id, request_id, requested_at, file_path, size_bytes, author_name, author_role, '
+      "created_at, updated_at) VALUES ('c1', 's1', 'r1', 1761825600, '/f/c1.mp4', 10, 'Ana', 'headCoach', 1761825600, 1761825600)",
+    );
+    raw.execute("INSERT INTO teams (id, club_id, name, created_at) VALUES ('t-1', 'club-1', 'Senior', 1761825600)");
+    raw.execute(
+      "INSERT INTO team_assignments (id, club_id, coach_id, team_id, role) VALUES ('a1', 'club-1', 'coach-1', 't-1', 'headCoach')",
+    );
+    final db = LibraryDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 9);
+
+    final club = (await db.select(db.clubs).get()).single;
+    expect((club.id, club.name, club.publicFolderId, club.publicFolderName), ('club-1', 'CB Norte', null, null));
+    expect((await db.session('s1'))!.teamId, 't-1');
+    final clip = (await db.clip('c1'))!;
+    expect((clip.filePath, clip.authorName, clip.authorRole), ('/f/c1.mp4', 'Ana', ClubRole.headCoach));
+    expect((await db.allTeams()).single.name, 'Senior');
+    expect(await db.select(db.teamAssignments).get(), hasLength(1));
+    expect(await db.publishedOf('club-1'), isEmpty);
+    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+
+    // The new table and columns work.
+    await db.setPublicFolder('club-1', folderId: 'folder-1', folderName: 'Club público');
+    expect((await db.select(db.clubs).get()).single.publicFolderId, 'folder-1');
+  });
+
+  test('v5 → v9 in one step does not add the public-folder columns twice', () async {
+    final schema = await verifier.schemaAt(5);
+    schema.rawDatabase.execute("INSERT INTO sessions (id, name, type, started_at) VALUES ('s1', 'S', 'match', 1761825600)");
+    final db = LibraryDatabase(schema.newConnection(), clubSeed: const ClubSeed(clubName: 'CB Norte'));
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 9);
+    expect((await db.select(db.clubs).get()).single.name, 'CB Norte');
+    expect(await db.publishedOf(null), isEmpty);
+  });
+
+  test('v8 → v9: published clips gain thumbnail and collection id, existing rows survive untouched', () async {
+    final schema = await verifier.schemaAt(8);
+    final raw = schema.rawDatabase;
+    raw.execute("INSERT INTO clubs (id, name, created_at, public_folder_id) VALUES ('club-1', 'CB Norte', 1761825600, 'folder-1')");
+    raw.execute(
+      'INSERT INTO published_clips (id, clip_id, club_id, team_id, title, collection_name, collection_kind, author_name, '
+      'published_at, video_file_id, meta_file_id, size_bytes, downloaded, local_clip_id, local_path) VALUES '
+      "('team-a/c1', 'c1', 'club-1', 'team-a', 'Gol', 'Partido', 'session', 'Ana', 1761825600, 'vid-1', 'meta-1', 99, 1, 'l1', '/lib/l1.mp4')",
+    );
+    final db = LibraryDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 9);
+
+    final row = (await db.publishedOf('club-1')).single;
+    expect((row.id, row.title, row.videoFileId, row.metaFileId, row.sizeBytes), ('team-a/c1', 'Gol', 'vid-1', 'meta-1', 99));
+    expect((row.collectionName, row.authorName, row.downloaded, row.localClipId, row.localPath), ('Partido', 'Ana', true, 'l1', '/lib/l1.mp4'));
+    expect((row.thumbFileId, row.collectionId), (null, null));
+    expect((await db.select(db.clubs).get()).single.publicFolderId, 'folder-1');
+    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+
+    // The new columns are writable and keep their value through the cache upsert.
+    await db.upsertPublished(row.copyWith(thumbFileId: const Value('th-1'), collectionId: const Value('c1:abc')));
+    final updated = (await db.publishedById('team-a/c1'))!;
+    expect((updated.thumbFileId, updated.collectionId, updated.localClipId), ('th-1', 'c1:abc', 'l1'));
+  });
+
+  test('v9 migration is idempotent: columns that already exist are not added twice', () async {
+    // v7 → v9 creates the table (already with the new columns) in the v8 step, then reaches v9.
+    final schema = await verifier.schemaAt(7);
+    final db = LibraryDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 9);
+    final columns = {
+      for (final r in await db.customSelect('PRAGMA table_info(published_clips)').get()) r.read<String>('name'),
+    };
+    expect(columns, containsAll(['thumb_file_id', 'collection_id']));
+  });
+
+  test('a fresh install has the public library tables', () async {
+    final db = LibraryDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    expect(await db.publishedOf(null), isEmpty);
+    await db.validateDatabaseSchema();
   });
 
   test('clip tag event ids are unique when present', () async {

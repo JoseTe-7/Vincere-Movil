@@ -1,0 +1,65 @@
+{
+  "_doc": "Shared vectors for the telestrator timing rules. Consumed by test/viewer/telestrator_vectors_test.dart (Dart). Kotlin (ClipEditExporter.Visibility) and Swift (ClipMedia Visibility) ports must reproduce the same results; JVM (app/android/app/src/test) and XCTest (ios/RunnerTests) consume the same file: the visible and pieces sections.",
+  "visible": [
+    {"name": "window start", "timing": {"mode": "window", "startMs": 1000, "endMs": 2000}, "positionMs": 1000, "expected": true},
+    {"name": "window before", "timing": {"mode": "window", "startMs": 1000, "endMs": 2000}, "positionMs": 999, "expected": false},
+    {"name": "window last ms", "timing": {"mode": "window", "startMs": 1000, "endMs": 2000}, "positionMs": 1999, "expected": true},
+    {"name": "window end exclusive", "timing": {"mode": "window", "startMs": 1000, "endMs": 2000}, "positionMs": 2000, "expected": false},
+    {"name": "freeze outside hold", "timing": {"mode": "freeze", "startMs": 1000, "freezeMs": 2000}, "positionMs": 1000, "expected": false},
+    {"name": "freeze in own hold", "timing": {"mode": "freeze", "startMs": 1000, "freezeMs": 2000}, "positionMs": 1000, "holdFrameMs": 1000, "expected": true},
+    {"name": "freeze in other hold", "timing": {"mode": "freeze", "startMs": 1000, "freezeMs": 2000}, "positionMs": 1000, "holdFrameMs": 1500, "expected": false},
+    {"name": "window during inner hold", "timing": {"mode": "window", "startMs": 1000, "endMs": 2000}, "positionMs": 5000, "holdFrameMs": 1500, "expected": true},
+    {"name": "window during outer hold", "timing": {"mode": "window", "startMs": 1000, "endMs": 2000}, "positionMs": 1500, "holdFrameMs": 2500, "expected": false}
+  ],
+  "exportVisibility": [
+    {"name": "window clipped at end", "timing": {"mode": "window", "startMs": 1000, "endMs": 2000}, "trimStartMs": 500, "trimEndMs": 1500, "expected": {"kind": "window", "startMs": 500, "endMs": 1000}},
+    {"name": "window under one frame", "timing": {"mode": "window", "startMs": 1000, "endMs": 2000}, "trimStartMs": 1990, "trimEndMs": 3000, "expected": null},
+    {"name": "freeze inside trim", "timing": {"mode": "freeze", "startMs": 1000, "freezeMs": 2000}, "trimStartMs": 500, "trimEndMs": 1500, "expected": {"kind": "freeze", "atMs": 500}},
+    {"name": "freeze before trim", "timing": {"mode": "freeze", "startMs": 1000, "freezeMs": 2000}, "trimStartMs": 1001, "trimEndMs": 1500, "expected": null},
+    {"name": "freeze at trim end", "timing": {"mode": "freeze", "startMs": 1500, "freezeMs": 2000}, "trimStartMs": 500, "trimEndMs": 1500, "expected": {"kind": "freeze", "atMs": 1000}}
+  ],
+  "planFreezePoints": [
+    {
+      "name": "manual + layers merge with max",
+      "manual": [{"atMs": 500, "holdMs": 1000}, {"atMs": 100, "holdMs": 3000}],
+      "layers": [
+        {"timing": {"mode": "freeze", "startMs": 1500, "freezeMs": 2000}},
+        {"timing": {"mode": "freeze", "startMs": 4000, "freezeMs": 2000}},
+        {"timing": {"mode": "window", "startMs": 1200, "endMs": 3000}}
+      ],
+      "trimStartMs": 1000, "trimEndMs": 4000,
+      "expected": [{"atMs": 100, "holdMs": 3000}, {"atMs": 500, "holdMs": 2000}, {"atMs": 3000, "holdMs": 2000}]
+    },
+    {
+      "name": "R=0 and R=L kept, outside dropped",
+      "manual": [],
+      "layers": [
+        {"timing": {"mode": "freeze", "startMs": 1000}},
+        {"timing": {"mode": "freeze", "startMs": 4000, "freezeMs": 4000}},
+        {"timing": {"mode": "freeze", "startMs": 4001}},
+        {"timing": {"mode": "freeze", "startMs": 999}}
+      ],
+      "trimStartMs": 1000, "trimEndMs": 4000, "defaultHoldMs": 3000,
+      "expected": [{"atMs": 0, "holdMs": 3000}, {"atMs": 3000, "holdMs": 4000}]
+    },
+    {
+      "name": "holds clamped to 1000..5000",
+      "manual": [{"atMs": 0, "holdMs": 50}, {"atMs": 10, "holdMs": 90000}],
+      "layers": [],
+      "trimStartMs": 0, "trimEndMs": 1000,
+      "expected": [{"atMs": 0, "holdMs": 1000}, {"atMs": 10, "holdMs": 5000}]
+    }
+  ],
+  "pieces": [
+    {"name": "no analysis points", "lengthMs": 3000, "speedSegments": [], "freezePoints": [],
+     "expected": [{"kind": "play", "startMs": 0, "endMs": 3000, "rate": 1.0}]},
+    {"name": "one freeze splits the clip", "lengthMs": 3000, "speedSegments": [], "freezePoints": [{"atMs": 1000, "holdMs": 2000}],
+     "expected": [{"kind": "play", "startMs": 0, "endMs": 1000, "rate": 1.0}, {"kind": "freeze", "atMs": 1000, "holdMs": 2000}, {"kind": "play", "startMs": 1000, "endMs": 3000, "rate": 1.0}]},
+    {"name": "freeze at R=0 and R=L without empty pieces", "lengthMs": 1000, "speedSegments": [], "freezePoints": [{"atMs": 0, "holdMs": 1000}, {"atMs": 1000, "holdMs": 1000}],
+     "expected": [{"kind": "freeze", "atMs": 0, "holdMs": 1000}, {"kind": "play", "startMs": 0, "endMs": 1000, "rate": 1.0}, {"kind": "freeze", "atMs": 1000, "holdMs": 1000}]},
+    {"name": "speed segment with a freeze inside (hold not scaled)", "lengthMs": 4000, "speedSegments": [{"startMs": 1000, "endMs": 3000, "rate": 0.5}], "freezePoints": [{"atMs": 2000, "holdMs": 1500}],
+     "expected": [{"kind": "play", "startMs": 0, "endMs": 1000, "rate": 1.0}, {"kind": "play", "startMs": 1000, "endMs": 2000, "rate": 0.5}, {"kind": "freeze", "atMs": 2000, "holdMs": 1500}, {"kind": "play", "startMs": 2000, "endMs": 3000, "rate": 0.5}, {"kind": "play", "startMs": 3000, "endMs": 4000, "rate": 1.0}]},
+    {"name": "overlapping speeds: last wins", "lengthMs": 3000, "speedSegments": [{"startMs": 0, "endMs": 3000, "rate": 2.0}, {"startMs": 1000, "endMs": 2000, "rate": 0.5}], "freezePoints": [],
+     "expected": [{"kind": "play", "startMs": 0, "endMs": 1000, "rate": 2.0}, {"kind": "play", "startMs": 1000, "endMs": 2000, "rate": 0.5}, {"kind": "play", "startMs": 2000, "endMs": 3000, "rate": 2.0}]}
+  ]
+}

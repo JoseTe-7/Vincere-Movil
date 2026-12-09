@@ -3,241 +3,270 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/navigation_leading.dart';
+import '../../app/ui_kit.dart';
 import '../../core/capabilities.dart';
 import '../../l10n/app_localizations.dart';
+import '../library/data/library_database.dart';
+import '../library/library_providers.dart';
+import '../library/presentation/library_page.dart' show SessionClipsPage;
+import '../playlists/dossier.dart';
+import '../profile/analyst_profile.dart';
+import '../teams/active_team_provider.dart';
+import '../teams/team_catalog.dart';
 import 'role.dart';
-import 'package:vincere_handball/app/theme.dart';
 
+/// Editorial Home: greeting, active team, map of every tool (Live, Analysis) and recent activity.
+/// Reads only public providers (read-only for library and playlists).
 class RoleGatePage extends ConsumerWidget {
   const RoleGatePage({super.key});
+
+  static String greeting(AppLocalizations l10n, int hour) => hour < 6
+      ? l10n.homeGreetingNight
+      : hour < 13
+          ? l10n.homeGreetingMorning
+          : hour < 21
+              ? l10n.homeGreetingAfternoon
+              : l10n.homeGreetingNight;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final caps = ref.watch(capabilitiesProvider);
     final theme = Theme.of(context);
-    final text = theme.textTheme;
+    final scheme = theme.colorScheme;
+    final profile = ref.watch(analystProfileProvider);
+    final teams = ref.watch(teamCatalogProvider).value ?? const <TeamSummary>[];
+    final activeId = ref.watch(activeTeamProvider)?.id;
+    final sessions = caps.hasPersistentLibrary
+        ? (ref.watch(librarySessionsProvider).value ?? const <SessionSummary>[])
+        : const <SessionSummary>[];
+    final dossiers = [...ref.watch(dossiersProvider)]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
     Future<void> choose(AppRole role) async {
       await ref.read(roleProvider.notifier).select(role);
       if (context.mounted) context.go('/${role.name}');
     }
 
-    final palette = VincerePalette.of(context);
+    final latest = sessions.isEmpty ? null : sessions.first;
+
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(greeting(l10n, DateTime.now().hour),
+            key: const Key('home-greeting'),
+            style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -.4)),
+        const SizedBox(height: 2),
+        Text(profile.authorLabel, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+        const SizedBox(height: 16),
+        PickerField<String>(
+          key: const Key('home-active-team'),
+          label: l10n.navActiveTeam,
+          title: l10n.navActiveTeam,
+          placeholder: teams.isEmpty ? l10n.homeNoTeams : l10n.homeSelectTeam,
+          enabled: teams.isNotEmpty,
+          searchable: teams.length > 8,
+          selected: activeId,
+          items: [for (final t in teams) PickerItem<String>(value: t.id, label: t.name, icon: Icons.groups_outlined)],
+          onChanged: (id) => ref.read(activeTeamIdProvider.notifier).select(id),
+        ),
+        if (latest != null) ...[
+          const SizedBox(height: 4),
+          AppListRow(
+            key: const Key('home-last-session'),
+            icon: Icons.history_rounded,
+            title: l10n.homeLastSession,
+            subtitle: '${latest.session.name} · ${_when(latest.session.startedAt)}',
+            trailing: Icon(Icons.chevron_right_rounded, color: scheme.outline),
+            divider: false,
+            onTap: () => Navigator.of(context).push(SessionClipsPage.route(latest.session)),
+          ),
+        ],
+      ]),
+    );
+
+    Widget tool(Key key, IconData icon, String title, String description, VoidCallback onTap, {bool divider = true}) =>
+        AppListRow(
+          key: key,
+          icon: icon,
+          title: title,
+          subtitle: description,
+          trailing: Icon(Icons.chevron_right_rounded, color: scheme.outline),
+          divider: divider,
+          onTap: onTap,
+        );
+
+    Widget block(String title, List<Widget> rows) => rows.isEmpty
+        ? const SizedBox.shrink()
+        : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SectionHeader.editorial(title),
+            ...rows,
+          ]);
+
+    List<Widget> withDividers(List<Widget Function(bool divider)> builders) =>
+        [for (var i = 0; i < builders.length; i++) builders[i](i < builders.length - 1)];
+
+    final liveBlock = block(l10n.homeSectionLive, withDividers([
+      if (caps.canCapture)
+        (d) => tool(const Key('home-tool-camera'), Icons.videocam_rounded, l10n.roleCamera, l10n.roleCameraDescription,
+            () => choose(AppRole.camera), divider: d),
+      (d) => tool(const Key('home-tool-viewer'), Icons.sensors_rounded, l10n.roleViewer, l10n.roleViewerDescription,
+          () => choose(AppRole.viewer), divider: d),
+      if (caps.canUseYoutube)
+        (d) => tool(const Key('home-tool-youtube'), Icons.smart_display_rounded, 'YouTube Live',
+            l10n.homeYoutubeDescription, () => context.push('/youtube'), divider: d),
+    ]));
+
+    final analysisBlock = block(l10n.homeSectionAnalysis, withDividers([
+      if (caps.hasPersistentLibrary)
+        (d) => tool(const Key('home-tool-library'), Icons.video_library_outlined, l10n.roleLibrary,
+            l10n.homeLibraryDescription, () => context.push('/library'), divider: d),
+      if (caps.hasPersistentLibrary)
+        (d) => tool(const Key('home-tool-collections'), Icons.playlist_play_rounded, l10n.homeCollections,
+            l10n.homeCollectionsDescription, () => context.push('/library/collections'), divider: d),
+      (d) => tool(const Key('home-tool-teams'), Icons.groups_outlined, l10n.navTeams, l10n.homeTeamsDescription,
+          () => context.push('/teams'), divider: d),
+      if (caps.hasPersistentLibrary)
+        (d) => tool(const Key('home-tool-templates'), Icons.sell_outlined, l10n.libraryTemplatesTitle,
+            l10n.homeTemplatesDescription, () => context.push('/library/templates'), divider: d),
+    ]));
+
+    final recent = <_Recent>[
+      for (final s in sessions.take(5))
+        _Recent(
+          date: s.session.startedAt,
+          title: s.session.name,
+          subtitle: '${_typeLabel(l10n, s.session.type)} · ${l10n.homeClipCount(s.clipCount)} · ${_when(s.session.startedAt)}',
+          icon: switch (s.session.type) {
+            SessionType.match => Icons.sports_handball_rounded,
+            SessionType.training => Icons.fitness_center_rounded,
+            SessionType.other => Icons.video_library_rounded,
+          },
+          onTap: () => Navigator.of(context).push(SessionClipsPage.route(s.session)),
+        ),
+      for (final d in dossiers.take(5))
+        _Recent(
+          date: d.createdAt,
+          title: d.name,
+          subtitle: '${l10n.homePlaylist} · ${l10n.homeClipCount(d.items.length)} · ${_when(d.createdAt)}',
+          icon: Icons.playlist_play_rounded,
+          onTap: () => context.push('/library/collections'),
+        ),
+    ]..sort((a, b) => b.date.compareTo(a.date));
+    final shown = recent.take(5).toList();
+
+    final recentSection = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionHeader.editorial(
+        l10n.homeRecentActivity,
+        trailing: caps.hasPersistentLibrary
+            ? TextButton(onPressed: () => context.push('/library'), child: Text(l10n.homeSeeAll))
+            : null,
+      ),
+      if (shown.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Row(children: [
+            Icon(Icons.inbox_outlined, color: scheme.outline),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(l10n.homeEmptyActivity,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+            ),
+          ]),
+        )
+      else
+        for (var i = 0; i < shown.length; i++)
+          AppListRow(
+            icon: shown[i].icon,
+            title: shown[i].title,
+            subtitle: shown[i].subtitle,
+            divider: i < shown.length - 1,
+            onTap: shown[i].onTap,
+          ),
+    ]);
+
+    final tools = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [liveBlock, analysisBlock]);
+
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final contentWidth = constraints.maxWidth > 860 ? 860.0 : constraints.maxWidth;
-              final innerWidth = contentWidth - 44;
-              final columns = innerWidth >= 576 ? 2 : 1;
-              final gap = 16.0;
-              final tileWidth = (innerWidth - gap * (columns - 1)) / columns;
-              return Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: contentWidth),
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(22, 22, 22, 30),
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: palette.heroColors,
-                          ),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: palette.heroBorder.withValues(alpha: .65)),
-                          boxShadow: const [BoxShadow(color: Color(0x44000000), blurRadius: 22, offset: Offset(0, 10))],
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 68,
-                              height: 68,
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: palette.heroSurface.withValues(alpha: .55),
-                                borderRadius: BorderRadius.circular(19),
-                              ),
-                              child: Image.asset('assets/branding/vincere_mark.png', fit: BoxFit.contain),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('VincereHandball', style: text.headlineSmall?.copyWith(color: palette.onHero, fontWeight: FontWeight.w600, letterSpacing: -.3)),
-                                  const SizedBox(height: 5),
-                                  Text(l10n.brandTagline, style: text.labelMedium?.copyWith(color: const Color(0xFF8EDCFF), fontWeight: FontWeight.w600, letterSpacing: .8)),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 32),
-                      Text(l10n.roleGateTitle, style: text.titleLarge?.copyWith(color: theme.colorScheme.onSurface, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 5),
-                      Text(l10n.roleGateSubtitle, style: text.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                      const SizedBox(height: 20),
-                      Wrap(
-                        spacing: gap,
-                        runSpacing: gap,
-                        children: [
-                          if (caps.canCapture)
-                            _DashboardTile(
-                              width: tileWidth,
-                              icon: Icons.videocam_rounded,
-                              title: l10n.roleCamera,
-                              subtitle: l10n.roleCameraDescription,
-                              accent: const Color(0xFF22B8D6),
-                              onTap: () => choose(AppRole.camera),
-                            ),
-                          _DashboardTile(
-                            width: tileWidth,
-                            icon: Icons.play_circle_fill_rounded,
-                            title: l10n.roleViewer,
-                            subtitle: l10n.roleViewerDescription,
-                            accent: const Color(0xFF8878F8),
-                            onTap: () => choose(AppRole.viewer),
-                          ),
-                          if (caps.canUseYoutube)
-                            _DashboardTile(
-                              width: tileWidth,
-                              icon: Icons.smart_display_rounded,
-                              title: 'YouTube',
-                              subtitle: 'Directos y vídeos terminados',
-                              accent: const Color(0xFFFF6268),
-                              onTap: () => context.push('/youtube'),
-                            ),
-                          if (caps.hasPersistentLibrary)
-                            _DashboardTile(
-                              width: tileWidth,
-                              icon: Icons.video_library_rounded,
-                              title: l10n.roleLibrary,
-                              subtitle: 'Entrenamientos, clips y exportaciones',
-                              accent: const Color(0xFF38C7A5),
-                              onTap: () => context.push('/library'),
-                            ),
-                          _DashboardTile(
-                            width: tileWidth,
-                            icon: Icons.groups_rounded,
-                            title: 'Equipos y jugadores',
-                            subtitle: 'Plantillas y catálogo de equipo',
-                            accent: const Color(0xFFFFB454),
-                            onTap: () => context.push('/teams'),
-                          ),
-                          _DashboardTile(
-                            width: tileWidth,
-                            icon: Icons.account_circle_rounded,
-                            title: 'Usuario / Perfil',
-                            subtitle: 'Identidad, Google Drive y actividad',
-                            accent: const Color(0xFF55A9F5),
-                            onTap: () => context.push('/profile'),
-                          ),
-                          _DashboardTile(
-                            width: tileWidth,
-                            icon: Icons.settings_rounded,
-                            title: 'Configuración',
-                            subtitle: 'Preferencias de grabación, biblioteca y exportación',
-                            accent: const Color(0xFF8EDCFF),
-                            onTap: () => context.push('/settings'),
-                          ),
-                        ],
-                      ),
-                      if (kDebugMode && caps.canCapture) ...[
-                        const SizedBox(height: 20),
-                        Align(
-                          alignment: Alignment.center,
-                          child: TextButton.icon(
-                            icon: const Icon(Icons.science_outlined),
-                            label: Text(l10n.labEntry),
-                            onPressed: () => context.push('/lab'),
-                            style: TextButton.styleFrom(foregroundColor: theme.colorScheme.onSurfaceVariant),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              );
-            },
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        automaticallyImplyLeading: false,
+        leadingWidth: 104,
+        leading: const VincereNavigationLeading(showBack: false),
+        title: Row(mainAxisSize: MainAxisSize.min, children: [
+          Image.asset('assets/branding/vincere_mark.png', width: 22, height: 22, fit: BoxFit.contain),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text('VincereHandball',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
           ),
+        ]),
+      ),
+      body: SafeArea(
+        top: false,
+        child: LayoutBuilder(builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 720;
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 860),
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: 32),
+                children: [
+                  header,
+                  const SizedBox(height: 16),
+                  if (wide)
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(flex: 3, child: tools),
+                      Expanded(flex: 2, child: recentSection),
+                    ])
+                  else ...[
+                    tools,
+                    recentSection,
+                  ],
+                  if (kDebugMode && caps.canCapture)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: Center(
+                        child: TextButton.icon(
+                          icon: const Icon(Icons.science_outlined),
+                          label: Text(l10n.labEntry),
+                          onPressed: () => context.push('/lab'),
+                          style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        }),
       ),
     );
+  }
+
+  static String _typeLabel(AppLocalizations l10n, SessionType t) => switch (t) {
+        SessionType.match => l10n.homeSessionMatch,
+        SessionType.training => l10n.homeSessionTraining,
+        SessionType.other => l10n.homeSessionOther,
+      };
+
+  static String _when(DateTime d) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(d.day)}/${two(d.month)} ${two(d.hour)}:${two(d.minute)}';
   }
 }
 
-class _DashboardTile extends StatelessWidget {
-  const _DashboardTile({
-    required this.width,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.accent,
-    required this.onTap,
-  });
-
-  final double width;
-  final IconData icon;
+class _Recent {
+  const _Recent({required this.date, required this.title, required this.subtitle, required this.icon, required this.onTap});
+  final DateTime date;
   final String title;
   final String subtitle;
-  final Color accent;
+  final IconData icon;
   final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = VincerePalette.of(context);
-    return SizedBox(
-      width: width,
-      height: 120,
-      child: Material(
-        color: palette.heroSurface,
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: accent.withValues(alpha: .35)),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: palette.heroColors,
-              ),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-            child: Row(
-              children: [
-                Container(
-                  width: 54,
-                  height: 54,
-                  decoration: BoxDecoration(color: accent.withValues(alpha: .16), borderRadius: BorderRadius.circular(14)),
-                  child: Icon(icon, color: accent, size: 29),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: palette.onHero, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 4),
-                      Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: palette.onHeroMuted, height: 1.25)),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Icon(Icons.chevron_right_rounded, color: palette.onHeroMuted),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

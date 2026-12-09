@@ -16,7 +16,13 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : FlutterActivity() {
+    // One executor per Activity instance: shut down in onDestroy, a recreated Activity builds its own.
     private val thumbnailExecutor = Executors.newSingleThreadExecutor()
+
+    override fun onDestroy() {
+        thumbnailExecutor.shutdown()
+        super.onDestroy()
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -41,12 +47,21 @@ class MainActivity : FlutterActivity() {
                 "generate" -> {
                     val videoPath = call.argument<String>("videoPath")
                     val outputPath = call.argument<String>("outputPath")
+                    val maxEdge = call.argument<Number>("maxEdge")?.toInt()
+                    val quality = call.argument<Number>("quality")?.toInt()
                     if (videoPath.isNullOrBlank() || outputPath.isNullOrBlank()) {
                         result.error("invalid_arguments", "Falta la ruta del vídeo o de la miniatura", null)
                     } else {
                         thumbnailExecutor.execute {
                             try {
-                                val path = ClipThumbnail.generate(videoPath, outputPath)
+                                val path = when {
+                                    maxEdge != null && quality != null ->
+                                        ClipThumbnail.generate(videoPath, outputPath, maxEdge, quality)
+                                    maxEdge != null -> ClipThumbnail.generate(videoPath, outputPath, maxEdge)
+                                    quality != null ->
+                                        ClipThumbnail.generate(videoPath, outputPath, quality = quality)
+                                    else -> ClipThumbnail.generate(videoPath, outputPath)
+                                }
                                 mainHandler.post { result.success(path) }
                             } catch (e: Exception) {
                                 Log.w("ClipThumbnail", "Thumbnail generation failed", e)
@@ -68,10 +83,14 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     fun completeFailure(error: Throwable) {
-                        Log.e(ClipConcat.TAG, "Concat failed", error)
+                        if (error !is ExportFailure) Log.e(ClipConcat.TAG, "Concat failed", error)
                         mainHandler.post {
                             if (replied.compareAndSet(false, true)) {
-                                result.error("concat_failed", error.message ?: "No se pudieron unir los clips", null)
+                                result.error(
+                                    "concat_failed",
+                                    error.message ?: "No se pudieron unir los clips",
+                                    ExportEncoders.details(error, (error as? ExportFailure)?.attempts ?: -1),
+                                )
                             }
                         }
                     }
@@ -101,10 +120,15 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     fun completeFailure(error: Throwable) {
-                        Log.e("ClipEditExporter", "Trim/annotation export failed", error)
+                        // ExportFailure was already logged (with encoder diagnostics) by ClipEditExporter.
+                        if (error !is ExportFailure) Log.e("ClipEditExporter", "Trim/annotation export failed: ${ExportEncoders.describe(error)}", error)
                         mainHandler.post {
                             if (replied.compareAndSet(false, true)) {
-                                result.error("trim_annotate_failed", error.message ?: "No se pudo guardar el recorte", null)
+                                result.error(
+                                    "trim_annotate_failed",
+                                    error.message ?: "No se pudo guardar el recorte",
+                                    ExportEncoders.details(error, (error as? ExportFailure)?.attempts ?: -1),
+                                )
                             }
                         }
                     }
@@ -119,36 +143,8 @@ class MainActivity : FlutterActivity() {
                             val color = (item["color"] as? Number)?.toInt() ?: android.graphics.Color.DKGRAY
                             ClipEditExporter.Label(name, color)
                         }
-                        val strokes = call.argument<List<Map<String, Any?>>>("strokes").orEmpty().mapNotNull strokeLoop@{ item ->
-                            val color = (item["color"] as? Number)?.toInt() ?: android.graphics.Color.RED
-                            val points = (item["points"] as? List<*>)?.mapNotNull pointLoop@{ point ->
-                                val coordinates = point as? List<*> ?: return@pointLoop null
-                                val x = (coordinates.getOrNull(0) as? Number)?.toFloat() ?: return@pointLoop null
-                                val y = (coordinates.getOrNull(1) as? Number)?.toFloat() ?: return@pointLoop null
-                                android.graphics.PointF(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f))
-                            }.orEmpty()
-                            val width = (item["width"] as? Number)?.toFloat()?.takeIf { it > 0f }
-                            val opacity = (item["opacity"] as? Number)?.toFloat()?.coerceIn(0f, 1f) ?: 1f
-                            val track = (item["track"] as? List<*>)?.mapNotNull trackLoop@{ key ->
-                                val k = key as? List<*> ?: return@trackLoop null
-                                val t = (k.getOrNull(0) as? Number)?.toLong() ?: return@trackLoop null
-                                val x = (k.getOrNull(1) as? Number)?.toDouble() ?: return@trackLoop null
-                                val y = (k.getOrNull(2) as? Number)?.toDouble() ?: return@trackLoop null
-                                ClipEditExporter.MotionTrack.Key(t, x, y)
-                            }?.let { ClipEditExporter.MotionTrack(it) }?.takeIf { !it.isEmpty }
-                            val anchor = (item["anchor"] as? List<*>)?.let { a ->
-                                val ax = (a.getOrNull(0) as? Number)?.toFloat()
-                                val ay = (a.getOrNull(1) as? Number)?.toFloat()
-                                if (ax == null || ay == null) null else android.graphics.PointF(ax, ay)
-                            }
-                            if (points.isEmpty()) null else ClipEditExporter.Stroke(
-                                color, points, width, opacity,
-                                track = track,
-                                startMs = (item["startMs"] as? Number)?.toLong() ?: 0L,
-                                anchor = anchor,
-                                role = item["role"] as? String,
-                                group = item["group"] as? String,
-                            )
+                        val strokes = call.argument<List<Map<String, Any?>>>("strokes").orEmpty().mapNotNull { item ->
+                            TelestratorPayload.parseStroke(item)
                         }
                         val analysis = (call.argument<Map<String, Any?>>("analysis"))?.let { raw ->
                             ClipEditExporter.Analysis(
@@ -176,6 +172,8 @@ class MainActivity : FlutterActivity() {
                                 appContext, input, output, startMs, endMs, title, tags, strokes,
                                 includeWatermark = includeWatermark,
                                 analysis = analysis,
+                                bitmaps = TelestratorPayload.parseBitmaps(call.argument<Any>("bitmaps")),
+                                zooms = ZoomPlan.parse(call.argument<Any>("zooms")),
                                 onSuccess = ::completeSuccess,
                                 onFailure = ::completeFailure,
                             )
@@ -192,10 +190,14 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     fun completeFailure(error: Throwable, code: String = "overlay_failed") {
-                        Log.e("ClipOverlayExporter", "Overlay export failed", error)
+                        if (error !is ExportFailure) Log.e("ClipOverlayExporter", "Overlay export failed", error)
                         mainHandler.post {
                             if (replied.compareAndSet(false, true)) {
-                                result.error(code, error.message ?: "No se pudo exportar el vídeo", null)
+                                result.error(
+                                    code,
+                                    error.message ?: "No se pudo exportar el vídeo",
+                                    ExportEncoders.details(error, (error as? ExportFailure)?.attempts ?: -1),
+                                )
                             }
                         }
                     }
@@ -237,17 +239,33 @@ class MainActivity : FlutterActivity() {
                         val drawings = call.argument<List<Map<String, Any?>>>("drawings").orEmpty().mapNotNull drawingLoop@{ item ->
                             val atMs = (item["atMs"] as? Number)?.toLong() ?: return@drawingLoop null
                             val endMs = (item["endMs"] as? Number)?.toLong()
-                            val strokes = (item["strokes"] as? List<Map<String, Any?>>).orEmpty().mapNotNull strokeLoop@{ stroke ->
-                                val color = (stroke["color"] as? Number)?.toInt() ?: android.graphics.Color.RED
-                                val points = (stroke["points"] as? List<*>)?.mapNotNull pointLoop@{ point ->
-                                    val coordinates = point as? List<*> ?: return@pointLoop null
-                                    val x = (coordinates.getOrNull(0) as? Number)?.toFloat() ?: return@pointLoop null
-                                    val y = (coordinates.getOrNull(1) as? Number)?.toFloat() ?: return@pointLoop null
-                                    android.graphics.PointF(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f))
-                                }.orEmpty()
-                                if (points.isEmpty()) null else ClipEditExporter.Stroke(color, points)
+                            // Layer timing (spec section 4): `freeze` pauses on its frame for its own hold;
+                            // `window` never pauses, its strokes follow their track inside [startMs, endMs).
+                            val timing = item["timing"] as? Map<*, *>
+                            val isWindow = timing?.get("mode") == "window"
+                            val timingStart = (timing?.get("startMs") as? Number)?.toLong()?.coerceAtLeast(0L) ?: atMs.coerceAtLeast(0L)
+                            val windowEnd = if (isWindow) {
+                                (timing?.get("endMs") as? Number)?.toLong()?.takeIf { it > timingStart } ?: (timingStart + 2_500L)
+                            } else null
+                            val visibility = if (windowEnd != null) {
+                                ClipEditExporter.Visibility("window", startMs = timingStart, endMs = windowEnd)
+                            } else null
+                            val strokes = (item["strokes"] as? List<*>).orEmpty().mapNotNull { stroke ->
+                                val map = stroke as? Map<*, *> ?: return@mapNotNull null
+                                TelestratorPayload.parseStroke(
+                                    map, startMs = timingStart, visibility = visibility,
+                                    layerId = item["id"] as? String,
+                                    z = (item["z"] as? Number)?.toInt(),
+                                    kind = item["kind"] as? String,
+                                )
                             }
-                            if (strokes.isEmpty()) null else ClipOverlayExporter.Drawing(atMs.coerceAtLeast(0L), endMs, strokes)
+                            val timingHold = if (timing?.get("mode") == "freeze") (timing["freezeMs"] as? Number)?.toLong() else null
+                            val holdMs = ((item["holdMs"] as? Number)?.toLong() ?: timingHold)
+                                ?.takeIf { it > 0L }?.coerceIn(1_000L, 5_000L)
+                            if (strokes.isEmpty()) null else ClipOverlayExporter.Drawing(
+                                if (windowEnd != null) timingStart else atMs.coerceAtLeast(0L),
+                                endMs, strokes, holdMs, windowEndMs = windowEnd,
+                            )
                         }
                         if (input.isNullOrBlank() || output.isNullOrBlank()) {
                             completeFailure(IllegalArgumentException("Falta la ruta del vídeo de entrada o salida"), "invalid_arguments")
@@ -276,6 +294,7 @@ class MainActivity : FlutterActivity() {
                                 notesTextColor,
                                 notesBackgroundImagePath,
                                 notesLogoPath,
+                                bitmaps = TelestratorPayload.parseBitmaps(call.argument<Any>("bitmaps")),
                                 onSuccess = ::completeSuccess,
                                 onFailure = { error -> completeFailure(error) },
                             )

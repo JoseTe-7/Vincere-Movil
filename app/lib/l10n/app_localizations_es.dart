@@ -380,7 +380,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get viewerDrawClear => 'Borrar dibujo';
 
   @override
-  String get viewerDrawDone => 'Listo';
+  String get viewerDrawDone => 'Hecho';
 
   @override
   String get viewerDrawRedo => 'Rehacer';
@@ -1586,4 +1586,2416 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get taggerUnknownTag => 'una etiqueta';
+
+  @override
+  String get youtubeLiveCaptureBadge => 'DIRECTO EN CAPTURA';
+
+  @override
+  String get youtubeLiveBuffer => 'Búfer: 75 s';
+
+  @override
+  String get libraryUploadDriveTitle => 'Subir a Google Drive';
+
+  @override
+  String get libraryExportSelectionTitle => 'Exportar selección';
+
+  @override
+  String get dossierExportTitle => 'Exportar recopilación';
+
+  @override
+  String get libraryConfirmTitle => 'Confirmar';
+
+  @override
+  String get telestratorModeFreeze => 'Congelar imagen';
+
+  @override
+  String get telestratorModeWindow => 'En movimiento';
+
+  @override
+  String get telestratorModeLabel => 'Cuándo se muestra el dibujo';
+
+  @override
+  String telestratorSecondsShort(String value) {
+    return '$value s';
+  }
+
+  @override
+  String get telestratorWindowDecrease => 'Reducir duración';
+
+  @override
+  String get telestratorWindowIncrease => 'Aumentar duración';
+
+  @override
+  String get telestratorWindowDuration => 'Duración visible';
+
+  @override
+  String get telestratorFreezeDuration => 'Duración de la pausa';
+
+  @override
+  String get telestratorLayersTitle => 'Capas de dibujo';
+
+  @override
+  String telestratorLayerFreeze(String time, String hold) {
+    return 'Pausa en $time, $hold';
+  }
+
+  @override
+  String telestratorLayerWindow(String start, String end) {
+    return 'Ventana de $start a $end';
+  }
+
+  @override
+  String get telestratorLayerDelete => 'Eliminar capa';
+
+  @override
+  String get telestratorLayerStart => 'Ajustar inicio';
+
+  @override
+  String get telestratorLayerEnd => 'Ajustar fin';
+
+  @override
+  String get telestratorLayerMove => 'Mover capa';
+
+  @override
+  String telestratorLayerLimit(int count) {
+    return 'Máximo $count capas de dibujo por clip';
+  }
+
+  @override
+  String get telestratorHoldsWarning => 'Las pausas suman más de 20 s';
+
+  @override
+  String get telestratorKindSpot => 'Foco';
+
+  @override
+  String get telestratorKindArrow => 'Flecha';
+
+  @override
+  String get telestratorKindZone => 'Zona';
+
+  @override
+  String get telestratorKindText => 'Texto';
+
+  @override
+  String get telestratorKindStroke => 'Trazo';
+
+  @override
+  String get telestratorLayerEdit => 'Editar capa';
+
+  @override
+  String get telestratorLayerDuplicate => 'Duplicar capa';
+
+  @override
+  String get telestratorLayerForward => 'Subir capa';
+
+  @override
+  String get telestratorLayerBackward => 'Bajar capa';
+
+  @override
+  String get telestratorLayerEditing => 'editando';
+
+  @override
+  String telestratorTimelineTitle(int count) {
+    return 'Capas · $count';
+  }
+
+  @override
+  String get telestratorTimelineEmpty =>
+      'Sin capas. Dibuja y pulsa «Confirmar capa».';
+
+  @override
+  String get telestratorTimelineZoomIn => 'Acercar línea de tiempo';
+
+  @override
+  String get telestratorTimelineZoomOut => 'Alejar línea de tiempo';
+
+  @override
+  String get viewerDrawConfirmLayer => 'Confirmar capa';
+
+  @override
+  String get clipEditOutsideTitle => 'Capas fuera del recorte';
+
+  @override
+  String get clipEditOutsideOne =>
+      'Una capa queda fuera del recorte y no se incluirá en el nuevo clip. Seguirá en el clip original. ¿Continuar?';
+
+  @override
+  String clipEditOutsideMany(int count) {
+    return '$count capas quedan fuera del recorte y no se incluirán en el nuevo clip. Seguirán en el clip original. ¿Continuar?';
+  }
+
+  @override
+  String get clipEditCancel => 'Cancelar';
+
+  @override
+  String get clipEditContinue => 'Continuar';
+
+  @override
+  String clipEditSaveError(String detail) {
+    return 'No se pudieron guardar los dibujos en el dispositivo. $detail';
+  }
+
+  @override
+  String get clipEditRetry => 'Reintentar';
+
+  @override
+  String get navHome => 'Menú principal';
+
+  @override
+  String get navCamera => 'Cámara';
+
+  @override
+  String get navViewer => 'Repetición';
+
+  @override
+  String get navYoutube => 'YouTube';
+
+  @override
+  String get navLibrary => 'Biblioteca';
+
+  @override
+  String get navTeams => 'Equipos y jugadores';
+
+  @override
+  String get navProfile => 'Perfil';
+
+  @override
+  String get navSettings => 'Configuración';
+
+  @override
+  String get navBack => 'Volver';
+
+  @override
+  String get navOpen => 'Abrir navegación';
+
+  @override
+  String get navTitle => 'Navegación';
+
+  @override
+  String get navClub => 'Gestión del club';
+
+  @override
+  String get navActiveTeam => 'Equipo activo';
+
+  @override
+  String get navNoTeam => 'Sin equipo';
+
+  @override
+  String get navNoTeamsYet => 'Aún no hay equipos';
+
+  @override
+  String get homeGreetingNight => 'Buenas noches';
+
+  @override
+  String get homeGreetingMorning => 'Buenos días';
+
+  @override
+  String get homeGreetingAfternoon => 'Buenas tardes';
+
+  @override
+  String get homeNoTeams => 'Sin equipos';
+
+  @override
+  String get homeSelectTeam => 'Seleccionar equipo';
+
+  @override
+  String get homeLastSession => 'Última sesión';
+
+  @override
+  String get homeRecentActivity => 'Actividad reciente';
+
+  @override
+  String get homeSeeAll => 'Ver todo';
+
+  @override
+  String get homeEmptyActivity =>
+      'Aún no hay actividad. Graba o conecta una cámara para empezar.';
+
+  @override
+  String get homeYourWork => 'Tu trabajo';
+
+  @override
+  String get homeSectionLive => 'Directo';
+
+  @override
+  String get homeSectionAnalysis => 'Análisis y organización';
+
+  @override
+  String get homeYoutubeDescription =>
+      'Emite en directo o abre un vídeo de YouTube.';
+
+  @override
+  String get homeLibraryDescription =>
+      'Sesiones y clips guardados en el dispositivo.';
+
+  @override
+  String get homeCollections => 'Recopilaciones';
+
+  @override
+  String get homeCollectionsDescription =>
+      'Agrupa clips en listas para presentar.';
+
+  @override
+  String get homeTeamsDescription =>
+      'Plantillas de equipo y fichas de jugadores.';
+
+  @override
+  String get homeTemplatesDescription =>
+      'Define las etiquetas para marcar jugadas.';
+
+  @override
+  String get homeSessionMatch => 'Partido';
+
+  @override
+  String get homeSessionTraining => 'Entrenamiento';
+
+  @override
+  String get homeSessionOther => 'Sesión';
+
+  @override
+  String get homePlaylist => 'Recopilación';
+
+  @override
+  String homeClipCount(int count) {
+    return '$count clips';
+  }
+
+  @override
+  String get viewerEditTitle => 'Editor de clip';
+
+  @override
+  String get viewerEditNoLocalFile =>
+      'Este clip no tiene un archivo local que se pueda editar.';
+
+  @override
+  String get viewerEditTooShort =>
+      'El vídeo es demasiado corto para recortarlo.';
+
+  @override
+  String viewerEditReadDrawingsError(String detail) {
+    return 'No se pudieron leer los dibujos del clip: $detail';
+  }
+
+  @override
+  String viewerEditOpenError(String detail) {
+    return 'No se pudo abrir el vídeo: $detail';
+  }
+
+  @override
+  String get viewerEditOpenFallback => 'No se pudo abrir el vídeo.';
+
+  @override
+  String get viewerEditPlaybackError => 'Error al reproducir el vídeo.';
+
+  @override
+  String get viewerEditMinSelection =>
+      'Selecciona al menos 0,3 segundos de vídeo.';
+
+  @override
+  String get viewerEditMissingClipId =>
+      'No se ha encontrado el identificador del clip original.';
+
+  @override
+  String get viewerEditMissingSession =>
+      'No se ha encontrado la sesión original en la biblioteca. Vuelve a abrir el clip desde su sesión.';
+
+  @override
+  String get viewerEditDefaultTitle => 'Clip';
+
+  @override
+  String get viewerEditTrimmedTitle => 'Clip recortado';
+
+  @override
+  String viewerEditEditedTitle(String title) {
+    return '$title (editado)';
+  }
+
+  @override
+  String get viewerEditExporterNoOutput =>
+      'El exportador no ha devuelto el vídeo generado.';
+
+  @override
+  String get viewerEditOutputEmpty =>
+      'El vídeo recortado no existe o está vacío.';
+
+  @override
+  String viewerEditSidecarWarning(String detail) {
+    return 'No se pudo guardar el análisis de velocidad del clip nuevo ($detail).';
+  }
+
+  @override
+  String get viewerEditSavedCopy =>
+      'Clip recortado y guardado como una copia nueva en la biblioteca.';
+
+  @override
+  String get viewerEditSavedBaked =>
+      'Los dibujos quedan integrados en el vídeo y ya no se pueden editar en la copia; siguen editables en el clip original.';
+
+  @override
+  String viewerEditSaveFailed(String detail) {
+    return 'No se pudo guardar el clip editado: $detail';
+  }
+
+  @override
+  String get viewerEditSaving => 'Guardando…';
+
+  @override
+  String get viewerEditSaveNew => 'Guardar como nuevo clip';
+
+  @override
+  String viewerEditStart(String time) {
+    return 'Inicio $time';
+  }
+
+  @override
+  String viewerEditEnd(String time) {
+    return 'Fin $time';
+  }
+
+  @override
+  String get libraryNoTeam => 'Sin equipo';
+
+  @override
+  String get libraryTeamOptional => 'Equipo (opcional)';
+
+  @override
+  String get libraryTeam => 'Equipo';
+
+  @override
+  String get libraryTabSessions => 'Sesiones';
+
+  @override
+  String get libraryImportConnectFirst =>
+      'Conecta Google Drive desde Usuario / Perfil antes de importar.';
+
+  @override
+  String get libraryImportPickerTitle =>
+      'Seleccionar entrenamiento de Google Drive';
+
+  @override
+  String get libraryImportPickFolder =>
+      'Selecciona una carpeta de entrenamiento, no «Mi unidad».';
+
+  @override
+  String libraryImportNoVideos(String folder) {
+    return 'La carpeta «$folder» no contiene vídeos MP4.';
+  }
+
+  @override
+  String get libraryImportTitle => 'Importar entrenamiento';
+
+  @override
+  String libraryImportConfirm(int count, String folder) {
+    return 'Se descargarán $count clips de «$folder» a la biblioteca local. Los archivos originales de Drive no se modificarán.';
+  }
+
+  @override
+  String get libraryImportAction => 'Importar';
+
+  @override
+  String get libraryImportDownloading =>
+      'Descargando entrenamiento desde Drive…';
+
+  @override
+  String libraryImportDownloadingClip(int index, int total) {
+    return 'Descargando clip $index de $total…';
+  }
+
+  @override
+  String libraryImportTemplateName(String session) {
+    return 'Etiquetas - $session';
+  }
+
+  @override
+  String libraryImportDone(String name, int count) {
+    return 'Entrenamiento «$name» importado con $count clips. Ya puedes borrarlo localmente y volver a importarlo desde Drive cuando lo necesites.';
+  }
+
+  @override
+  String libraryImportFailed(String error) {
+    return 'No se pudo importar desde Drive: $error';
+  }
+
+  @override
+  String get libraryImportTooltip =>
+      'Importar entrenamiento desde Google Drive';
+
+  @override
+  String get librarySearchSessionHint => 'Buscar sesión por nombre';
+
+  @override
+  String get libraryClearSearch => 'Limpiar búsqueda';
+
+  @override
+  String get libraryNoSessionMatches =>
+      'No hay sesiones que coincidan con la búsqueda y el equipo seleccionados.';
+
+  @override
+  String get libraryEditSession => 'Editar sesión';
+
+  @override
+  String get librarySessionNameLabel => 'Nombre de la sesión';
+
+  @override
+  String get libraryTagFolder => 'Carpeta de etiquetas';
+
+  @override
+  String get libraryNoFolder => 'Sin carpeta';
+
+  @override
+  String get libraryFolderHint =>
+      'También puedes cambiarla en entrenamientos importados desde Drive.';
+
+  @override
+  String get libraryDialogSave => 'Guardar';
+
+  @override
+  String get librarySessionUpdated => 'Sesión actualizada.';
+
+  @override
+  String librarySessionUpdateFailed(String error) {
+    return 'No se pudo actualizar la sesión: $error';
+  }
+
+  @override
+  String get libraryNoVideosYet => 'Esta sesión todavía no tiene vídeos.';
+
+  @override
+  String get libraryUploadFull => 'Subir entrenamiento completo';
+
+  @override
+  String get libraryUploadSingle => 'Subir un solo vídeo unificado';
+
+  @override
+  String get librarySaveLocal => 'Guardar en Local';
+
+  @override
+  String get libraryConnectingDrive => 'Conectando con Google Drive…';
+
+  @override
+  String get libraryConnectFirstUpload =>
+      'Conecta Google Drive desde Usuario / Perfil antes de subir archivos.';
+
+  @override
+  String get libraryFileNameTitle => 'Nombre del archivo';
+
+  @override
+  String get libraryFileNameLabel => 'Nombre';
+
+  @override
+  String get libraryUploadingJoined => 'Subiendo vídeo unificado…';
+
+  @override
+  String libraryUploadingClip(int index, int total) {
+    return 'Subiendo clip $index de $total…';
+  }
+
+  @override
+  String libraryIntroRenderFailed(String title) {
+    return 'No se ha podido generar el vídeo con intro para «$title».';
+  }
+
+  @override
+  String get libraryUploadedSeparate =>
+      'Clips subidos por separado a Google Drive.';
+
+  @override
+  String get libraryUploadDone => 'Subida a Google Drive completada.';
+
+  @override
+  String libraryUploadFailed(String error) {
+    return 'No se pudo subir a Drive: $error';
+  }
+
+  @override
+  String get libraryEditClip => 'Editar clip';
+
+  @override
+  String get libraryClipNameLabel => 'Nombre del clip';
+
+  @override
+  String get libraryClipDateTime => 'Fecha y hora';
+
+  @override
+  String get libraryClipNotes => 'Notas';
+
+  @override
+  String get libraryClipRating => 'Valoración';
+
+  @override
+  String get libraryClipPlayer => 'Jugador';
+
+  @override
+  String get libraryClipNoPlayer => 'Sin jugador';
+
+  @override
+  String get libraryClipTagsMulti => 'Etiquetas (puedes elegir varias)';
+
+  @override
+  String get libraryClipOtherFolder => 'De otra carpeta';
+
+  @override
+  String get libraryClipSessionOnly => 'Solo las de la sesión';
+
+  @override
+  String get libraryClipShowAll => 'Ver todas';
+
+  @override
+  String get libraryClipUpdated => 'Clip actualizado.';
+
+  @override
+  String get libraryClipChangesUnconfirmed =>
+      'Los cambios del clip no se han confirmado en la biblioteca.';
+
+  @override
+  String libraryClipUpdateFailed(String error) {
+    return 'No se pudo actualizar el clip: $error';
+  }
+
+  @override
+  String get libraryClipNotFound =>
+      'No se encuentra el clip que se está editando.';
+
+  @override
+  String get libraryExportPreparingLocal => 'Preparando exportación local…';
+
+  @override
+  String get libraryGeneratingDriveFile =>
+      'Generando archivo para Google Drive…';
+
+  @override
+  String get libraryUploadingFile => 'Subiendo archivo a Google Drive…';
+
+  @override
+  String libraryExportFailed(String error) {
+    return 'No se pudo completar la exportación: $error';
+  }
+
+  @override
+  String get libraryExportUploadedDrive => 'Exportación subida a Google Drive.';
+
+  @override
+  String get libraryExportSettings => 'Configuración de exportación';
+
+  @override
+  String get libraryUploadSession => 'Subir sesión a Google Drive';
+
+  @override
+  String get libraryRatingPositive => 'Positivo';
+
+  @override
+  String get libraryRatingNegative => 'Negativo';
+
+  @override
+  String get libraryRatingFavorite => 'Favorito';
+
+  @override
+  String get libraryStatsTitle => 'Estadísticas de la sesión';
+
+  @override
+  String get libraryStatsEmpty => 'Todavía no hay clips en esta sesión.';
+
+  @override
+  String get libraryStatsDeletedPlayer => 'Jugador eliminado';
+
+  @override
+  String get libraryStatsByTag => 'Por etiqueta';
+
+  @override
+  String get libraryStatsByPlayer => 'Por jugador';
+
+  @override
+  String libraryStatsUntagged(int count) {
+    return '$count sin etiqueta';
+  }
+
+  @override
+  String libraryStatsWithoutPlayer(int count) {
+    return '$count sin jugador';
+  }
+
+  @override
+  String libraryStatsUnrated(int count) {
+    return '$count sin valorar';
+  }
+
+  @override
+  String get libraryStatsNoRated => 'Aún no hay jugadas valoradas.';
+
+  @override
+  String get libraryStatsNoData => 'Sin datos todavía.';
+
+  @override
+  String libraryStatsRatingSummary(int positive, int negative) {
+    return '$positive positivas · $negative negativas';
+  }
+
+  @override
+  String get libraryTemplatesNew => 'Nueva plantilla';
+
+  @override
+  String get libraryTemplatesEmpty => 'Todavía no hay plantillas.';
+
+  @override
+  String get libraryTemplateSubtitleBuiltIn => 'Plantilla incluida';
+
+  @override
+  String get libraryTemplateSubtitlePersonal => 'Plantilla personal';
+
+  @override
+  String get libraryTemplateNameRequired =>
+      'Escribe un nombre para la plantilla.';
+
+  @override
+  String libraryTemplateSaveFailed(String error) {
+    return 'No se pudieron guardar los cambios: $error';
+  }
+
+  @override
+  String libraryTemplateOpenFailed(String error) {
+    return 'No se pudo abrir la plantilla: $error';
+  }
+
+  @override
+  String get libraryTemplateSaving => 'Guardando…';
+
+  @override
+  String get libraryTemplateAddTag => 'Añadir etiqueta';
+
+  @override
+  String get libraryTemplateNameLabel => 'Nombre de la plantilla';
+
+  @override
+  String get libraryTemplateNoTags =>
+      'Esta plantilla no tiene etiquetas todavía. Añade la primera.';
+
+  @override
+  String get libraryTemplateRemoveTag => 'Eliminar etiqueta';
+
+  @override
+  String get libraryTemplateSport => 'Deporte';
+
+  @override
+  String get libraryTemplateSportGeneric => 'Genérico / otro';
+
+  @override
+  String get libraryTemplateCreate => 'Crear';
+
+  @override
+  String get viewerEditSidecarUnreadable =>
+      'No se pudo leer el archivo de dibujos de este clip (dañado o de una versión más nueva). Al guardar se conservará una copia de seguridad.';
+
+  @override
+  String get viewerEditExitSaveFailed =>
+      'No se pudieron guardar los últimos cambios de los dibujos al salir.';
+
+  @override
+  String viewerEditExitDiscarded(int max) {
+    return 'El trazo en curso no se guardó: se alcanzó el límite de $max capas.';
+  }
+
+  @override
+  String get viewerNleBaseTrack => 'Vídeo';
+
+  @override
+  String get viewerNleToolbar => 'Herramientas de edición';
+
+  @override
+  String get viewerNleTrimHint =>
+      'Recorte: arrastra los tiradores de inicio y fin';
+
+  @override
+  String viewerNleDuration(String time) {
+    return 'Duración $time';
+  }
+
+  @override
+  String tagAuthorSemantics(String tag, String author) {
+    return '$tag, etiquetada por $author';
+  }
+
+  @override
+  String get multitagFlowInviteViewer => 'Espectador';
+
+  @override
+  String get multitagFlowInviteTagger => 'Etiquetador';
+
+  @override
+  String get multitagFlowInviteViewerHint =>
+      'Solo ve en directo y guarda clips. No puede etiquetar en equipo.';
+
+  @override
+  String get multitagFlowInviteTaggerHint =>
+      'Un segundo analista escanea este QR en su Viewer y etiqueta contigo; veréis las etiquetas del otro con su autor.';
+
+  @override
+  String get multitagFlowInviteTaggerWarn =>
+      'El enlace incluye la clave del equipo: compártelo solo con tu cuerpo técnico.';
+
+  @override
+  String get multitagFlowCopyLink => 'Copiar enlace';
+
+  @override
+  String get multitagFlowLinkCopied => 'Enlace copiado';
+
+  @override
+  String get multitagFlowActivityTitle => 'Actividad reciente';
+
+  @override
+  String get multitagFlowActivityEmpty => 'Aún no hay etiquetas del equipo.';
+
+  @override
+  String multitagFlowActivityAdded(String author, String tag) {
+    return '$author añadió $tag';
+  }
+
+  @override
+  String multitagFlowActivityRemoved(String author, String tag) {
+    return '$author quitó $tag';
+  }
+
+  @override
+  String multitagFlowActivityTitleSet(String author, String title) {
+    return '$author tituló: $title';
+  }
+
+  @override
+  String get viewerSpeedLayersNote =>
+      'Los dibujos siguen al vídeo: en cámara lenta duran más tiempo.';
+
+  @override
+  String get clubTeamCategoryLabel => 'Categoría (opcional)';
+
+  @override
+  String get clubTeamCategoryHint => 'Ej. Juvenil, Senior';
+
+  @override
+  String get clubTeamNameLabel => 'Nombre del equipo';
+
+  @override
+  String get viewerTextTool => 'Texto';
+
+  @override
+  String get viewerTextHint =>
+      'Toca el vídeo para añadir un texto. Arrastra para moverlo; tócalo de nuevo para editarlo.';
+
+  @override
+  String get viewerTextDialogNew => 'Nuevo texto';
+
+  @override
+  String get viewerTextDialogEdit => 'Editar texto';
+
+  @override
+  String get viewerTextFieldHint => 'Escribe el texto';
+
+  @override
+  String get viewerTextCancel => 'Cancelar';
+
+  @override
+  String get viewerTextAccept => 'Aceptar';
+
+  @override
+  String get viewerTextStylePill => 'Píldora';
+
+  @override
+  String get viewerTextStyleClean => 'Limpio';
+
+  @override
+  String get viewerTextSize => 'Tamaño';
+
+  @override
+  String get viewerZoomTool => 'Zoom';
+
+  @override
+  String get viewerZoomBoard => 'Pizarra';
+
+  @override
+  String get viewerZoomAdd => 'Añadir zoom';
+
+  @override
+  String get viewerZoomPreset6m => 'Zona 6 m';
+
+  @override
+  String get viewerZoomPreset9m => 'Zona 9 m';
+
+  @override
+  String get viewerZoomPresetGoal => 'Portería';
+
+  @override
+  String get viewerZoomHint =>
+      'Arrastra y pellizca sobre el vídeo para encuadrar. Los dibujos y textos hacen zoom con el vídeo.';
+
+  @override
+  String get viewerZoomEmpty => 'Sin zooms. Añade uno en el momento actual.';
+
+  @override
+  String viewerZoomReadout(String factor, String start, String end) {
+    return 'Zoom ×$factor · $start–$end';
+  }
+
+  @override
+  String get viewerZoomFrame => 'Encuadre del zoom';
+
+  @override
+  String get viewerZoomSavedBaked => 'El zoom queda aplicado al vídeo.';
+
+  @override
+  String get clubPublicTab => 'Pública del club';
+
+  @override
+  String get clubPublicPublishAction => 'Publicar para compañeros';
+
+  @override
+  String get clubPublicPublishConfirm => 'Publicar';
+
+  @override
+  String clubPublicSubjectClips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clips',
+      one: '1 clip',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String clubPublicSubjectSession(String name) {
+    return 'Sesión «$name»';
+  }
+
+  @override
+  String clubPublicSubjectDossier(String name) {
+    return 'Recopilación «$name»';
+  }
+
+  @override
+  String get clubPublicTeamLabel => 'Equipo';
+
+  @override
+  String get clubPublicWholeClub => 'Todo el club';
+
+  @override
+  String get clubPublicCategoryLabel => 'Categoría';
+
+  @override
+  String get clubPublicCategoryHint => 'Otra categoría (opcional)';
+
+  @override
+  String get clubPublicCatAttack => 'Ataque';
+
+  @override
+  String get clubPublicCatDefense => 'Defensa';
+
+  @override
+  String get clubPublicCatTransition => 'Contraataque';
+
+  @override
+  String get clubPublicCatGoalkeepers => 'Porteros';
+
+  @override
+  String get clubPublicCatSetPieces => 'Balón parado';
+
+  @override
+  String get clubPublicCatTraining => 'Entrenamiento';
+
+  @override
+  String get clubPublicPermissionsNote =>
+      'Los permisos por equipo son de interfaz, no de seguridad: quien tenga acceso a la carpeta de Drive del club puede ver todo lo publicado.';
+
+  @override
+  String get clubPublicNoTeams =>
+      'No tienes equipos asignados. Pide a un administrador del club que te asigne uno.';
+
+  @override
+  String clubPublicPublishing(int done, int total) {
+    return 'Publicando $done de $total…';
+  }
+
+  @override
+  String clubPublicPublished(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clips publicados',
+      one: '1 clip publicado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String clubPublicPublishPartial(int ok, int failed, String reason) {
+    return 'Publicados $ok; fallaron $failed. $reason';
+  }
+
+  @override
+  String get clubPublicNothingToPublish => 'No hay clips que publicar.';
+
+  @override
+  String get clubPublicEmpty => 'Aún no hay nada publicado';
+
+  @override
+  String get clubPublicEmptyHint =>
+      'Publica clips, sesiones o recopilaciones desde la biblioteca y tus compañeros los verán aquí. Desliza hacia abajo para actualizar.';
+
+  @override
+  String get clubPublicNoMatches => 'Ningún clip coincide con los filtros.';
+
+  @override
+  String clubIndexSummary(int videos, int folders) {
+    String _temp0 = intl.Intl.pluralLogic(
+      videos,
+      locale: localeName,
+      other: '$videos vídeos',
+      one: '1 vídeo',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      folders,
+      locale: localeName,
+      other: '$folders carpetas',
+      one: '1 carpeta',
+    );
+    return '$_temp0 en $_temp1';
+  }
+
+  @override
+  String get clubIndexTruncated =>
+      'Carpeta muy grande: se muestran solo los primeros resultados. Organiza los vídeos en menos niveles para verlos todos.';
+
+  @override
+  String clubIndexEmpty(String folder) {
+    return 'No se han encontrado vídeos en $folder';
+  }
+
+  @override
+  String get clubIndexEmptyHint =>
+      'Sube vídeos a esa carpeta de Drive (o a sus subcarpetas) o publica clips desde la biblioteca. Desliza hacia abajo para actualizar.';
+
+  @override
+  String get clubPublicFilterAuthor => 'Autor';
+
+  @override
+  String get clubPublicFilterTeam => 'Equipo';
+
+  @override
+  String get clubPublicFilterCategory => 'Categoría';
+
+  @override
+  String get clubPublicFilterAll => 'Todos';
+
+  @override
+  String clubPublicFromTeam(String team) {
+    return 'Equipo: $team';
+  }
+
+  @override
+  String get clubPublicPlay => 'Reproducir';
+
+  @override
+  String get clubPublicDownload => 'Descargar a mi biblioteca';
+
+  @override
+  String get clubPublicInLibrary => 'En tu biblioteca';
+
+  @override
+  String get clubPublicDownloading => 'Descargando…';
+
+  @override
+  String get clubPublicDownloadDone => 'Clip añadido a tu biblioteca';
+
+  @override
+  String clubPublicSessionName(String team) {
+    return 'Pública del club · $team';
+  }
+
+  @override
+  String get clubPublicTemplateName => 'Biblioteca pública del club';
+
+  @override
+  String get clubPublicUnpublish => 'Quitar de la pública';
+
+  @override
+  String clubPublicUnpublishConfirm(String title) {
+    return '¿Quitar «$title» de la biblioteca pública? Tus compañeros dejarán de verlo.';
+  }
+
+  @override
+  String get clubPublicUnpublished => 'Quitado de la biblioteca pública';
+
+  @override
+  String get clubPublicRetry => 'Reintentar';
+
+  @override
+  String clubPublicRefreshSkipped(int count) {
+    return 'No se pudieron leer $count entradas de la carpeta.';
+  }
+
+  @override
+  String get clubPublicErrNotLinked =>
+      'El club no tiene una carpeta pública enlazada en este móvil.';
+
+  @override
+  String get clubPublicErrNotConnected =>
+      'Conecta Google Drive desde Perfil para usar la biblioteca pública.';
+
+  @override
+  String get clubPublicErrNoPermission =>
+      'Tu cuenta de Google no tiene permiso sobre la carpeta del club. Pide al administrador que la comparta contigo como editor.';
+
+  @override
+  String get clubPublicErrOffline =>
+      'Sin conexión con Google Drive. Comprueba internet y reintenta.';
+
+  @override
+  String get clubPublicErrNotFound =>
+      'No se encuentra el archivo o la carpeta en Drive. Puede que se haya movido o eliminado.';
+
+  @override
+  String get clubPublicErrCorrupted =>
+      'La descarga no coincide con el original. Reinténtalo.';
+
+  @override
+  String get clubPublicErrNotAllowed =>
+      'Solo el autor o un administrador del club puede quitar esto de la biblioteca pública.';
+
+  @override
+  String get clubPublicErrUnknown =>
+      'No se pudo completar la operación con Google Drive.';
+
+  @override
+  String get clubPublicFolderTitle => 'Biblioteca pública del club';
+
+  @override
+  String get clubPublicFolderNotLinked => 'Sin carpeta enlazada';
+
+  @override
+  String clubPublicFolderLinked(String name) {
+    return 'Carpeta: $name';
+  }
+
+  @override
+  String get clubPublicFolderHowTo =>
+      'El administrador elige o crea una carpeta de Drive, la comparte con las cuentas de Google de los entrenadores (como editores) y les pasa el enlace o el código. Cada entrenador lo pega en su móvil para enlazar la misma carpeta.';
+
+  @override
+  String get clubPublicFolderChoose => 'Elegir carpeta de Drive';
+
+  @override
+  String get clubPublicFolderPickerTitle => 'Carpeta pública del club';
+
+  @override
+  String get clubPublicFolderCreate => 'Crear carpeta nueva';
+
+  @override
+  String clubPublicFolderDefaultName(String club) {
+    return '$club · Biblioteca pública';
+  }
+
+  @override
+  String get clubPublicFolderPaste => 'Enlazar con enlace o código';
+
+  @override
+  String get clubPublicFolderPasteLabel => 'Enlace o código de la carpeta';
+
+  @override
+  String get clubPublicFolderLinkAction => 'Enlazar';
+
+  @override
+  String get clubPublicFolderCode => 'Código de carpeta';
+
+  @override
+  String get clubPublicFolderCopy => 'Copiar código';
+
+  @override
+  String get clubPublicFolderCopied => 'Código copiado';
+
+  @override
+  String get clubPublicFolderUnlink => 'Desenlazar carpeta';
+
+  @override
+  String get clubPublicFolderUnlinkConfirm =>
+      'Este móvil dejará de usar la biblioteca pública del club. Lo publicado seguirá en Drive.';
+
+  @override
+  String get clubPublicFolderInvalid =>
+      'No reconozco ese enlace o código de carpeta de Drive.';
+
+  @override
+  String get clubPublicFolderConnectFirst =>
+      'Conecta Google Drive desde Perfil antes de enlazar la carpeta.';
+
+  @override
+  String clubPublicFolderLinkedSnack(String name) {
+    return 'Carpeta enlazada: $name';
+  }
+
+  @override
+  String get clubPublicLinkTooltip => 'Biblioteca pública del club';
+
+  @override
+  String get clubPublicPlayerError => 'No se pudo reproducir el vídeo.';
+
+  @override
+  String multitagFixUnsaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clips con etiquetas de otros sin guardar en la biblioteca',
+      one: '1 clip con etiquetas de otros sin guardar en la biblioteca',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get multitagFixRetry => 'Reintentar';
+
+  @override
+  String get l10nFixCameraInviteViewer => 'Invitar a un visor';
+
+  @override
+  String get l10nFixCameraTechPanel => 'Panel técnico';
+
+  @override
+  String get l10nFixCameraStatusLive => 'EN EMISIÓN';
+
+  @override
+  String get l10nFixCameraStatusReady => 'LISTA';
+
+  @override
+  String get l10nFixCameraStatusStarting => 'INICIANDO';
+
+  @override
+  String l10nFixCameraCodeChip(String code) {
+    return 'Código $code';
+  }
+
+  @override
+  String get l10nFixCameraPowerSaver => 'Modo ahorro de energía';
+
+  @override
+  String get l10nFixCameraPowerSaverHint =>
+      'Apaga la pantalla; la cámara sigue emitiendo';
+
+  @override
+  String get l10nFixCameraCopyCode => 'Copiar código';
+
+  @override
+  String get l10nFixCameraCodeCopied => 'Código copiado';
+
+  @override
+  String get l10nFixDelete => 'Eliminar';
+
+  @override
+  String get l10nFixRename => 'Renombrar';
+
+  @override
+  String get l10nFixRemove => 'Quitar';
+
+  @override
+  String get l10nFixLoading => 'Cargando…';
+
+  @override
+  String get l10nFixMoveUp => 'Subir';
+
+  @override
+  String get l10nFixMoveDown => 'Bajar';
+
+  @override
+  String get l10nFixDossierEmptyTitle => 'Crea tu primera recopilación';
+
+  @override
+  String get l10nFixDossierEmptyBody =>
+      'Reúne clips de cualquier sesión, ordénalos, añade notas tácticas y expórtalos como un solo vídeo.';
+
+  @override
+  String l10nFixDossierSubtitle(int count, String date) {
+    return '$count clips · $date';
+  }
+
+  @override
+  String get l10nFixDossierDelete => 'Eliminar recopilación';
+
+  @override
+  String get l10nFixDossierNew => 'Nueva recopilación';
+
+  @override
+  String get l10nFixDossierNameHint => 'Nombre (rival, jornada, tema…)';
+
+  @override
+  String l10nFixDossierDeleteTitle(String name) {
+    return '¿Eliminar «$name»?';
+  }
+
+  @override
+  String get l10nFixDossierDeleteBody =>
+      'Los clips no se borran de la biblioteca.';
+
+  @override
+  String get l10nFixDossierNotFound => 'Recopilación no encontrada';
+
+  @override
+  String get l10nFixDossierRename => 'Renombrar recopilación';
+
+  @override
+  String get l10nFixDossierAddClips => 'Añadir clips';
+
+  @override
+  String get l10nFixDossierIntroTitle => 'Intro por sesión / rival';
+
+  @override
+  String get l10nFixDossierIntroBody =>
+      'Portada de la recopilación y una diapositiva antes de cada sesión';
+
+  @override
+  String get l10nFixDossierAddHint => 'Añade clips con el botón inferior.';
+
+  @override
+  String get l10nFixDossierClipUnavailable => 'Clip no disponible';
+
+  @override
+  String get l10nFixDossierNote => 'Nota táctica';
+
+  @override
+  String get l10nFixDossierNoteHint => 'Aparece 5 s tras el clip';
+
+  @override
+  String get l10nFixDossierExporting => 'Exportando…';
+
+  @override
+  String get l10nFixDossierExportVideo => 'Exportar vídeo unificado';
+
+  @override
+  String get l10nFixDossierNoGalleryPermission =>
+      'Sin permiso para guardar en la galería.';
+
+  @override
+  String get l10nFixDossierClipsGone =>
+      'Los clips de la recopilación ya no están en la biblioteca.';
+
+  @override
+  String get l10nFixDossierCreating => 'Creando el vídeo de la recopilación…';
+
+  @override
+  String get l10nFixDossierExported => 'Recopilación exportada.';
+
+  @override
+  String get l10nFixDossierExportFailed =>
+      'No se pudo exportar la recopilación.';
+
+  @override
+  String get l10nFixEdit => 'Editar';
+
+  @override
+  String get l10nFixOptions => 'Opciones';
+
+  @override
+  String get l10nFixTeamsNameExists => 'Ya existe un equipo con ese nombre.';
+
+  @override
+  String get l10nFixTeamsNew => 'Nuevo equipo';
+
+  @override
+  String get l10nFixTeamsEdit => 'Editar equipo';
+
+  @override
+  String get l10nFixTeamsDelete => 'Eliminar equipo';
+
+  @override
+  String l10nFixTeamsDeleteConfirm(String name, int players, int exercises) {
+    return '¿Eliminar «$name», sus $players jugadores y sus $exercises ejercicios?';
+  }
+
+  @override
+  String get l10nFixTeamsCreate => 'Crear equipo';
+
+  @override
+  String get l10nFixTeamsOptions => 'Opciones del equipo';
+
+  @override
+  String get l10nFixTeamsCreateToStart => 'Crea un equipo para empezar';
+
+  @override
+  String get l10nFixTeamsLocalOnly =>
+      'Guardado local en esta tablet · Sin Internet';
+
+  @override
+  String get l10nFixTeamsIntroSaved =>
+      'Intro guardada. Se aplicará automáticamente al exportar.';
+
+  @override
+  String l10nFixTeamsIntroNone(String target) {
+    return 'No hay ninguna intro configurada para $target.';
+  }
+
+  @override
+  String get l10nFixTeamsIntroRemove => 'Quitar intro';
+
+  @override
+  String l10nFixTeamsIntroRemoveConfirm(String target) {
+    return '¿Eliminar la intro asignada a $target? Se aplicará el siguiente nivel disponible (equipo o general).';
+  }
+
+  @override
+  String get l10nFixTeamsIntroRemoved =>
+      'Intro eliminada. Se aplicará el siguiente nivel de la jerarquía.';
+
+  @override
+  String get l10nFixTeamsIntroConfigure => 'Configurar intro';
+
+  @override
+  String get l10nFixTeamsIntroRemoveAssigned => 'Quitar intro asignada';
+
+  @override
+  String l10nFixTeamsIntroOfTeam(String name) {
+    return 'Intro del equipo · $name';
+  }
+
+  @override
+  String l10nFixTeamsIntroOfPlayer(String name) {
+    return 'Intro del jugador · $name';
+  }
+
+  @override
+  String l10nFixTeamsTheTeam(String name) {
+    return 'el equipo $name';
+  }
+
+  @override
+  String l10nFixTeamsThePlayer(String name) {
+    return 'el jugador $name';
+  }
+
+  @override
+  String get l10nFixTeamsExerciseCategories => 'Categorías de ejercicios';
+
+  @override
+  String get l10nFixTeamsPlayerCategories => 'Categorías de jugadores';
+
+  @override
+  String get l10nFixTeamsNoCategories => 'Todavía no hay categorías.';
+
+  @override
+  String get l10nFixTeamsRenameCategory => 'Renombrar categoría';
+
+  @override
+  String get l10nFixTeamsCategoryExists =>
+      'Ya existe una categoría con ese nombre.';
+
+  @override
+  String get l10nFixTeamsDeleteCategory => 'Eliminar categoría';
+
+  @override
+  String l10nFixTeamsDeleteCategoryBody(String name) {
+    return 'Los elementos de «$name» se conservarán como «Sin categoría».';
+  }
+
+  @override
+  String get l10nFixTeamsNewExerciseCategory => 'Nueva categoría de ejercicios';
+
+  @override
+  String get l10nFixTeamsNewPlayerCategory => 'Nueva categoría de jugadores';
+
+  @override
+  String get l10nFixTeamsCategoryName => 'Nombre de la categoría';
+
+  @override
+  String get l10nFixTeamsAddCategory => 'Añadir categoría';
+
+  @override
+  String get l10nFixTeamsCategories => 'Categorías';
+
+  @override
+  String get l10nFixTeamsCategory => 'Categoría';
+
+  @override
+  String get l10nFixTeamsNoCategory => 'Sin categoría';
+
+  @override
+  String get l10nFixTeamsAddPlayer => 'Añadir jugador';
+
+  @override
+  String get l10nFixTeamsEditPlayer => 'Editar jugador';
+
+  @override
+  String get l10nFixTeamsPlayerName => 'Nombre del jugador';
+
+  @override
+  String get l10nFixTeamsEnterName => 'Escribe un nombre';
+
+  @override
+  String get l10nFixTeamsPlayerExists => 'Ya existe un jugador con ese nombre';
+
+  @override
+  String get l10nFixTeamsJerseyLabel => 'Dorsal (0–99)';
+
+  @override
+  String get l10nFixTeamsJerseyRange => 'Introduce un dorsal entre 0 y 99';
+
+  @override
+  String get l10nFixTeamsJerseyTaken => 'Ese dorsal ya está asignado';
+
+  @override
+  String l10nFixTeamsJersey(int number) {
+    return 'Dorsal $number';
+  }
+
+  @override
+  String get l10nFixTeamsDeletePlayer => 'Eliminar jugador';
+
+  @override
+  String l10nFixTeamsDeletePlayerConfirm(String name) {
+    return '¿Eliminar a $name?';
+  }
+
+  @override
+  String get l10nFixTeamsAddExercise => 'Añadir ejercicio';
+
+  @override
+  String get l10nFixTeamsEditExercise => 'Editar ejercicio';
+
+  @override
+  String get l10nFixTeamsExerciseName => 'Nombre del ejercicio';
+
+  @override
+  String get l10nFixTeamsExerciseExists =>
+      'Ya existe un ejercicio con ese nombre';
+
+  @override
+  String get l10nFixTeamsDeleteExercise => 'Eliminar ejercicio';
+
+  @override
+  String l10nFixTeamsDeleteExerciseConfirm(String name) {
+    return '¿Eliminar «$name» del catálogo?';
+  }
+
+  @override
+  String get l10nFixTeamsTabPlayers => 'Jugadores';
+
+  @override
+  String get l10nFixTeamsTabExercises => 'Ejercicios';
+
+  @override
+  String get l10nFixTeamsPlayer => 'Jugador';
+
+  @override
+  String get l10nFixTeamsExercise => 'Ejercicio';
+
+  @override
+  String l10nFixTeamsPlayersSummary(int total, int categorized) {
+    return '$total jugadores · $categorized clasificados';
+  }
+
+  @override
+  String get l10nFixTeamsPlayersEmpty =>
+      'Añade jugadores y organízalos por categorías.';
+
+  @override
+  String l10nFixTeamsPlayerCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count jugadores',
+      one: '1 jugador',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get l10nFixTeamsNoPlayersInCategory =>
+      'Sin jugadores en esta categoría';
+
+  @override
+  String get l10nFixTeamsExercisesNoTeam =>
+      'Crea un equipo para configurar su catálogo de ejercicios.';
+
+  @override
+  String l10nFixTeamsExercisesSummary(int count) {
+    return '$count ejercicios en el catálogo';
+  }
+
+  @override
+  String get l10nFixTeamsExercisesEmpty =>
+      'El catálogo está vacío. Añade el primer ejercicio.';
+
+  @override
+  String l10nFixTeamsExerciseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ejercicios',
+      one: '1 ejercicio',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get l10nFixTeamsNoExercisesInCategory =>
+      'Sin ejercicios en esta categoría';
+
+  @override
+  String get l10nFixYes => 'sí';
+
+  @override
+  String get l10nFixProfileTitle => 'Perfil';
+
+  @override
+  String l10nFixProfileDriveNotConfigured(String error) {
+    return 'Google Drive todavía no está configurado: $error';
+  }
+
+  @override
+  String l10nFixProfilePhotoFailed(String error) {
+    return 'No se pudo cargar la foto: $error';
+  }
+
+  @override
+  String l10nFixProfileDriveConnectedAs(String email) {
+    return 'Google Drive conectado como $email.';
+  }
+
+  @override
+  String l10nFixProfileDriveConnectFailed(String error) {
+    return 'No se pudo conectar con Google Drive: $error';
+  }
+
+  @override
+  String get l10nFixProfileDriveDisconnected => 'Google Drive desconectado.';
+
+  @override
+  String l10nFixProfileDisconnectFailed(String error) {
+    return 'No se pudo desconectar: $error';
+  }
+
+  @override
+  String get l10nFixProfileDefaultFolder => 'Carpeta destino por defecto';
+
+  @override
+  String l10nFixProfileDriveOpenFailed(String error) {
+    return 'No se pudo abrir Drive: $error';
+  }
+
+  @override
+  String get l10nFixProfileIdentityTitle => 'Identidad del técnico';
+
+  @override
+  String get l10nFixProfileFullName => 'Nombre completo';
+
+  @override
+  String get l10nFixProfileStaffRole => 'Rol en el cuerpo técnico';
+
+  @override
+  String get l10nFixProfileChoosePhoto => 'Elegir foto de la galería';
+
+  @override
+  String get l10nFixProfileUseInitials => 'Usar iniciales';
+
+  @override
+  String l10nFixProfileCodeCopied(String code) {
+    return 'Código $code copiado.';
+  }
+
+  @override
+  String get l10nFixProfileChangePhoto => 'Cambiar foto de perfil';
+
+  @override
+  String get l10nFixProfileNoName => 'Sin nombre';
+
+  @override
+  String get l10nFixProfileCompleteIdentity =>
+      'Completa tu identidad de técnico';
+
+  @override
+  String get l10nFixProfileIdentity => 'Identidad';
+
+  @override
+  String get l10nFixProfileIdentityFooter =>
+      'Tu nombre y rol se usan como autor por defecto de las sesiones y etiquetas que crees.';
+
+  @override
+  String get l10nFixProfileUndefined => 'Sin definir';
+
+  @override
+  String get l10nFixProfileRole => 'Rol';
+
+  @override
+  String get l10nFixProfileAnalystId => 'ID de analista';
+
+  @override
+  String get l10nFixProfileShareCode => 'Compartir código';
+
+  @override
+  String get l10nFixProfileActivity => 'Actividad';
+
+  @override
+  String get l10nFixProfileActivityFailed => 'No se pudo leer la actividad.';
+
+  @override
+  String get l10nFixProfileSessions => 'Sesiones';
+
+  @override
+  String get l10nFixProfileClips => 'Clips';
+
+  @override
+  String get l10nFixProfilePlaylists => 'Recopilaciones';
+
+  @override
+  String get l10nFixProfileAccountSync => 'Cuenta y sincronización';
+
+  @override
+  String get l10nFixProfileDriveFooter =>
+      'La conexión con Drive permite subir vídeos y entrenamientos a la carpeta que elijas.';
+
+  @override
+  String get l10nFixProfileDriveConnected => 'Google Drive conectado';
+
+  @override
+  String get l10nFixProfileConnectToSync =>
+      'Conecta tu cuenta para sincronizar';
+
+  @override
+  String get l10nFixProfilePermissions => 'Permisos';
+
+  @override
+  String get l10nFixProfileDriveGranted => 'Acceso a Drive concedido';
+
+  @override
+  String get l10nFixProfileTargetFolder => 'Carpeta destino';
+
+  @override
+  String get l10nFixProfileDisconnect => 'Desconectar';
+
+  @override
+  String get l10nFixProfileConnectGoogle => 'Conectar con Google';
+
+  @override
+  String get l10nFixProfileDiagTitle => 'Diagnóstico de conexión con Google';
+
+  @override
+  String l10nFixProfileDiagUnavailable(String value) {
+    return 'Datos de firma no disponibles en esta plataforma.\nGOOGLE_SERVER_CLIENT_ID incluido en esta compilación: $value';
+  }
+
+  @override
+  String get l10nFixProfileDiagHelp =>
+      'Si otra persona no puede conectar, pídele que abra esta pantalla en SU móvil y registra ESA huella SHA-1 en el cliente OAuth «Android» de Google Cloud (con el paquete indicado).';
+
+  @override
+  String get l10nFixProfileDiagCopied => 'Diagnóstico copiado.';
+
+  @override
+  String get l10nFixProfileDiagCopy => 'Copiar diagnóstico';
+
+  @override
+  String get l10nFixConnectBackToMenu => 'Volver al menú';
+
+  @override
+  String get l10nFixConnectScanHint => 'Apunta al QR de la cámara';
+
+  @override
+  String get l10nFixConnectScanOrType =>
+      'Escanea el QR de la cámara o escribe su dirección.';
+
+  @override
+  String get l10nFixPermGranted => 'Concedido';
+
+  @override
+  String get l10nFixPermLimited => 'Parcial';
+
+  @override
+  String get l10nFixPermDenied => 'Denegado';
+
+  @override
+  String get l10nFixPermPermanent => 'Permanente';
+
+  @override
+  String get l10nFixPermNotNeeded => 'No necesario';
+
+  @override
+  String get l10nFixPermUnknown => 'Sin comprobar';
+
+  @override
+  String get l10nFixPermCameraTitle => 'Cámara';
+
+  @override
+  String get l10nFixPermCameraWhy =>
+      'Escanear el código QR y grabar como cámara de repetición.';
+
+  @override
+  String get l10nFixPermCameraPath => 'Permisos › Cámara';
+
+  @override
+  String get l10nFixPermMicTitle => 'Micrófono';
+
+  @override
+  String get l10nFixPermMicWhy =>
+      'Sonido en la grabación completa y en el vídeo en directo.';
+
+  @override
+  String get l10nFixPermMicPath => 'Permisos › Micrófono';
+
+  @override
+  String get l10nFixPermGalleryTitle => 'Almacenamiento / Galería';
+
+  @override
+  String get l10nFixPermGalleryWhy =>
+      'Guardar clips exportados y elegir vídeos de intro o imágenes de marca.';
+
+  @override
+  String get l10nFixPermGalleryPathIos => 'Fotos';
+
+  @override
+  String get l10nFixPermGalleryPath =>
+      'Permisos › Fotos y vídeos (o Almacenamiento)';
+
+  @override
+  String get l10nFixPermNotifTitle => 'Notificaciones / Segundo plano';
+
+  @override
+  String get l10nFixPermNotifWhy =>
+      'Mantener la conexión con la cámara con la pantalla apagada (aviso fijo).';
+
+  @override
+  String get l10nFixPermNotifPath => 'Notificaciones';
+
+  @override
+  String get l10nFixPermLanTitle => 'Red local';
+
+  @override
+  String get l10nFixPermLanWhy =>
+      'Encontrar y conectarse a la cámara de repetición en tu Wi-Fi o punto de acceso.';
+
+  @override
+  String get l10nFixPermLanPath => 'Red local';
+
+  @override
+  String get l10nFixPermNoExtraNeeded =>
+      'En este dispositivo no hace falta ningún permiso adicional para esta función.';
+
+  @override
+  String get l10nFixPermPanelTitle => 'Permisos del sistema';
+
+  @override
+  String get l10nFixPermPanelSubtitle =>
+      'Toca un permiso para pedirlo de nuevo. Si el sistema ya no lo permite, te llevamos a los ajustes de la app.';
+
+  @override
+  String get l10nFixPermOpenAppSettings => 'Abrir ajustes de la app';
+
+  @override
+  String get l10nFixPermChecking => 'Comprobando permisos…';
+
+  @override
+  String get l10nFixPermAllReady => 'Todo listo: la app tiene lo que necesita.';
+
+  @override
+  String l10nFixPermSomeReady(int done, int total) {
+    return '$done de $total listos. Revisa los que faltan para no perder funciones en un partido.';
+  }
+
+  @override
+  String get l10nFixPermAsk => 'Pedir';
+
+  @override
+  String get l10nFixPermSettings => 'Ajustes';
+
+  @override
+  String get l10nFixPermStep1 =>
+      'Pulsa «Abrir ajustes» para ir a la ficha de VincereHandball.';
+
+  @override
+  String l10nFixPermStep2(String path) {
+    return 'Entra en «$path».';
+  }
+
+  @override
+  String get l10nFixPermStep3Blocked =>
+      'Cámbialo a «Permitir» y vuelve a la app.';
+
+  @override
+  String get l10nFixPermStep3Free =>
+      'Ajusta el permiso como prefieras y vuelve a la app.';
+
+  @override
+  String get l10nFixPermBlockedBody =>
+      'El sistema ya no vuelve a mostrar el aviso de este permiso, así que hay que activarlo a mano.';
+
+  @override
+  String l10nFixPermCurrentState(String state) {
+    return 'Estado actual: $state. Los cambios se hacen desde los ajustes del sistema.';
+  }
+
+  @override
+  String get l10nFixPermOpenSettings => 'Abrir ajustes';
+
+  @override
+  String get l10nFixNone => 'Ninguna';
+
+  @override
+  String get l10nFixQuickTagTitle => 'Etiquetado rápido';
+
+  @override
+  String l10nFixQuickTagTitleHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Etiquetado rápido · +$count ocultas',
+      one: 'Etiquetado rápido · +1 oculta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get l10nFixQuickTagVisiblePads => 'Botoneras visibles';
+
+  @override
+  String get l10nFixQuickTagConfigure => 'Configurar botonera';
+
+  @override
+  String get l10nFixQuickTagNoButtons =>
+      'Sin botones. Pulsa el icono de ajustes para añadir.';
+
+  @override
+  String l10nFixQuickTagRatingSemantics(String rating) {
+    return 'Valoración: $rating';
+  }
+
+  @override
+  String l10nFixQuickTagTeamTooltip(String name) {
+    return 'Equipo: $name';
+  }
+
+  @override
+  String l10nFixQuickTagPlayerSemantics(int number, String name) {
+    return 'Jugador $number $name';
+  }
+
+  @override
+  String get l10nFixQuickTagPinned => 'Jugador fijado: se mantiene entre clips';
+
+  @override
+  String get l10nFixQuickTagPin => 'Fijar jugador entre clips';
+
+  @override
+  String l10nFixQuickTagVisibleHint(int limit) {
+    return 'Esta vista muestra hasta $limit a la vez (2 en Estándar, 3 en Compacta, 4 en Solo etiquetado). Las demás se conservan activadas para vistas más grandes.';
+  }
+
+  @override
+  String l10nFixQuickTagButtonCount(int count) {
+    return '$count botones';
+  }
+
+  @override
+  String get l10nFixQuickTagHiddenInView => 'oculta en esta vista';
+
+  @override
+  String get l10nFixQuickTagMinOne =>
+      'Debe quedar al menos una botonera activa.';
+
+  @override
+  String l10nFixQuickTagMaxActive(int max) {
+    return 'Máximo $max botoneras activas.';
+  }
+
+  @override
+  String get l10nFixQuickTagEditorTitle => 'Botoneras de etiquetado rápido';
+
+  @override
+  String get l10nFixQuickTagEditorHint =>
+      'Cada botón guarda un clip con su duración y le pone su etiqueta.';
+
+  @override
+  String get l10nFixQuickTagAddButton => 'Añadir botón';
+
+  @override
+  String get l10nFixQuickTagRating => 'Valoración rápida';
+
+  @override
+  String get l10nFixQuickTagRatingHint =>
+      'Positivo, Negativo o Favorito para la siguiente jugada';
+
+  @override
+  String get l10nFixQuickTagPlayers => 'Fila de jugadores';
+
+  @override
+  String get l10nFixQuickTagPlayersHint =>
+      'Elige dorsal y luego la acción: el clip queda con jugador y etiqueta';
+
+  @override
+  String get l10nFixQuickTagKeyboard => 'Atajos de teclado';
+
+  @override
+  String get l10nFixQuickTagKeyboardHint =>
+      'Teclas físicas en tablet u ordenador';
+
+  @override
+  String get l10nFixQuickTagDefaultKeyLabel => 'Tecla de «Guardar» normal';
+
+  @override
+  String get l10nFixQuickTagKey => 'Tecla';
+
+  @override
+  String get l10nFixQuickTagSpace => 'Espacio';
+
+  @override
+  String get l10nFixQuickTagPadColor => 'Color de la botonera';
+
+  @override
+  String l10nFixQuickTagDuration(int seconds) {
+    return 'Duración: $seconds s';
+  }
+
+  @override
+  String get l10nFixQuickTagTag => 'Etiqueta';
+
+  @override
+  String get l10nFixQuickTagNoTag => 'Sin etiqueta';
+
+  @override
+  String get l10nFixQuickTagTemplates => 'Plantillas por categoría';
+
+  @override
+  String get l10nFixQuickTagTemplatesHint =>
+      'Toca una plantilla para cargarla en «Mi botonera» y editarla; guárdala con el mismo nombre para actualizarla. Para ver varias a la vez usa el icono de botoneras visibles de la consola.';
+
+  @override
+  String get l10nFixQuickTagSaveAsTemplate => 'Guardar botonera como plantilla';
+
+  @override
+  String get l10nFixQuickTagSaveTemplate => 'Guardar plantilla';
+
+  @override
+  String get l10nFixYtLiveTitle => 'Directo de YouTube';
+
+  @override
+  String get l10nFixYtFinishedTitle => 'Vídeo terminado de YouTube';
+
+  @override
+  String get l10nFixYtFinishedDefaultTitle => 'Vídeo de YouTube';
+
+  @override
+  String get l10nFixYtSectionLiveDesc =>
+      'Conéctate a un directo y guarda jugadas mientras se emite.';
+
+  @override
+  String get l10nFixYtSectionFinishedDesc =>
+      'Introduce la URL de un vídeo, revísalo a distintas velocidades y crea cortes etiquetados.';
+
+  @override
+  String get l10nFixYtLiveInterrupted => 'Se ha interrumpido el directo.';
+
+  @override
+  String get l10nFixYtInvalidLink => 'Pega un enlace válido de YouTube.';
+
+  @override
+  String get l10nFixYtConnectFailed => 'No se pudo conectar con el directo.';
+
+  @override
+  String l10nFixYtClipSaved(String label) {
+    return '$label guardado en la biblioteca.';
+  }
+
+  @override
+  String l10nFixYtClipSaveFailed(String error) {
+    return 'No se pudo guardar el clip: $error';
+  }
+
+  @override
+  String get l10nFixYtStopManualFirst => 'Detén el clip manual antes de salir.';
+
+  @override
+  String get l10nFixYtWaitClipSaving =>
+      'Espera a que termine de guardarse el clip.';
+
+  @override
+  String get l10nFixYtEditTemplateTags => 'Editar etiquetas de la plantilla';
+
+  @override
+  String get l10nFixYtChangeSessionOrTemplate => 'Cambiar sesión o plantilla';
+
+  @override
+  String get l10nFixYtChangeSession => 'Cambiar sesión';
+
+  @override
+  String l10nFixYtSecondsLabel(int seconds) {
+    return '$seconds segundos';
+  }
+
+  @override
+  String get l10nFixYtManualClip => 'Clip manual';
+
+  @override
+  String get l10nFixYtConnectIntro =>
+      'Conecta un directo de AutomaticTV para analizar y recortar jugadas desde VincereHandball.';
+
+  @override
+  String get l10nFixYtVideoSource => 'Fuente de vídeo';
+
+  @override
+  String get l10nFixYtLinkLabel => 'Enlace de YouTube';
+
+  @override
+  String get l10nFixYtCropZone => 'Zona de la imagen que quieres capturar';
+
+  @override
+  String get l10nFixYtCropFull => 'Imagen completa';
+
+  @override
+  String get l10nFixYtCropTopLeft => 'Pista izquierda (arriba a la izquierda)';
+
+  @override
+  String get l10nFixYtCropTopRight => 'Pista derecha (arriba a la derecha)';
+
+  @override
+  String get l10nFixYtCropBottom => 'Panorámica (parte inferior)';
+
+  @override
+  String get l10nFixYtCropHint =>
+      'El recorte elegido se aplica a la vista previa y al vídeo que se guarda en la biblioteca.';
+
+  @override
+  String get l10nFixYtConnecting => 'Conectando con YouTube…';
+
+  @override
+  String get l10nFixYtConnectLive => 'Conectar al directo';
+
+  @override
+  String get l10nFixYtRecentLives => 'Directos recientes';
+
+  @override
+  String get l10nFixYtClearHistory => 'Borrar historial';
+
+  @override
+  String get l10nFixYtLiveNote =>
+      'La tablet obtiene el vídeo directamente desde YouTube. No necesita la IP de AutomaticTV ni un ordenador adicional. Los clips guardados contienen vídeo, sin pista de audio.';
+
+  @override
+  String get l10nFixYtInvalidUrl => 'Introduce una URL válida de YouTube.';
+
+  @override
+  String get l10nFixYtDownloadFailed => 'No se pudo descargar el vídeo.';
+
+  @override
+  String get l10nFixYtMinSelection =>
+      'Selecciona un fragmento de al menos 0,3 segundos.';
+
+  @override
+  String get l10nFixYtCutSaved =>
+      'Corte guardado en una nueva sesión de la biblioteca.';
+
+  @override
+  String l10nFixYtCutSaveFailed(String error) {
+    return 'No se pudo guardar el corte: $error';
+  }
+
+  @override
+  String get l10nFixYtWaitCutSaving =>
+      'Espera a que termine de guardarse el corte.';
+
+  @override
+  String get l10nFixYtPasteUrl =>
+      'Pega la URL de un vídeo de YouTube que ya haya terminado.';
+
+  @override
+  String get l10nFixYtVideoUrl => 'URL del vídeo';
+
+  @override
+  String get l10nFixYtRecentVideos => 'Vídeos recientes';
+
+  @override
+  String l10nFixYtDownloadProgress(String percent) {
+    return 'Descarga $percent%';
+  }
+
+  @override
+  String l10nFixYtDownloadEta(int seconds) {
+    return ' · quedan aprox. ${seconds}s';
+  }
+
+  @override
+  String get l10nFixYtDownloading => 'Descargando vídeo…';
+
+  @override
+  String get l10nFixYtLoadVideo => 'Cargar vídeo';
+
+  @override
+  String get l10nFixYtDownloadNote =>
+      'El vídeo se descarga temporalmente en el dispositivo. Solo los cortes que guardes se incorporan a la biblioteca.';
+
+  @override
+  String l10nFixYtSession(String name) {
+    return 'Sesión: $name';
+  }
+
+  @override
+  String get l10nFixYtBack10 => 'Retroceder 10 segundos';
+
+  @override
+  String get l10nFixYtForward10 => 'Avanzar 10 segundos';
+
+  @override
+  String get l10nFixYtSelectCut => 'Selecciona el corte';
+
+  @override
+  String l10nFixYtStartAt(String time) {
+    return 'Inicio $time';
+  }
+
+  @override
+  String l10nFixYtEndAt(String time) {
+    return 'Fin $time';
+  }
+
+  @override
+  String get l10nFixYtMarkStart => 'Marcar inicio aquí';
+
+  @override
+  String get l10nFixYtMarkEnd => 'Marcar fin aquí';
+
+  @override
+  String get l10nFixYtNoTeam => 'Sin equipo';
+
+  @override
+  String get l10nFixYtTagTemplate => 'Plantilla de etiquetas';
+
+  @override
+  String get l10nFixYtSelectPreset => 'Seleccionar preset';
+
+  @override
+  String get l10nFixYtSavingCut => 'Guardando corte…';
+
+  @override
+  String get l10nFixYtSaveCut => 'Guardar corte en la biblioteca';
+
+  @override
+  String get l10nFixYtLoadAnother => 'Cargar otro vídeo';
+
+  @override
+  String get viewerLayoutSave => 'Guardar';
+
+  @override
+  String get clubCloudBuffering => 'Cargando vídeo…';
+
+  @override
+  String get clubCloudReconnecting => 'Renovando la sesión de Google…';
+
+  @override
+  String get clubCloudPlayerOffline =>
+      'Sin conexión. Necesitas internet para ver este clip; guárdalo en tu biblioteca para verlo sin conexión.';
+
+  @override
+  String get clubCloudSaveToLibrary => 'Guardar en mi biblioteca';
+
+  @override
+  String clubCloudThumbnailOf(String title) {
+    return 'Miniatura de $title';
+  }
+
+  @override
+  String get toolbarMore => 'Más acciones';
+
+  @override
+  String get toolbarClearSelection => 'Quitar selección';
+
+  @override
+  String get toolbarExportData => 'Exportar datos';
+
+  @override
+  String get toolbarSearchCollections => 'Buscar recopilaciones';
+
+  @override
+  String get clubTreeRoot => 'Club';
+
+  @override
+  String get clubTreeBack => 'Atrás';
+
+  @override
+  String get clubTreeLoose => 'Clips sueltos';
+
+  @override
+  String get clubTreeKindSession => 'Sesión';
+
+  @override
+  String get clubTreeKindCollection => 'Recopilación';
+
+  @override
+  String clubTreeLatest(String date) {
+    return 'Última: $date';
+  }
+
+  @override
+  String clubTreeBy(String names) {
+    return 'De $names';
+  }
+
+  @override
+  String get clubTreeCloudOnly => 'Solo en la nube';
+
+  @override
+  String clubTreeSavedCount(int saved, int total) {
+    return '$saved de $total guardados';
+  }
+
+  @override
+  String get clubTreeAllSaved => 'Todo guardado';
+
+  @override
+  String get clubTreeSaveGroup => 'Guardar todo en mi biblioteca';
+
+  @override
+  String clubTreeSaveTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '¿Guardar $count clips en tu biblioteca?',
+      one: '¿Guardar 1 clip en tu biblioteca?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String clubTreeSaveMessage(String size) {
+    return 'Tamaño de la descarga: $size. Los clips se guardan en este teléfono y luego puedes verlos sin conexión. No se descarga nada hasta que confirmes.';
+  }
+
+  @override
+  String get clubTreeSizeUnknown => 'desconocido';
+
+  @override
+  String clubTreeSizeAtLeast(String size) {
+    return 'al menos $size';
+  }
+
+  @override
+  String get clubTreeSaveConfirm => 'Guardar';
+
+  @override
+  String clubTreeSaving(int done, int total) {
+    return 'Guardando $done de $total…';
+  }
+
+  @override
+  String get clubTreeStop => 'Parar';
+
+  @override
+  String clubTreeSaveDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clips guardados en tu biblioteca',
+      one: '1 clip guardado en tu biblioteca',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String clubTreeSavePartial(int ok, int failed, String reason) {
+    return 'Guardados $ok; $failed han fallado. $reason';
+  }
+
+  @override
+  String clubTreeSaveStopped(int ok) {
+    return 'Detenido tras guardar $ok.';
+  }
+
+  @override
+  String get clubTreeNothingToSave =>
+      'Todo lo de aquí ya está en tu biblioteca.';
+
+  @override
+  String get clubTreeOfflinePlay =>
+      'Sin conexión. Este clip solo está en la nube: guárdalo con conexión para verlo sin ella.';
+
+  @override
+  String get clubTreeOfflineCached => 'Se muestra lo último sincronizado.';
+
+  @override
+  String clubTreeLastSync(String when) {
+    return 'Última sincronización: $when';
+  }
+
+  @override
+  String get clubTreeAgoNow => 'ahora mismo';
+
+  @override
+  String clubTreeAgoMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'hace $count min',
+      one: 'hace 1 min',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String clubTreeAgoHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'hace $count horas',
+      one: 'hace 1 hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String clubTreeAgoDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'hace $count días',
+      one: 'hace 1 día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clubTreeSearch => 'Buscar en la biblioteca del club';
+
+  @override
+  String get clubTreeResults => 'Resultados';
+
+  @override
+  String get clubTreeClearFilters => 'Quitar filtros';
+
+  @override
+  String get clubTreeLoadError => 'No se pudo cargar la biblioteca del club';
+
+  @override
+  String get viewerAuditExporting =>
+      'Exportando el clip… puede tardar unos minutos.';
+
+  @override
+  String get viewerAuditExportTimeout =>
+      'La exportación tardó demasiado y se ha cancelado. Prueba con un recorte más corto o menos efectos.';
+
+  @override
+  String get viewerAuditLeaveTitle => '¿Salir durante la exportación?';
+
+  @override
+  String get viewerAuditLeaveBody =>
+      'No se puede cancelar la exportación: seguirá en segundo plano, pero su resultado se descartará y no se guardará ningún clip.';
+
+  @override
+  String get viewerAuditLeaveStay => 'Seguir esperando';
+
+  @override
+  String get viewerAuditLeaveExit => 'Salir y descartar';
+
+  @override
+  String get viewerAuditNoSource =>
+      'Este clip no tiene un archivo local que se pueda editar.';
+
+  @override
+  String get viewerExportPlayerReleased =>
+      'Vista previa en pausa durante la exportación';
+
+  @override
+  String viewerExportRestoreFailed(String detail) {
+    return 'No se pudo reabrir la vista previa: $detail';
+  }
+
+  @override
+  String get viewerExportRetry => 'Reintentar';
 }

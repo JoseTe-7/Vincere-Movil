@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../../club/club_role.dart';
 import 'author_stamp.dart';
 import 'clip_meta.dart';
+import 'tag_authors.dart';
 import 'templates.dart';
 
 part 'library_database.g.dart';
@@ -131,6 +132,58 @@ class Clubs extends Table {
   TextColumn get name => text()();
   DateTimeColumn get createdAt => dateTime()();
 
+  /// The shared Google Drive folder of the club's public library (null: not linked on this device).
+  TextColumn get publicFolderId => text().nullable()();
+  TextColumn get publicFolderName => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Local cache of what the club has published to its shared folder (the public library). Only the
+/// published metadata lives here, never anything of the private library; [clipId] is the id the
+/// clip has on the device that published it and no foreign key points at the local clips.
+///
+/// [id] is the remote id, `<teamKey>/<clipId>`. [downloaded]/[localClipId]/[localPath] say whether
+/// a copy was imported into this device's library.
+@DataClassName('PublishedClipRow')
+class PublishedClips extends Table {
+  TextColumn get id => text()();
+  TextColumn get clipId => text()();
+  TextColumn get clubId => text().nullable()();
+  TextColumn get teamId => text().nullable()();
+  TextColumn get teamName => text().nullable()();
+  TextColumn get category => text().nullable()();
+  TextColumn get title => text()();
+  TextColumn get notes => text().nullable()();
+
+  /// What it was published with: a session or a recopilación (null: the clip alone).
+  TextColumn get collectionName => text().nullable()();
+  TextColumn get collectionKind => text().nullable()();
+  IntColumn get trimStartMs => integer().nullable()();
+  IntColumn get trimEndMs => integer().nullable()();
+  IntColumn get durationMs => integer().nullable()();
+  TextColumn get authorName => text().nullable()();
+  TextColumn get authorRole => textEnum<ClubRole>().nullable()();
+  TextColumn get authorDeviceId => text().nullable()();
+
+  /// JSON list of `{name, color, authorName, authorRole}`.
+  TextColumn get tagsJson => text().withDefault(const Constant('[]'))();
+  DateTimeColumn get publishedAt => dateTime()();
+  TextColumn get videoFileId => text()();
+  TextColumn get metaFileId => text()();
+  TextColumn get sha256 => text().nullable()();
+  IntColumn get sizeBytes => integer().nullable()();
+  BoolColumn get downloaded => boolean().withDefault(const Constant(false))();
+  TextColumn get localClipId => text().nullable()();
+  TextColumn get localPath => text().nullable()();
+
+  /// Drive file id of the published `<key>.thumb.jpg` (null: published without one).
+  TextColumn get thumbFileId => text().nullable()();
+
+  /// Stable id of the collection it was published with (null for metas that predate it).
+  TextColumn get collectionId => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -148,8 +201,29 @@ class CoachProfiles extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// A team of the club. Players, player categories and exercises still live in the team catalogue
+/// (SharedPreferences, keyed by this id); only the identity of the team is here.
+///
+/// No foreign keys point at it ([Sessions.teamId], [TeamAssignments.teamId]): they keep working with
+/// ids of teams that no longer exist, exactly as when teams lived in SharedPreferences. [clubId] is
+/// null for a team created before any club exists (it is adopted by the first club).
+@DataClassName('TeamRow')
+class Teams extends Table {
+  TextColumn get id => text()();
+  TextColumn get clubId => text().nullable()();
+  TextColumn get name => text()();
+
+  /// Free-text age/level category ("Juvenil", "Senior"...).
+  TextColumn get category => text().nullable()();
+  TextColumn get season => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 /// A role of a coach in a team; a null [teamId] means the whole club (club administrators).
-/// No foreign key on [teamId]: teams live in the team catalogue (SharedPreferences).
+/// No foreign key on [teamId] (see [Teams]).
 @DataClassName('TeamAssignmentRow')
 class TeamAssignments extends Table {
   TextColumn get id => text()();
@@ -217,14 +291,20 @@ class ClipEntry {
 
 /// The Viewer's clip library (SPEC §5.3), Android only. Clip files live next to it; this only
 /// records their paths.
-@DriftDatabase(tables: [TagTemplates, Sessions, Tags, Clips, ClipTags, Clubs, CoachProfiles, TeamAssignments])
+@DriftDatabase(
+  tables: [TagTemplates, Sessions, Tags, Clips, ClipTags, Clubs, CoachProfiles, TeamAssignments, Teams, PublishedClips],
+)
 class LibraryDatabase extends _$LibraryDatabase {
   /// [legacyTagsJson] is the tag set the Viewer kept in shared_preferences (`viewer.tags`); on
   /// first creation it becomes a template of its own, with the same tag ids.
-  LibraryDatabase(super.e, {this.legacyTagsJson, this.clubSeed, String Function()? newId})
+  LibraryDatabase(super.e, {this.legacyTagsJson, this.legacyTeamsJson, this.clubSeed, String Function()? newId})
       : _newId = newId ?? const Uuid().v4;
 
   final String? legacyTagsJson;
+
+  /// The team list TeamsPage kept in shared_preferences (`vincerehandball.teams.v1`); creating the
+  /// database or upgrading it to v7 copies the identity of each team into [teams] (same ids).
+  final String? legacyTeamsJson;
 
   /// What the v5 → v6 migration needs from outside the database (device profile, session teams).
   final ClubSeed? clubSeed;
@@ -236,8 +316,11 @@ class LibraryDatabase extends _$LibraryDatabase {
   /// 5: quick notes on clips (removed in 6).
   /// 6: club, coach profiles and team assignments; sessions know their club and team; clips and
   /// clip tags record their author; quick notes are gone.
+  /// 7: teams move from SharedPreferences to the [teams] table (same ids).
+  /// 8: the club's public library: [publishedClips] cache and the linked shared folder on [clubs].
+  /// 9: published clips cache the thumbnail file id and the stable collection id.
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -247,6 +330,7 @@ class LibraryDatabase extends _$LibraryDatabase {
             await _insertTemplate(t, builtIn: true);
           }
           await _migrateLegacyTags();
+          await importLegacyTeams(legacyTeamsJson);
         },
         // Each version adds its step here (see test/library/migration_test.dart).
         onUpgrade: (m, from, to) async {
@@ -259,6 +343,9 @@ class LibraryDatabase extends _$LibraryDatabase {
             await m.addColumn(sessions, sessions.authorId);
           }
           if (from < 6) await _migrateToClubs(m);
+          if (from < 7 && to >= 7) await _migrateTeams(m);
+          if (from < 8 && to >= 8) await _migratePublicLibrary(m);
+          if (from < 9 && to >= 9) await _migrateCloudIndex(m);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -602,6 +689,23 @@ class LibraryDatabase extends _$LibraryDatabase {
     });
   }
 
+  /// Who applied each tag, by clip id, for the clips of a session (meta links excluded).
+  Stream<Map<String, List<TagAuthorEntry>>> watchSessionTagAuthors(String sessionId) {
+    final query = select(clipTags).join([innerJoin(clips, clips.id.equalsExp(clipTags.clipId))])
+      ..where(clips.sessionId.equals(sessionId));
+    return query.watch().map((rows) {
+      final byClip = <String, List<TagAuthorEntry>>{};
+      for (final r in rows) {
+        final t = r.readTable(clipTags);
+        if (ClipMeta.isMetaId(t.tagId)) continue;
+        byClip.putIfAbsent(t.clipId, () => []).add(
+              TagAuthorEntry(tagId: t.tagId, name: t.authorName, role: t.authorRole, deviceId: t.authorDeviceId),
+            );
+      }
+      return byClip;
+    });
+  }
+
   /// Every clip of every session with its tag ids, oldest first (cross-session recopilaciones).
   Future<List<ClipEntry>> allClipEntries() async {
     final query = (select(clips)..orderBy([(c) => OrderingTerm.asc(c.requestedAt)]))
@@ -757,6 +861,195 @@ class LibraryDatabase extends _$LibraryDatabase {
 
   // endregion
 
+  // region Teams
+
+  /// v6 to v7: creates [teams] and fills it from [legacyTeamsJson]. Nothing is removed from
+  /// SharedPreferences, so a failed import can be repeated with [importLegacyTeams].
+  Future<void> _migrateTeams(Migrator m) async {
+    await m.createTable(teams);
+    await importLegacyTeams(legacyTeamsJson);
+  }
+
+  /// Copies the teams of the legacy JSON list that are not in [teams] yet (by id). Idempotent:
+  /// running it again never duplicates or renames an existing row. Malformed entries are skipped.
+  /// Returns how many teams were added.
+  Future<int> importLegacyTeams(String? json) async {
+    if (json == null || json.isEmpty) return 0;
+    final List<dynamic> decoded;
+    try {
+      final value = jsonDecode(json);
+      if (value is! List) return 0;
+      decoded = value;
+    } catch (_) {
+      return 0;
+    }
+    final club = await _firstClub();
+    final now = DateTime.now();
+    var added = 0;
+    for (final value in decoded) {
+      if (value is! Map || value['id'] is! String || value['name'] is! String) continue;
+      final id = value['id'] as String;
+      if (id.isEmpty) continue;
+      final exists = await (select(teams)..where((t) => t.id.equals(id))).getSingleOrNull();
+      if (exists != null) continue;
+      final category = value['category'];
+      await into(teams).insert(TeamRow(
+        id: id,
+        clubId: club?.id,
+        name: value['name'] as String,
+        category: category is String && category.trim().isNotEmpty ? category.trim() : null,
+        season: null,
+        createdAt: now,
+      ));
+      added++;
+    }
+    return added;
+  }
+
+  Future<ClubRow?> _firstClub() => (select(clubs)
+        ..orderBy([(c) => OrderingTerm.asc(c.createdAt)])
+        ..limit(1))
+      .getSingleOrNull();
+
+  static const _teamOrder = CustomExpression<int>('rowid');
+
+  /// Every team, in creation order.
+  Future<List<TeamRow>> allTeams() =>
+      (select(teams)..orderBy([(t) => OrderingTerm.asc(t.createdAt), (t) => OrderingTerm.asc(_teamOrder)])).get();
+
+  Stream<List<TeamRow>> watchTeams() =>
+      (select(teams)..orderBy([(t) => OrderingTerm.asc(t.createdAt), (t) => OrderingTerm.asc(_teamOrder)])).watch();
+
+  /// Adds a team (nothing happens when [id] exists) in [clubId], else the club of this install.
+  Future<void> insertTeam({
+    required String id,
+    required String name,
+    String? category,
+    String? season,
+    String? clubId,
+  }) async {
+    final club = clubId ?? (await _firstClub())?.id;
+    await into(teams).insert(
+      TeamRow(
+        id: id,
+        clubId: club,
+        name: name.trim(),
+        category: _blankToNull(category),
+        season: _blankToNull(season),
+        createdAt: DateTime.now(),
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
+  }
+
+  Future<void> updateTeam(String id, {required String name, String? category, String? season}) =>
+      (update(teams)..where((t) => t.id.equals(id))).write(TeamsCompanion(
+        name: Value(name.trim()),
+        category: Value(_blankToNull(category)),
+        season: Value(_blankToNull(season)),
+      ));
+
+  /// Deletes the team row only. Sessions and assignments that mention its id are left alone, as
+  /// before; the caller removes the rest of the team's data.
+  Future<void> deleteTeam(String id) => (delete(teams)..where((t) => t.id.equals(id))).go();
+
+  /// Teams created before any club exists belong to the first club once it does.
+  Future<void> adoptOrphanTeams(String clubId) =>
+      (update(teams)..where((t) => t.clubId.isNull())).write(TeamsCompanion(clubId: Value(clubId)));
+
+  static String? _blankToNull(String? v) {
+    final t = v?.trim();
+    return t == null || t.isEmpty ? null : t;
+  }
+
+  // endregion
+
+  // region Public library
+
+  /// v7 to v8: the public-library cache and the folder link of the club. Nothing existing changes.
+  /// A library that went through the v5 to v6 rebuild in this same upgrade already has the columns.
+  Future<void> _migratePublicLibrary(Migrator m) async {
+    final columns = {
+      for (final r in await customSelect('PRAGMA table_info(clubs)').get()) r.read<String>('name'),
+    };
+    if (!columns.contains('public_folder_id')) await m.addColumn(clubs, clubs.publicFolderId);
+    if (!columns.contains('public_folder_name')) await m.addColumn(clubs, clubs.publicFolderName);
+    await m.createTable(publishedClips);
+  }
+
+  /// v8 to v9: thumbnail and collection id of published clips. Both nullable, so existing rows stay
+  /// valid (the next refresh fills them). Idempotent: the table `published_clips` just created by
+  /// the v7 to v8 step of this same upgrade already has them.
+  Future<void> _migrateCloudIndex(Migrator m) async {
+    final columns = {
+      for (final r in await customSelect('PRAGMA table_info(published_clips)').get()) r.read<String>('name'),
+    };
+    if (!columns.contains('thumb_file_id')) await m.addColumn(publishedClips, publishedClips.thumbFileId);
+    if (!columns.contains('collection_id')) await m.addColumn(publishedClips, publishedClips.collectionId);
+  }
+
+  /// Links (or, with a null [folderId], unlinks) the shared Drive folder of [clubId]. Switching to
+  /// another folder forgets the cached publications: they belonged to the previous one.
+  Future<void> setPublicFolder(String clubId, {String? folderId, String? folderName}) => transaction(() async {
+        final club = await (select(clubs)..where((c) => c.id.equals(clubId))).getSingleOrNull();
+        if (club == null) return;
+        if (club.publicFolderId != folderId) {
+          await (delete(publishedClips)..where((p) => p.clubId.equals(clubId))).go();
+        }
+        await (update(clubs)..where((c) => c.id.equals(clubId))).write(
+          ClubsCompanion(publicFolderId: Value(folderId), publicFolderName: Value(folderName)),
+        );
+      });
+
+  Stream<List<PublishedClipRow>> watchPublished(String? clubId) => (select(publishedClips)
+        ..where((p) => clubId == null ? p.clubId.isNull() : p.clubId.equals(clubId))
+        ..orderBy([(p) => OrderingTerm.desc(p.publishedAt), (p) => OrderingTerm.asc(p.id)]))
+      .watch();
+
+  Future<List<PublishedClipRow>> publishedOf(String? clubId) => (select(publishedClips)
+        ..where((p) => clubId == null ? p.clubId.isNull() : p.clubId.equals(clubId))
+        ..orderBy([(p) => OrderingTerm.desc(p.publishedAt), (p) => OrderingTerm.asc(p.id)]))
+      .get();
+
+  Future<PublishedClipRow?> publishedById(String id) =>
+      (select(publishedClips)..where((p) => p.id.equals(id))).getSingleOrNull();
+
+  /// Adds or updates one publication keeping the local copy information of an existing row.
+  Future<void> upsertPublished(PublishedClipRow row) => transaction(() async {
+        final old = await publishedById(row.id);
+        await into(publishedClips).insertOnConflictUpdate(
+          old == null
+              ? row
+              : row.copyWith(downloaded: old.downloaded, localClipId: Value(old.localClipId), localPath: Value(old.localPath)),
+        );
+      });
+
+  /// Makes the cache of [clubId] exactly [remote] (what the shared folder holds now): rows that are
+  /// gone are removed, the others updated, and the local copy information is kept.
+  Future<void> replacePublishedSnapshot(String? clubId, List<PublishedClipRow> remote) => transaction(() async {
+        final ids = [for (final r in remote) r.id];
+        await (delete(publishedClips)
+              ..where((p) => (clubId == null ? p.clubId.isNull() : p.clubId.equals(clubId)) & p.id.isNotIn(ids)))
+            .go();
+        for (final r in remote) {
+          await upsertPublished(r);
+        }
+      });
+
+  Future<void> deletePublished(String id) => (delete(publishedClips)..where((p) => p.id.equals(id))).go();
+
+  Future<void> markPublishedDownloaded(String id, {required String localClipId, required String localPath}) =>
+      (update(publishedClips)..where((p) => p.id.equals(id))).write(
+        PublishedClipsCompanion(downloaded: const Value(true), localClipId: Value(localClipId), localPath: Value(localPath)),
+      );
+
+  /// Origin clip ids this club has published, for the "published" badge of the private library.
+  Stream<Set<String>> watchPublishedClipIds(String? clubId) => watchPublished(clubId).map((rows) => {
+        for (final r in rows) r.clipId,
+      });
+
+  // endregion
+
   // region Club migration
 
   /// v5 → v6 (see [clubSeed]): new tables and columns, then a default club with the device owner as
@@ -776,11 +1069,15 @@ class LibraryDatabase extends _$LibraryDatabase {
       await m.addColumn(clips, clips.authorRole);
       await m.addColumn(clips, clips.authorDeviceId);
     }
-    await m.addColumn(clipTags, clipTags.authorName);
-    await m.addColumn(clipTags, clipTags.authorRole);
-    await m.addColumn(clipTags, clipTags.authorDeviceId);
-    await m.addColumn(clipTags, clipTags.eventId);
-    await m.addColumn(clipTags, clipTags.hostSeq);
+    final tagColumns = {
+      for (final r in await customSelect('PRAGMA table_info(clip_tags)').get()) r.read<String>('name'),
+    };
+    if (!tagColumns.contains('author_name')) await m.addColumn(clipTags, clipTags.authorName);
+    if (!tagColumns.contains('author_role')) await m.addColumn(clipTags, clipTags.authorRole);
+    if (!tagColumns.contains('author_device_id')) await m.addColumn(clipTags, clipTags.authorDeviceId);
+    if (!tagColumns.contains('event_id')) await m.addColumn(clipTags, clipTags.eventId);
+    if (!tagColumns.contains('host_seq')) await m.addColumn(clipTags, clipTags.hostSeq);
+    await customStatement('DROP INDEX IF EXISTS clip_tags_event_id');
     await m.createIndex(clipTagsEventId);
     await customStatement('DROP TABLE IF EXISTS clip_quick_notes');
     final club = await seedDefaultClub(clubSeed);

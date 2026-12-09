@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:vincere_handball/app/theme.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -124,7 +125,7 @@ class ClipList extends ConsumerWidget {
                     padding: const EdgeInsetsDirectional.only(start: 8),
                     child: ChoiceChip(
                       key: ValueKey('filter-${t.id}'),
-                      avatar: Icon(Icons.circle, size: 14, color: t.colour),
+                      avatar: Icon(Icons.circle, size: 18, color: t.colour),
                       label: Text(t.label(l10n)),
                       selected: filter == t.id,
                       onSelected: (_) => select(filter == t.id ? null : t.id),
@@ -463,7 +464,7 @@ class _Thumbnail extends ConsumerWidget {
                       flex: 5,
                       child: Align(
                         alignment: Alignment.topRight,
-                        child: _ClipImageLabel(text: title, color: const Color(0xCC071426)),
+                        child: _ClipImageLabel(text: title, color: VincerePalette.of(context).heroSurface.withValues(alpha: .8)),
                       ),
                     ),
                   ],
@@ -518,7 +519,7 @@ class _ClipImageLabel extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            color: color.computeLuminance() > 0.48 ? const Color(0xFF102033) : Colors.white,
+            color: color.computeLuminance() > 0.48 ? VincerePalette.of(context).heroSurface : VincerePalette.of(context).onHero,
             fontSize: 8.5,
             fontWeight: FontWeight.w600,
             height: 1.1,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:vincere_handball/app/ui_kit.dart';
 
-/// Card with a tinted icon badge, a title and its controls.
+/// Flat settings group: an editorial header, an optional hint and its controls, closed by a divider.
 class SettingsPanel extends StatelessWidget {
   const SettingsPanel({super.key, required this.icon, required this.title, this.subtitle, required this.child});
 
@@ -13,28 +14,19 @@ class SettingsPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: scheme.primary.withValues(alpha: .14),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(padding: const EdgeInsets.all(8), child: Icon(icon, size: 22, color: scheme.primary)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
-          ]),
-          if (subtitle case final subtitle?)
-            Padding(padding: const EdgeInsets.only(top: 8), child: Text(subtitle, style: theme.textTheme.bodySmall)),
-          const SizedBox(height: 14),
-          child,
-        ]),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SectionHeader.editorial(title, trailing: Icon(icon, size: 18, color: scheme.onSurfaceVariant)),
+        if (subtitle case final subtitle?)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+          ),
+        child,
+        const SizedBox(height: 12),
+        Divider(height: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: .6)),
+      ]),
     );
   }
 }

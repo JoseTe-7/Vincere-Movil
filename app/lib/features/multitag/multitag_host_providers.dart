@@ -16,3 +16,11 @@ final taggerRosterProvider = StreamProvider.autoDispose<List<TaggerInfo>>((ref) 
   yield host.roster;
   yield* host.rosterChanges;
 });
+
+/// Live feed of what the taggers do (newest last): lets the host see its colleagues' tags, with
+/// author, as they happen.
+final taggerActivityProvider = StreamProvider.autoDispose<List<TagEvent>>((ref) async* {
+  final host = ref.watch(taggerHostProvider);
+  yield host.activity;
+  yield* host.activityChanges;
+});

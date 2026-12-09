@@ -20,6 +20,7 @@ import 'data/clip_meta.dart';
 import 'data/library_connection.dart';
 import 'data/library_database.dart';
 import 'data/library_files.dart';
+import 'data/tag_authors.dart';
 import 'data/templates.dart';
 import '../../core/initial_data.dart';
 import '../club/club_providers.dart';
@@ -34,6 +35,7 @@ final libraryDatabaseProvider = Provider<LibraryDatabase>((ref) {
   final db = LibraryDatabase(
     openLibraryConnection(),
     legacyTagsJson: prefs.getString(TagsNotifier.storageKey),
+    legacyTeamsJson: prefs.getString(TeamCatalog.teamsKey),
     clubSeed: _clubSeedFrom(prefs),
   );
   ref.onDispose(db.close);
@@ -456,7 +458,12 @@ final sessionClipsProvider = StreamProvider.autoDispose.family<List<ClipEntry>, 
   (ref, sessionId) => ref.watch(libraryDatabaseProvider).watchSessionClips(sessionId),
 );
 
-final libraryTemplatesProvider = StreamProvider.autoDispose<List<TemplateRow>>(
+/// Who applied each tag of the clips of a session, by clip id.
+final sessionTagAuthorsProvider = StreamProvider.autoDispose.family<Map<String, List<TagAuthorEntry>>, String>(
+  (ref, sessionId) => ref.watch(libraryDatabaseProvider).watchSessionTagAuthors(sessionId),
+);
+
+final libraryTemplatesProvider =StreamProvider.autoDispose<List<TemplateRow>>(
   (ref) => ref.watch(libraryDatabaseProvider).watchTemplates(),
 );
 

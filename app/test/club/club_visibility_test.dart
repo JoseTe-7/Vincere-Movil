@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vincere_handball/core/capabilities.dart';
 import 'package:vincere_handball/core/preferences.dart';
 import 'package:vincere_handball/features/club/club_providers.dart';
+import 'package:vincere_handball/features/club/club_repository.dart';
+import 'package:vincere_handball/features/club/club_scope.dart';
 import 'package:vincere_handball/features/club/club_role.dart';
 import 'package:vincere_handball/features/library/data/library_database.dart';
 import 'package:vincere_handball/features/library/library_providers.dart';
@@ -108,6 +112,62 @@ void main() {
     expect(container.read(clubScopeProvider).isClubAdmin, isFalse);
     expect(container.read(visibleTeamIdsProvider), {'team-b'});
     expect(await visibleSessions(), ['B', 'Vieja']);
+  });
+
+  group('fail-closed scope', () {
+    Future<ProviderContainer> build({
+      required Map<String, Object> prefs,
+      required Stream<ClubRow?> Function() club,
+    }) async {
+      SharedPreferences.setMockInitialValues({'profile.analystId': 'OWNER1234567', 'profile.name': 'Ana Ruiz', ...prefs});
+      final sp = await SharedPreferences.getInstance();
+      return ProviderContainer(overrides: [
+        sharedPreferencesProvider.overrideWithValue(sp),
+        libraryDatabaseProvider.overrideWithValue(db),
+        capabilitiesProvider.overrideWithValue(Capabilities.nativeAndroid),
+        clubProvider.overrideWith((ref) => club()),
+      ]);
+    }
+
+    test('loading with a known coach shows nothing; fresh install without coach stays open', () async {
+      final never = StreamController<ClubRow?>.broadcast();
+      addTearDown(never.close);
+      final withCoach = await build(prefs: {'club.activeCoachId': 'c1'}, club: () => never.stream);
+      addTearDown(withCoach.dispose);
+      withCoach.listen(clubScopeProvider, (_, _) {});
+      expect(withCoach.read(clubScopeProvider), ClubScope.closed);
+      expect(withCoach.read(visibleTeamIdsProvider), isEmpty);
+      expect(withCoach.read(seesUnassignedSessionsProvider), isFalse);
+
+      final fresh = await build(prefs: {}, club: () => never.stream);
+      addTearDown(fresh.dispose);
+      fresh.listen(clubScopeProvider, (_, _) {});
+      expect(fresh.read(clubScopeProvider), ClubScope.open);
+      expect(fresh.read(visibleTeamIdsProvider), isNull);
+    });
+
+    test('a read error is closed', () async {
+      final c = await build(prefs: {}, club: () => Stream<ClubRow?>.error(StateError('boom')));
+      addTearDown(c.dispose);
+      c.listen(clubScopeProvider, (_, _) {});
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(c.read(clubScopeProvider), ClubScope.closed);
+    });
+
+    test('once loaded the administrator sees everything again', () async {
+      final c = await build(prefs: {'club.activeCoachId': 'ghost'}, club: () => ClubRepository(db).watchClub());
+      addTearDown(c.dispose);
+      c
+        ..listen(clubCoachesProvider, (_, _) {})
+        ..listen(clubAssignmentsProvider, (_, _) {})
+        ..listen(clubScopeProvider, (_, _) {});
+      await c.read(clubProvider.future);
+      await c.read(clubCoachesProvider.future);
+      await c.read(clubAssignmentsProvider.future);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(c.read(clubScopeProvider).isClubAdmin, isTrue);
+      expect(c.read(visibleTeamIdsProvider), isNull);
+    });
   });
 
   test('fitness coach maps to assistant coach', () {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import 'package:vincere_handball/app/navigation_leading.dart';
 
+import 'package:vincere_handball/app/ui_kit.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../viewer/tags/tags.dart';
 import '../../viewer/tags/tag_editor_page.dart';
@@ -41,29 +42,30 @@ class TemplatesPage extends ConsumerWidget {
         key: const ValueKey('template-create'),
         onPressed: () => _create(context, ref),
         icon: const Icon(Icons.add),
-        label: const Text('Nueva plantilla'),
+        label: Text(l10n.libraryTemplatesNew),
       ),
       body: SafeArea(
         child: templates.isEmpty
-            ? const Center(child: Text('Todavía no hay plantillas.'))
-            : ListView.separated(
+            ? Center(child: Text(l10n.libraryTemplatesEmpty))
+            : ListView(
                 padding: const EdgeInsets.only(bottom: 96, top: 8),
-                itemCount: templates.length,
-                separatorBuilder: (context, index) => const Divider(height: 1),
-                itemBuilder: (context, i) {
-                  final template = templates[i];
-                  return ListTile(
-                    key: ValueKey('template-${template.id}'),
-                    minTileHeight: 68,
-                    leading: Icon(template.builtIn ? Icons.label_outline : Icons.folder_special_outlined),
-                    title: Text(templateLabel(l10n, template)),
-                    subtitle: Text(template.builtIn ? 'Plantilla incluida' : 'Plantilla personal'),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => TemplateEditorPage(templateId: template.id)),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                  );
-                },
+                children: [
+                  GroupedSection(
+                    children: [
+                      for (final template in templates)
+                        GroupedTile(
+                          key: ValueKey('template-${template.id}'),
+                          icon: template.builtIn ? Icons.label_outline : Icons.folder_special_outlined,
+                          title: templateLabel(l10n, template),
+                          subtitle: template.builtIn ? l10n.libraryTemplateSubtitleBuiltIn : l10n.libraryTemplateSubtitlePersonal,
+                          chevron: true,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(builder: (_) => TemplateEditorPage(templateId: template.id)),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ),
       ),
     );
@@ -112,7 +114,7 @@ class _TemplateEditorPageState extends ConsumerState<TemplateEditorPage> {
     final template = _template;
     if (template == null || _saving) return;
     if (!template.builtIn && _name.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Escribe un nombre para la plantilla.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).libraryTemplateNameRequired)));
       return;
     }
     setState(() => _saving = true);
@@ -122,7 +124,7 @@ class _TemplateEditorPageState extends ConsumerState<TemplateEditorPage> {
       await db.replaceTags(template.id, _tags);
       if (mounted) Navigator.of(context).pop();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudieron guardar los cambios: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).libraryTemplateSaveFailed('$error'))));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -147,7 +149,7 @@ class _TemplateEditorPageState extends ConsumerState<TemplateEditorPage> {
               leading: const VincereNavigationLeading(),
               leadingWidth: 104,
             ),
-            body: Center(child: Text('No se pudo abrir la plantilla: ${snapshot.error}')),
+            body: Center(child: Text(l10n.libraryTemplateOpenFailed('${snapshot.error}'))),
           );
         }
         if (!_loaded || template == null) {
@@ -165,14 +167,14 @@ class _TemplateEditorPageState extends ConsumerState<TemplateEditorPage> {
         leadingWidth: 104,
             title: Text(templateLabel(l10n, template)),
             actions: [
-              TextButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Guardando…' : 'Guardar')),
+              TextButton(onPressed: _saving ? null : _save, child: Text(_saving ? l10n.libraryTemplateSaving : l10n.libraryDialogSave)),
             ],
           ),
           floatingActionButton: FloatingActionButton.extended(
             key: const ValueKey('template-tag-add'),
             onPressed: _addTag,
             icon: const Icon(Icons.add),
-            label: const Text('Añadir etiqueta'),
+            label: Text(l10n.libraryTemplateAddTag),
           ),
           body: SafeArea(
             child: Column(
@@ -184,14 +186,15 @@ class _TemplateEditorPageState extends ConsumerState<TemplateEditorPage> {
                       key: const ValueKey('template-name'),
                       controller: _name,
                       textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(labelText: 'Nombre de la plantilla', border: OutlineInputBorder()),
+                      decoration: InputDecoration(labelText: l10n.libraryTemplateNameLabel, border: const OutlineInputBorder()),
                     ),
                   ),
                 Expanded(
                   child: _tags.isEmpty
-                      ? const Center(child: Text('Esta plantilla no tiene etiquetas todavía. Añade la primera.'))
+                      ? Center(child: Text(l10n.libraryTemplateNoTags))
                       : ReorderableListView.builder(
                           padding: const EdgeInsets.only(bottom: 96, top: 4),
+                          buildDefaultDragHandles: false,
                           itemCount: _tags.length,
                           onReorderItem: (oldIndex, newIndex) => setState(() {
                             _tags.insert(newIndex, _tags.removeAt(oldIndex));
@@ -199,18 +202,32 @@ class _TemplateEditorPageState extends ConsumerState<TemplateEditorPage> {
                           itemBuilder: (context, i) {
                             final tag = _tags[i];
                             final label = tag.name ?? builtInLabel(l10n, tag.id ?? '') ?? tag.id ?? '';
-                            return ListTile(
+                            return Column(
                               key: ValueKey(tag.id),
-                              leading: Icon(Icons.circle, color: Color(tag.color), size: 24),
-                              title: Text(label),
-                              onTap: () => _editTag(i),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(tooltip: 'Eliminar etiqueta', onPressed: () => setState(() => _tags.removeAt(i)), icon: const Icon(Icons.delete_outline)),
-                                  ReorderableDragStartListener(index: i, child: const Padding(padding: EdgeInsets.all(12), child: Icon(Icons.drag_handle))),
-                                ],
-                              ),
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                InkWell(
+                                  onTap: () => _editTag(i),
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(minHeight: 56),
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(left: 16),
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.circle, color: Color(tag.color), size: 24),
+                                          const SizedBox(width: 14),
+                                          Expanded(
+                                            child: Text(label, style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                                          ),
+                                          IconButton(tooltip: l10n.libraryTemplateRemoveTag, onPressed: () => setState(() => _tags.removeAt(i)), icon: const Icon(Icons.delete_outline)),
+                                          ReorderableDragStartListener(index: i, child: const Padding(padding: EdgeInsets.all(12), child: Icon(Icons.drag_handle))),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (i < _tags.length - 1) Divider(height: 1, thickness: 1, indent: 16, color: Theme.of(context).dividerColor),
+                              ],
                             );
                           },
                         ),
@@ -242,24 +259,27 @@ class _CreateTemplateDialogState extends State<_CreateTemplateDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Nueva plantilla'),
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+        title: Text(l10n.libraryTemplatesNew),
         content: SizedBox(
           width: 420,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: _name, autofocus: true, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'Nombre'), textCapitalization: TextCapitalization.sentences),
+              TextField(controller: _name, autofocus: true, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: l10n.librarySessionName), textCapitalization: TextCapitalization.sentences),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: _sport,
-                decoration: const InputDecoration(labelText: 'Deporte'),
-                items: const [
-                  DropdownMenuItem(value: 'handball', child: Text('Balonmano')),
-                  DropdownMenuItem(value: 'football', child: Text('Fútbol')),
-                  DropdownMenuItem(value: 'basketball', child: Text('Baloncesto')),
-                  DropdownMenuItem(value: 'hockey', child: Text('Hockey')),
-                  DropdownMenuItem(value: 'generic', child: Text('Genérico / otro')),
+              PickerField<String>(
+                key: const ValueKey('template-sport'),
+                label: l10n.libraryTemplateSport,
+                selected: _sport,
+                items: [
+                  PickerItem(value: 'handball', label: l10n.libraryTemplateHandball),
+                  PickerItem(value: 'football', label: l10n.libraryTemplateFootball),
+                  PickerItem(value: 'basketball', label: l10n.libraryTemplateBasketball),
+                  PickerItem(value: 'hockey', label: l10n.libraryTemplateHockey),
+                  PickerItem(value: 'generic', label: l10n.libraryTemplateSportGeneric),
                 ],
                 onChanged: (value) => setState(() => _sport = value ?? 'handball'),
               ),
@@ -267,12 +287,13 @@ class _CreateTemplateDialogState extends State<_CreateTemplateDialog> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.viewerTagCancel)),
           FilledButton(
             key: const ValueKey('template-create-ok'),
             onPressed: _name.text.trim().isEmpty ? null : () => Navigator.pop(context, (name: _name.text.trim(), sport: _sport)),
-            child: const Text('Crear'),
+            child: Text(l10n.libraryTemplateCreate),
           ),
         ],
       );
+  }
 }

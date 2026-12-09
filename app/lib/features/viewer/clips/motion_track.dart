@@ -132,7 +132,7 @@ class MotionTrack {
   /// The RDP distance is the "synchronised" one: how far a sample is from where the straight
   /// segment between the kept neighbours would be *at the same instant*, so pauses and speed
   /// changes of the gesture survive, not only its shape.
-  static MotionTrack simplify(Iterable<MotionKey> raw, {double epsilon = simplifyEpsilon}) {
+  static MotionTrack simplify(Iterable<MotionKey> raw, {double epsilon = simplifyEpsilon, int limit = maxKeys}) {
     final samples = _normalise(raw);
     if (samples.length <= 2) return MotionTrack(samples);
     final spaced = <MotionKey>[samples.first];
@@ -146,7 +146,7 @@ class MotionTrack {
     spaced.add(lastSample);
     var eps = epsilon;
     var kept = _rdp(spaced, eps);
-    while (kept.length > maxKeys) {
+    while (kept.length > limit && kept.length > 2) {
       eps *= 1.5;
       kept = _rdp(spaced, eps);
     }
@@ -200,7 +200,7 @@ class MotionTrack {
         keys.add(MotionKey((item[0] as num).round(), (item[1] as num).toDouble(), (item[2] as num).toDouble()));
       }
     }
-    final track = MotionTrack(keys);
+    final track = keys.length > maxKeys ? MotionTrack.simplify(keys) : MotionTrack(keys);
     return track.isEmpty ? null : track;
   }
 
@@ -241,7 +241,8 @@ class MotionRecorder {
   MotionTrack provisional() => MotionTrack(rawKeys);
 
   /// Simplified result; the kept [prefix] is not touched.
-  MotionTrack finish() => MotionTrack([..._prefix, ...MotionTrack.simplify(_raw).keys]);
+  MotionTrack finish() =>
+      MotionTrack([..._prefix, ...MotionTrack.simplify(_raw, limit: math.max(2, MotionTrack.maxKeys - _prefix.length)).keys]);
 }
 
 /// Estimates the video position between the coarse updates of the platform player so a drawing can

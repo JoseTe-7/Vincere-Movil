@@ -1,4 +1,4 @@
-import 'dart:ui' show ImageFilter;
+import 'dart:ui' show FontFeature, ImageFilter;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:replay_capture_android/replay_capture_android.dart';
 import 'package:replay_protocol/replay_protocol.dart' show RecordingEndReason, hotThermalStatus;
 import 'package:vincere_handball/app/navigation_leading.dart';
+import 'package:vincere_handball/app/ui_kit.dart';
 
 import '../../core/orientation_lock.dart';
 import '../../l10n/app_localizations.dart';
@@ -56,11 +57,26 @@ class CameraPage extends ConsumerWidget {
         )),
       ));
     });
-    return OrientationLock(child: operating ? const _OperatingView() : const _SetupView());
+    // Portrait and both landscapes: the HUD reflows with the device (SPEC UX §2), so no lock to one.
+    return OrientationLock(
+      orientations: const [
+        DeviceOrientation.portraitUp,
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ],
+      child: operating ? const _OperatingView() : const _SetupView(),
+    );
   }
 }
 
 // region Setup mode: Studio HUD
+
+/// Tabular figures so counters and status values do not jitter as they change.
+const _tabular = [FontFeature.tabularFigures()];
+
+/// Duration of the portrait/landscape HUD transition (zero when the system asks to reduce motion).
+Duration _hudDuration(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 250);
 
 /// Dark "broadcast" theme used by every overlay drawn on top of the viewfinder, whatever the app theme.
 ThemeData _hudTheme(BuildContext context) {
@@ -87,15 +103,20 @@ ThemeData _hudTheme(BuildContext context) {
     ),
     cardTheme: theme.cardTheme.copyWith(color: panelStart, surfaceTintColor: Colors.transparent),
     inputDecorationTheme: theme.inputDecorationTheme.copyWith(filled: true, fillColor: panelEnd),
-    dividerColor: Colors.white24,
+    dividerColor: palette.onHero.withValues(alpha: .24),
     textTheme: theme.textTheme.apply(bodyColor: palette.onHero, displayColor: palette.onHero),
   );
 }
 
-/// Setup mode as a broadcast control room: the viewfinder fills the screen and everything else is a
-/// floating HUD layer: a status bar on top, alerts on the left, and a bottom dock that separates
-/// the *connection* (status chips, quick invitation) from the *recording* controls. Pairing lives
-/// in its own invitation card and the technical settings in a sliding panel.
+/// Setup mode as a broadcast control room that adapts to the device orientation: the viewfinder
+/// fills the screen and everything else is a floating HUD layer.
+///
+/// * Portrait: top bar (navigation + actions), status pill and chips wrapping below it, alerts in
+///   the middle and the power-saving button docked at the bottom.
+/// * Landscape: one compact HUD row on top (navigation, live pill and chips), alerts on the left and
+///   a side column on the right with the quick actions and the power-saving button.
+///
+/// Pairing lives in the invitation sheet and the technical settings in the technical panel.
 class _SetupView extends ConsumerWidget {
   const _SetupView();
 
@@ -107,18 +128,29 @@ class _SetupView extends ConsumerWidget {
       child: Builder(builder: (context) {
         return Scaffold(
           backgroundColor: Colors.black,
-          body: Stack(fit: StackFit.expand, children: [
-            Positioned.fill(child: _Preview(state: state)),
-            const Positioned(left: 0, right: 0, top: 0, height: 120, child: _Scrim(top: true)),
-            const Positioned(left: 0, right: 0, bottom: 0, height: 150, child: _Scrim(top: false)),
-            SafeArea(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                _TopHud(state: state),
-                Expanded(child: _AlertLayer(state: state)),
-                _BottomDock(state: state),
-              ]),
-            ),
-          ]),
+          body: LayoutBuilder(builder: (context, constraints) {
+            final landscape = constraints.maxWidth > constraints.maxHeight;
+            return Stack(fit: StackFit.expand, children: [
+              Positioned.fill(child: _Preview(state: state)),
+              const Positioned(left: 0, right: 0, top: 0, height: 110, child: _Scrim(begin: Alignment.topCenter)),
+              if (landscape)
+                const Positioned(right: 0, top: 0, bottom: 0, width: 220, child: _Scrim(begin: Alignment.centerRight))
+              else
+                const Positioned(left: 0, right: 0, bottom: 0, height: 150, child: _Scrim(begin: Alignment.bottomCenter)),
+              SafeArea(
+                child: AnimatedSwitcher(
+                  duration: _hudDuration(context),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  layoutBuilder: (current, previous) =>
+                      Stack(fit: StackFit.expand, children: [...previous, ?current]),
+                  child: landscape
+                      ? _LandscapeHud(key: const Key('hud-landscape'), state: state)
+                      : _PortraitHud(key: const Key('hud-portrait'), state: state),
+                ),
+              ),
+            ]);
+          }),
         );
       }),
     );
@@ -126,123 +158,244 @@ class _SetupView extends ConsumerWidget {
 }
 
 class _Scrim extends StatelessWidget {
-  const _Scrim({required this.top});
+  const _Scrim({required this.begin});
 
-  final bool top;
+  /// Edge of the screen where the shade is darkest.
+  final Alignment begin;
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: top ? Alignment.topCenter : Alignment.bottomCenter,
-              end: top ? Alignment.bottomCenter : Alignment.topCenter,
-              colors: const [Color(0xCC000000), Color(0x00000000)],
-            ),
+  Widget build(BuildContext context) {
+    final scrim = VincerePalette.of(context).scrim;
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: begin,
+            end: Alignment(-begin.x, -begin.y),
+            colors: [scrim.withValues(alpha: .8), scrim.withValues(alpha: 0)],
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
-/// Status bar of the HUD: navigation, connection state, pairing code chip and panel shortcuts.
-class _TopHud extends ConsumerWidget {
-  const _TopHud({required this.state});
+/// Portrait HUD: top bar, wrapping status chips, alerts and the bottom dock.
+class _PortraitHud extends ConsumerWidget {
+  const _PortraitHud({super.key, required this.state});
 
   final CameraSessionState state;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final server = ref.watch(cameraServerProvider);
-    final stats = state.stats;
-    final live = state.phase == CameraPhase.running && server.viewers > 0;
-    final ready = state.phase == CameraPhase.running;
-    final statusColor = live ? const Color(0xFF3DDC84) : (ready ? const Color(0xFFFFC857) : Colors.white54);
-    final statusText = live ? 'EN EMISIÓN' : (ready ? 'LISTA' : 'INICIANDO');
-
-    Widget chip(IconData icon, String text, {Color? color}) => _Glass(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 15, color: color ?? Colors.white70),
-            const SizedBox(width: 5),
-            Text(text, style: theme.textTheme.labelMedium?.copyWith(color: Colors.white)),
-          ]),
-        );
-
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SizedBox(
         height: 56,
         child: Row(children: [
-          IconTheme(data: const IconThemeData(color: Colors.white), child: const VincereNavigationLeading()),
-          Flexible(
-            child: Text(
-              l10n.roleCamera,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
-            ),
-          ),
-          const SizedBox(width: 10),
-          _Glass(
-            tint: statusColor,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.circle, size: 9, color: statusColor),
-              const SizedBox(width: 6),
-              Text(statusText, style: theme.textTheme.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
-            ]),
-          ),
-          const Spacer(),
-          IconButton(
-            key: const Key('camera-invite-button'),
-            tooltip: 'Invitar a un visor',
-            icon: const Icon(Icons.qr_code_2_rounded, color: Colors.white),
-            onPressed: () => showInviteSheet(context),
-          ),
-          IconButton(
-            key: const Key('camera-panel-button'),
-            tooltip: 'Panel técnico',
-            icon: const Icon(Icons.tune_rounded, color: Colors.white),
-            onPressed: () => _openPanel(context),
-          ),
-          IconButton(
-            tooltip: l10n.switchRole,
-            icon: const Icon(Icons.swap_horiz, color: Colors.white),
-            onPressed: () async {
-              await ref.read(roleProvider.notifier).clear();
-              if (context.mounted) context.go('/');
-            },
-          ),
+          const _HudNavigation(),
+          Expanded(child: _HudTitle()),
+          const _HudActions(),
           const SizedBox(width: 4),
         ]),
       ),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Row(children: [
-          GestureDetector(
-            key: const Key('camera-code-chip'),
-            onTap: () => showInviteSheet(context),
-            child: chip(Icons.pin_outlined, 'Código ${spacedPairingCode(server.code)}', color: theme.colorScheme.primary),
+        child: _StatusStrip(state: state, wrap: true),
+      ),
+      Expanded(child: _AlertLayer(state: state)),
+      _BottomDock(state: state),
+    ]);
+  }
+}
+
+/// Landscape HUD: a single compact status row, alerts on the left and controls in a side column.
+class _LandscapeHud extends ConsumerWidget {
+  const _LandscapeHud({super.key, required this.state});
+
+  final CameraSessionState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(
+            height: 56,
+            child: Row(children: [
+              const _HudNavigation(),
+              Flexible(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 110), child: _HudTitle())),
+              const SizedBox(width: 10),
+              Expanded(child: _StatusStrip(state: state, wrap: false)),
+            ]),
           ),
-          const SizedBox(width: 8),
-          chip(Icons.people_alt_rounded, '${server.viewers}', color: server.viewers > 0 ? const Color(0xFF3DDC84) : null),
-          const SizedBox(width: 8),
-          TaggersHostChip(builder: (label) => chip(Icons.groups_rounded, label)),
-          if (stats != null) ...[
-            const SizedBox(width: 8),
-            chip(Icons.speed_rounded, '${stats.fps.round()} fps'),
-            const SizedBox(width: 8),
-            chip(
-              stats.plugged ? Icons.battery_charging_full_rounded : Icons.battery_4_bar_rounded,
-              stats.batteryPercent == null ? '–' : '${stats.batteryPercent}%',
-              color: stats.plugged ? const Color(0xFF3DDC84) : const Color(0xFFFFC857),
-            ),
-          ],
+          Expanded(child: _AlertLayer(state: state)),
         ]),
       ),
+      SizedBox(
+        width: 200,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 12, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const _Glass(
+              radius: kControlRadius,
+              padding: EdgeInsets.symmetric(horizontal: 4),
+              child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [_HudActions()]),
+            ),
+            const Spacer(),
+            _PowerSaverButton(
+              compact: true,
+              enabled: state.session != null && state.phase == CameraPhase.running,
+              onPressed: () => _startPowerSaving(ref),
+            ),
+          ]),
+        ),
+      ),
     ]);
+  }
+}
+
+void _startPowerSaving(WidgetRef ref) {
+  HapticFeedback.mediumImpact();
+  ref.read(cameraSessionProvider.notifier).startOperating();
+}
+
+class _HudNavigation extends StatelessWidget {
+  const _HudNavigation();
+
+  @override
+  Widget build(BuildContext context) => IconTheme(
+        data: IconThemeData(color: VincerePalette.of(context).onScrim),
+        child: const VincereNavigationLeading(),
+      );
+}
+
+class _HudTitle extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Text(
+        AppLocalizations.of(context).roleCamera,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: VincerePalette.of(context).onScrim,
+              fontWeight: FontWeight.w800,
+            ),
+      );
+}
+
+/// Invite, technical panel and switch-role shortcuts.
+class _HudActions extends ConsumerWidget {
+  const _HudActions();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final color = VincerePalette.of(context).onScrim;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      IconButton(
+        key: const Key('camera-invite-button'),
+        tooltip: l10n.l10nFixCameraInviteViewer,
+        icon: Icon(Icons.qr_code_2_rounded, color: color),
+        onPressed: () => showInviteSheet(context),
+      ),
+      IconButton(
+        key: const Key('camera-panel-button'),
+        tooltip: l10n.l10nFixCameraTechPanel,
+        icon: Icon(Icons.tune_rounded, color: color),
+        onPressed: () => _openPanel(context),
+      ),
+      IconButton(
+        tooltip: l10n.switchRole,
+        icon: Icon(Icons.swap_horiz, color: color),
+        onPressed: () async {
+          await ref.read(roleProvider.notifier).clear();
+          if (context.mounted) context.go('/');
+        },
+      ),
+    ]);
+  }
+}
+
+/// Live pill plus connection chips (pairing code, viewers, taggers, fps, battery). [wrap] flows
+/// them over several lines (portrait); otherwise they stay on one line, scaled down to fit.
+class _StatusStrip extends ConsumerWidget {
+  const _StatusStrip({required this.state, required this.wrap});
+
+  final CameraSessionState state;
+  final bool wrap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final palette = VincerePalette.of(context);
+    final server = ref.watch(cameraServerProvider);
+    final stats = state.stats;
+    final live = state.phase == CameraPhase.running && server.viewers > 0;
+    final ready = state.phase == CameraPhase.running;
+    final statusColor = live ? palette.success : (ready ? palette.favorite : palette.onScrim.withValues(alpha: .54));
+    final l10n = AppLocalizations.of(context);
+    final statusText = live ? l10n.l10nFixCameraStatusLive : (ready ? l10n.l10nFixCameraStatusReady : l10n.l10nFixCameraStatusStarting);
+
+    Widget chip(IconData icon, String text, {Color? color}) => _Glass(
+          radius: kChipRadius,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 15, color: color ?? palette.onScrim.withValues(alpha: .7)),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                text,
+                style: theme.textTheme.labelMedium?.copyWith(color: palette.onScrim, fontFeatures: _tabular),
+              ),
+            ),
+          ]),
+        );
+
+    final items = <Widget>[
+      _Glass(
+        key: const Key('camera-live-pill'),
+        radius: kChipRadius,
+        tint: statusColor,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.circle, size: 9, color: statusColor),
+          const SizedBox(width: 6),
+          Text(
+            statusText,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: palette.onScrim,
+              fontWeight: FontWeight.w800,
+              fontFeatures: _tabular,
+            ),
+          ),
+        ]),
+      ),
+      GestureDetector(
+        key: const Key('camera-code-chip'),
+        onTap: () => showInviteSheet(context),
+        child: chip(Icons.pin_outlined, l10n.l10nFixCameraCodeChip(spacedPairingCode(server.code)), color: theme.colorScheme.primary),
+      ),
+      chip(Icons.people_alt_rounded, '${server.viewers}', color: server.viewers > 0 ? palette.success : null),
+      TaggersHostChip(builder: (label) => chip(Icons.groups_rounded, label)),
+      if (stats != null) ...[
+        chip(Icons.speed_rounded, '${stats.fps.round()} fps'),
+        chip(
+          stats.plugged ? Icons.battery_charging_full_rounded : Icons.battery_4_bar_rounded,
+          stats.batteryPercent == null ? '–' : '${stats.batteryPercent}%',
+          color: stats.plugged ? palette.success : palette.favorite,
+        ),
+      ],
+    ];
+
+    if (wrap) {
+      return Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: items);
+    }
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        for (var i = 0; i < items.length; i++) ...[if (i > 0) const SizedBox(width: 8), items[i]],
+      ]),
+    );
   }
 }
 
@@ -292,15 +445,15 @@ class _HudWarning extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Glass(
-        radius: 16,
+        radius: kControlRadius,
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
         child: _Warning(icon, text, error: error),
       );
 }
 
-/// Bottom dock: a single, clear button for the power-saving mode. The Camera has no recording
-/// controls: it is a camera connected to a continuous buffer, and the clips and recordings are
-/// asked for from the Viewer.
+/// Portrait bottom dock: a single, clear button for the power-saving mode. The Camera has no
+/// recording controls: it is a camera connected to a continuous buffer, and the clips and
+/// recordings are asked for from the Viewer.
 class _BottomDock extends ConsumerWidget {
   const _BottomDock({required this.state});
 
@@ -315,10 +468,7 @@ class _BottomDock extends ConsumerWidget {
             constraints: const BoxConstraints(maxWidth: 420),
             child: _PowerSaverButton(
               enabled: state.session != null && state.phase == CameraPhase.running,
-              onPressed: () {
-                HapticFeedback.mediumImpact();
-                ref.read(cameraSessionProvider.notifier).startOperating();
-              },
+              onPressed: () => _startPowerSaving(ref),
             ),
           ),
         ),
@@ -327,62 +477,58 @@ class _BottomDock extends ConsumerWidget {
 
 /// Turns the screen off visually (pure black, almost nothing drawn) while the camera, the buffer
 /// and the transmission keep working. Touching the screen brings the interface back.
+/// [compact] (landscape side column) drops the subtitle and lets the title wrap.
 class _PowerSaverButton extends StatelessWidget {
-  const _PowerSaverButton({required this.enabled, required this.onPressed});
+  const _PowerSaverButton({required this.enabled, required this.onPressed, this.compact = false});
 
   final bool enabled;
   final VoidCallback onPressed;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final palette = VincerePalette.of(context);
     return Semantics(
       button: true,
       enabled: enabled,
       label: AppLocalizations.of(context).cameraStartOperating,
-      child: SizedBox(
-        height: 60,
-        child: FilledButton.icon(
-          key: const Key('camera-power-saver'),
-          onPressed: enabled ? onPressed : null,
-          style: FilledButton.styleFrom(
-            backgroundColor: scheme.primary,
-            foregroundColor: scheme.onPrimary,
-            disabledBackgroundColor: const Color(0x99000000),
-            disabledForegroundColor: Colors.white38,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-          ),
-          icon: const Icon(Icons.battery_saver_rounded, size: 26),
-          label: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
-              'Modo ahorro de energía',
-              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
-            ),
-            Text(
-              'Apaga la pantalla; la cámara sigue emitiendo',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11),
-            ),
-          ]),
+      child: FilledButton.icon(
+        key: const Key('camera-power-saver'),
+        onPressed: enabled ? onPressed : null,
+        style: FilledButton.styleFrom(
+          minimumSize: Size(0, compact ? 52 : 60),
+          padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16, vertical: 8),
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
+          disabledBackgroundColor: palette.scrim,
+          disabledForegroundColor: palette.onScrim.withValues(alpha: .38),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kControlRadius)),
         ),
+        icon: Icon(Icons.battery_saver_rounded, size: compact ? 22 : 26),
+        label: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+            AppLocalizations.of(context).l10nFixCameraPowerSaver,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontWeight: FontWeight.w900, fontSize: compact ? 13 : 15),
+          ),
+          if (!compact)
+            Text(
+              AppLocalizations.of(context).l10nFixCameraPowerSaverHint,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11),
+            ),
+        ]),
       ),
     );
   }
 }
 
-/// Technical panel (quality profile, statistics, diagnostics) as a sliding sheet.
+/// Technical panel (quality profile, statistics, diagnostics) as an app sheet.
 void _openPanel(BuildContext context) {
-  final hud = _hudTheme(context);
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    backgroundColor: hud.colorScheme.surface,
-    constraints: const BoxConstraints(maxWidth: 640),
-    builder: (_) => Theme(data: hud, child: const _PanelSheet()),
-  );
+  showAppSheet<void>(context, builder: (_) => const _PanelSheet());
 }
 
 class _PanelSheet extends ConsumerWidget {
@@ -391,20 +537,13 @@ class _PanelSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(cameraSessionProvider);
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.75,
-      minChildSize: 0.4,
-      maxChildSize: 1,
-      builder: (context, controller) => ListView(
-        controller: controller,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        children: [
-          Text('Panel técnico', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          _Advanced(state: state),
-        ],
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(AppLocalizations.of(context).l10nFixCameraTechPanel, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        _Advanced(state: state),
+      ]),
     );
   }
 }
@@ -451,7 +590,7 @@ class _Message extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.videocam_off, size: 56, color: theme.colorScheme.error),
@@ -543,26 +682,17 @@ class _Advanced extends ConsumerWidget {
       expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (state.profiles.isNotEmpty) ...[
-          InputDecorator(
-            decoration: InputDecoration(
-              labelText: l10n.cameraProfile,
-              border: const OutlineInputBorder(),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                key: const Key('camera-profile'),
-                value: state.profileId,
-                isExpanded: true,
-                itemHeight: 56,
-                items: [
-                  for (final p in state.profiles) DropdownMenuItem(value: p.id, child: Text(_profileLabel(context, p))),
-                ],
-                onChanged: state.phase == CameraPhase.starting || state.phase == CameraPhase.initializing
-                    ? null
-                    : (id) => id == null ? null : notifier.selectProfile(id),
-              ),
-            ),
+          PickerField<String>(
+            key: const Key('camera-profile'),
+            label: l10n.cameraProfile,
+            items: [
+              for (final p in state.profiles) PickerItem(value: p.id, label: _profileLabel(context, p)),
+            ],
+            selected: state.profileId,
+            enabled: state.phase != CameraPhase.starting && state.phase != CameraPhase.initializing,
+            onChanged: (id) {
+              if (id != null) notifier.selectProfile(id);
+            },
           ),
           const SizedBox(height: 12),
         ],
@@ -649,7 +779,9 @@ class _ErrorCard extends StatelessWidget {
           Row(children: [
             Icon(Icons.error, color: scheme.onErrorContainer),
             const SizedBox(width: 8),
-            Text(l10n.cameraErrorsTitle, style: style.copyWith(fontWeight: FontWeight.bold, fontSize: 16)),
+            Expanded(
+              child: Text(l10n.cameraErrorsTitle, style: style.copyWith(fontWeight: FontWeight.bold, fontSize: 16)),
+            ),
           ]),
           const SizedBox(height: 8),
           for (final e in errors)
@@ -732,8 +864,8 @@ class _OperatingView extends ConsumerStatefulWidget {
 class _OperatingViewState extends ConsumerState<_OperatingView> {
   static const _dim = Color(0xFF5A5A5A);
   static const _dimRed = Color(0xFF8A2A2A);
-  static const _style = TextStyle(color: _dim, fontSize: 14);
-  static const _styleRed = TextStyle(color: _dimRed, fontSize: 14);
+  static const _style = TextStyle(color: _dim, fontSize: 14, fontFeatures: [FontFeature.tabularFigures()]);
+  static const _styleRed = TextStyle(color: _dimRed, fontSize: 14, fontFeatures: [FontFeature.tabularFigures()]);
 
   @override
   void initState() {
@@ -803,10 +935,10 @@ class _OperatingViewState extends ConsumerState<_OperatingView> {
               top: 4,
               start: 4,
               child: Material(
-                color: Color(0xCC10243D),
-                borderRadius: BorderRadius.all(Radius.circular(28)),
+                color: VincerePalette.of(context).scrim,
+                borderRadius: BorderRadius.circular(kControlRadius),
                 child: IconTheme(
-                  data: const IconThemeData(color: Colors.white),
+                  data: IconThemeData(color: VincerePalette.of(context).onScrim),
                   child: VincereNavigationLeading(onBack: () => ref.read(cameraSessionProvider.notifier).stopOperating()),
                 ),
               ),
@@ -843,7 +975,7 @@ String _temperature(double? celsius) => celsius == null ? '–' : '${celsius.toS
 /// Subtle glass pill floating over the viewfinder: blurred backdrop, faint white wash and a
 /// hairline border, so the HUD stays legible over any picture without a heavy black bar.
 class _Glass extends StatelessWidget {
-  const _Glass({required this.child, this.padding = EdgeInsets.zero, this.radius = 20, this.tint});
+  const _Glass({super.key, required this.child, this.padding = EdgeInsets.zero, this.radius = kControlRadius, this.tint});
 
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -852,14 +984,15 @@ class _Glass extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = tint ?? Colors.white;
+    final palette = VincerePalette.of(context);
+    final base = tint ?? palette.onScrim;
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: .38),
+            color: palette.scrim.withValues(alpha: .38),
             gradient: LinearGradient(colors: [base.withValues(alpha: .16), base.withValues(alpha: .06)]),
             borderRadius: BorderRadius.circular(radius),
             border: Border.all(color: base.withValues(alpha: .28)),

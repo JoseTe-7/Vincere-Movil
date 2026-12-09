@@ -4,22 +4,32 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../app/theme.dart';
 import '../../core/gallery_permissions.dart';
+import '../../l10n/app_localizations.dart';
 import 'settings_panel.dart';
 
 /// What the app knows about one permission right now.
 enum AppPermissionState {
-  granted('Concedido', Icons.check_circle_rounded),
-  limited('Parcial', Icons.adjust_rounded),
-  denied('Denegado', Icons.cancel_rounded),
-  permanent('Permanente', Icons.block_rounded),
-  notNeeded('No necesario', Icons.verified_outlined),
-  unknown('Sin comprobar', Icons.help_outline_rounded);
+  granted(Icons.check_circle_rounded),
+  limited(Icons.adjust_rounded),
+  denied(Icons.cancel_rounded),
+  permanent(Icons.block_rounded),
+  notNeeded(Icons.verified_outlined),
+  unknown(Icons.help_outline_rounded);
 
-  const AppPermissionState(this.label, this.icon);
+  const AppPermissionState(this.icon);
 
-  final String label;
   final IconData icon;
+
+  String label(AppLocalizations l) => switch (this) {
+        granted => l.l10nFixPermGranted,
+        limited => l.l10nFixPermLimited,
+        denied => l.l10nFixPermDenied,
+        permanent => l.l10nFixPermPermanent,
+        notNeeded => l.l10nFixPermNotNeeded,
+        unknown => l.l10nFixPermUnknown,
+      };
 
   /// Tapping it can still show the system dialog.
   bool get canAsk => this == denied || this == unknown;
@@ -49,11 +59,11 @@ class _Entry {
 
   final String id;
   final IconData icon;
-  final String title;
-  final String why;
+  final String Function(AppLocalizations) title;
+  final String Function(AppLocalizations) why;
 
   /// Where the permission lives inside the system settings, for the guide.
-  final String settingsPath;
+  final String Function(AppLocalizations) settingsPath;
   final Future<AppPermissionState> Function() read;
   final Future<AppPermissionState> Function() request;
 }
@@ -82,27 +92,27 @@ List<_Entry> _entries() {
     _Entry(
       id: 'camera',
       icon: Icons.photo_camera_outlined,
-      title: 'Cámara',
-      why: 'Escanear el código QR y grabar como cámara de repetición.',
-      settingsPath: 'Permisos › Cámara',
+      title: (l) => l.l10nFixPermCameraTitle,
+      why: (l) => l.l10nFixPermCameraWhy,
+      settingsPath: (l) => l.l10nFixPermCameraPath,
       read: () => _readPermission(Permission.camera),
       request: () => _requestPermission(Permission.camera),
     ),
     _Entry(
       id: 'microphone',
       icon: Icons.mic_none_rounded,
-      title: 'Micrófono',
-      why: 'Sonido en la grabación completa y en el vídeo en directo.',
-      settingsPath: 'Permisos › Micrófono',
+      title: (l) => l.l10nFixPermMicTitle,
+      why: (l) => l.l10nFixPermMicWhy,
+      settingsPath: (l) => l.l10nFixPermMicPath,
       read: () => _readPermission(Permission.microphone),
       request: () => _requestPermission(Permission.microphone),
     ),
     _Entry(
       id: 'gallery',
       icon: Icons.photo_library_outlined,
-      title: 'Almacenamiento / Galería',
-      why: 'Guardar clips exportados y elegir vídeos de intro o imágenes de marca.',
-      settingsPath: ios ? 'Fotos' : 'Permisos › Fotos y vídeos (o Almacenamiento)',
+      title: (l) => l.l10nFixPermGalleryTitle,
+      why: (l) => l.l10nFixPermGalleryWhy,
+      settingsPath: (l) => ios ? l.l10nFixPermGalleryPathIos : l.l10nFixPermGalleryPath,
       read: () async => _readPermission(await galleryPermissionToInspect()),
       request: () async {
         await requestGalleryPermissions(forVideo: true);
@@ -114,18 +124,18 @@ List<_Entry> _entries() {
       _Entry(
         id: 'notifications',
         icon: Icons.notifications_none_rounded,
-        title: 'Notificaciones / Segundo plano',
-        why: 'Mantener la conexión con la cámara con la pantalla apagada (aviso fijo).',
-        settingsPath: 'Notificaciones',
+        title: (l) => l.l10nFixPermNotifTitle,
+        why: (l) => l.l10nFixPermNotifWhy,
+        settingsPath: (l) => l.l10nFixPermNotifPath,
         read: () => _readPermission(Permission.notification),
         request: () => _requestPermission(Permission.notification),
       ),
     _Entry(
       id: 'local-network',
       icon: Icons.wifi_tethering_rounded,
-      title: 'Red local',
-      why: 'Encontrar y conectarse a la cámara de repetición en tu Wi-Fi o punto de acceso.',
-      settingsPath: 'Red local',
+      title: (l) => l.l10nFixPermLanTitle,
+      why: (l) => l.l10nFixPermLanWhy,
+      settingsPath: (l) => l.l10nFixPermLanPath,
       // Android needs no runtime permission for this (only INTERNET, declared in the manifest). iOS
       // asks on first use and exposes no way to read the answer, so it is left to the system.
       read: () async => ios ? AppPermissionState.unknown : AppPermissionState.notNeeded,
@@ -204,11 +214,11 @@ class _PermissionsPanelState extends State<PermissionsPanel> with WidgetsBinding
         builder: (context) => Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(item.title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(item.title(AppLocalizations.of(context)), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
-            Text(item.why),
+            Text(item.why(AppLocalizations.of(context))),
             const SizedBox(height: 8),
-            const Text('En este dispositivo no hace falta ningún permiso adicional para esta función.'),
+            Text(AppLocalizations.of(context).l10nFixPermNoExtraNeeded),
           ]),
         ),
       );
@@ -226,12 +236,13 @@ class _PermissionsPanelState extends State<PermissionsPanel> with WidgetsBinding
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final granted = _items.where((i) => _states[i.id] == AppPermissionState.granted || _states[i.id] == AppPermissionState.notNeeded).length;
     return SettingsPanel(
       key: const ValueKey('settings-permissions'),
       icon: Icons.verified_user_outlined,
-      title: 'Permisos del sistema',
-      subtitle: 'Toca un permiso para pedirlo de nuevo. Si el sistema ya no lo permite, te llevamos a los ajustes de la app.',
+      title: l10n.l10nFixPermPanelTitle,
+      subtitle: l10n.l10nFixPermPanelSubtitle,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _Summary(done: granted, total: _items.length, ready: _states.length == _items.length),
         const SizedBox(height: 8),
@@ -249,7 +260,7 @@ class _PermissionsPanelState extends State<PermissionsPanel> with WidgetsBinding
             key: const ValueKey('permissions-open-settings'),
             onPressed: () => unawaited(openAppSettings()),
             icon: const Icon(Icons.settings_outlined),
-            label: const Text('Abrir ajustes de la app'),
+            label: Text(l10n.l10nFixPermOpenAppSettings),
           ),
         ),
       ]),
@@ -269,6 +280,7 @@ class _Summary extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final all = ready && done == total;
+    final l10n = AppLocalizations.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: (all ? scheme.primary : scheme.tertiary).withValues(alpha: .12),
@@ -282,10 +294,10 @@ class _Summary extends StatelessWidget {
           Expanded(
             child: Text(
               !ready
-                  ? 'Comprobando permisos…'
+                  ? l10n.l10nFixPermChecking
                   : all
-                      ? 'Todo listo: la app tiene lo que necesita.'
-                      : '$done de $total listos. Revisa los que faltan para no perder funciones en un partido.',
+                      ? l10n.l10nFixPermAllReady
+                      : l10n.l10nFixPermSomeReady(done, total),
               style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
@@ -306,23 +318,24 @@ class _PermissionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
     final s = state ?? AppPermissionState.unknown;
     final color = switch (s) {
-      AppPermissionState.granted || AppPermissionState.notNeeded => const Color(0xFF2E9E5B),
-      AppPermissionState.limited => const Color(0xFFD9922B),
+      AppPermissionState.granted || AppPermissionState.notNeeded => VincerePalette.of(context).success,
+      AppPermissionState.limited => VincerePalette.of(context).warn,
       AppPermissionState.denied => scheme.error,
       AppPermissionState.permanent => scheme.error,
       AppPermissionState.unknown => scheme.onSurfaceVariant,
     };
     final action = switch (s) {
-      AppPermissionState.denied || AppPermissionState.unknown => 'Pedir',
-      AppPermissionState.permanent => 'Ajustes',
-      AppPermissionState.limited => 'Ajustes',
+      AppPermissionState.denied || AppPermissionState.unknown => l10n.l10nFixPermAsk,
+      AppPermissionState.permanent => l10n.l10nFixPermSettings,
+      AppPermissionState.limited => l10n.l10nFixPermSettings,
       _ => null,
     };
     return Semantics(
       button: true,
-      label: '${item.title}: ${s.label}',
+      label: '${item.title(l10n)}: ${s.label(l10n)}',
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
@@ -336,8 +349,8 @@ class _PermissionTile extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(item.title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                Text(item.why, style: theme.textTheme.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                Text(item.title(l10n), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                Text(item.why(l10n), style: theme.textTheme.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
               ]),
             ),
             const SizedBox(width: 8),
@@ -353,7 +366,7 @@ class _PermissionTile extends StatelessWidget {
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(s.icon, size: 15, color: color),
                     const SizedBox(width: 4),
-                    Text(s.label, style: theme.textTheme.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w800)),
+                    Text(s.label(l10n), style: theme.textTheme.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w800)),
                   ]),
                 ),
               ),
@@ -381,11 +394,12 @@ class _GuideSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
     final blocked = state.needsSettings;
     final steps = <(IconData, String)>[
-      (Icons.settings_outlined, 'Pulsa «Abrir ajustes» para ir a la ficha de VincereHandball.'),
-      (Icons.list_alt_rounded, 'Entra en «${item.settingsPath}».'),
-      (Icons.toggle_on_rounded, blocked ? 'Cámbialo a «Permitir» y vuelve a la app.' : 'Ajusta el permiso como prefieras y vuelve a la app.'),
+      (Icons.settings_outlined, l10n.l10nFixPermStep1),
+      (Icons.list_alt_rounded, l10n.l10nFixPermStep2(item.settingsPath(l10n))),
+      (Icons.toggle_on_rounded, blocked ? l10n.l10nFixPermStep3Blocked : l10n.l10nFixPermStep3Free),
     ];
     return SafeArea(
       child: SingleChildScrollView(
@@ -394,13 +408,13 @@ class _GuideSheet extends StatelessWidget {
           Row(children: [
             Icon(item.icon, color: scheme.primary),
             const SizedBox(width: 10),
-            Expanded(child: Text(item.title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+            Expanded(child: Text(item.title(l10n), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
           ]),
           const SizedBox(height: 6),
           Text(
             blocked
-                ? 'El sistema ya no vuelve a mostrar el aviso de este permiso, así que hay que activarlo a mano.'
-                : 'Estado actual: ${state.label.toLowerCase()}. Los cambios se hacen desde los ajustes del sistema.',
+                ? l10n.l10nFixPermBlockedBody
+                : l10n.l10nFixPermCurrentState(state.label(l10n).toLowerCase()),
           ),
           const SizedBox(height: 16),
           for (var i = 0; i < steps.length; i++)
@@ -424,7 +438,7 @@ class _GuideSheet extends StatelessWidget {
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             onPressed: () => Navigator.of(context).pop(true),
             icon: const Icon(Icons.open_in_new_rounded),
-            label: const Text('Abrir ajustes'),
+            label: Text(l10n.l10nFixPermOpenSettings),
           ),
         ]),
       ),
