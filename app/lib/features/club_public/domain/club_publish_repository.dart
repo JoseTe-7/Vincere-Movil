@@ -32,10 +32,14 @@ enum ClubPublicErrorKind {
 }
 
 class ClubPublicException implements Exception {
-  const ClubPublicException(this.kind, [this.detail]);
+  const ClubPublicException(this.kind, [this.detail, this.teamName]);
 
   final ClubPublicErrorKind kind;
   final String? detail;
+
+  /// For [ClubPublicErrorKind.noPermission] inside a team's folder: that team ("no access to this
+  /// team"). Null when the whole club folder is out of reach.
+  final String? teamName;
 
   /// A retry has a chance to succeed.
   bool get transient => kind == ClubPublicErrorKind.offline;
@@ -80,6 +84,15 @@ class PublishActor {
   final bool isClubAdmin;
 }
 
+/// Who a publication is for: one team, the whole club, or the club's general resources.
+enum PublishScope {
+  team,
+  club,
+  resource;
+
+  static PublishScope? tryParse(String? name) => PublishScope.values.where((s) => s.name == name).firstOrNull;
+}
+
 /// What to publish: one clip with the metadata that travels with it. It deliberately carries no
 /// session id and no local paths other than the file to upload.
 @immutable
@@ -100,7 +113,11 @@ class PublishRequest {
     this.collectionName,
     this.collectionKind,
     this.collectionId,
+    this.scope = PublishScope.team,
   });
+
+  /// Where it is filed. [PublishScope.team] without a [teamId] falls back to the whole club.
+  final PublishScope scope;
 
   final String clipId;
   final String filePath;
@@ -123,6 +140,29 @@ class PublishRequest {
 
   /// Stable id of that collection, to group its clips. Null: derived from name, team and author.
   final String? collectionId;
+}
+
+/// [PublishRequest] with an explicit destination: used by `ClubPublishRepository.share`.
+@immutable
+class ShareRequest extends PublishRequest {
+  const ShareRequest({
+    required super.clipId,
+    required super.filePath,
+    required super.title,
+    required super.author,
+    required super.scope,
+    super.teamId,
+    super.teamName,
+    super.category,
+    super.notes,
+    super.durationMs,
+    super.trimStartMs,
+    super.trimEndMs,
+    super.tags,
+    super.collectionName,
+    super.collectionKind,
+    super.collectionId,
+  });
 }
 
 /// A clip of the public library, as listed (no private data: this is exactly what was published).
@@ -151,7 +191,21 @@ class PublishedClip {
     this.sizeBytes,
     this.downloaded = false,
     this.localClipId,
+    this.scope = PublishScope.club,
+    this.kind = 'video',
+    this.mimeType,
+    this.webViewLink,
   });
+
+  /// Where it is filed (see [PublishScope]).
+  final PublishScope scope;
+
+  /// 'video' | 'document' | 'image'.
+  final String kind;
+  final String? mimeType;
+
+  /// Link that opens the file in Drive's viewer (documents are opened, never downloaded).
+  final String? webViewLink;
 
   /// `<teamKey>/<clipId>`: unique in the shared folder.
   final String id;
@@ -190,7 +244,7 @@ class PublishedClip {
 /// Filters of the public list. Null/empty fields do not filter.
 @immutable
 class PublicFilter {
-  const PublicFilter({this.author, this.teamId, this.category});
+  const PublicFilter({this.author, this.teamId, this.category, this.scope, this.kind});
 
   static const none = PublicFilter();
 
@@ -200,20 +254,34 @@ class PublicFilter {
   final String? author;
   final String? teamId;
   final String? category;
+  final PublishScope? scope;
 
-  bool get isEmpty => author == null && teamId == null && category == null;
+  /// 'video' | 'document' | 'image'.
+  final String? kind;
 
-  PublicFilter copyWith({String? Function()? author, String? Function()? teamId, String? Function()? category}) =>
+  bool get isEmpty => author == null && teamId == null && category == null && scope == null && kind == null;
+
+  PublicFilter copyWith({
+    String? Function()? author,
+    String? Function()? teamId,
+    String? Function()? category,
+    PublishScope? Function()? scope,
+    String? Function()? kind,
+  }) =>
       PublicFilter(
         author: author == null ? this.author : author(),
         teamId: teamId == null ? this.teamId : teamId(),
         category: category == null ? this.category : category(),
+        scope: scope == null ? this.scope : scope(),
+        kind: kind == null ? this.kind : kind(),
       );
 
   bool matches(PublishedClip c) {
     if (author != null && _norm(c.authorName) != _norm(author)) return false;
     if (teamId != null && (c.teamId ?? clubWide) != teamId) return false;
     if (category != null && _norm(c.category) != _norm(category)) return false;
+    if (scope != null && c.scope != scope) return false;
+    if (kind != null && c.kind != kind) return false;
     return true;
   }
 
@@ -221,10 +289,15 @@ class PublicFilter {
 
   @override
   bool operator ==(Object other) =>
-      other is PublicFilter && other.author == author && other.teamId == teamId && other.category == category;
+      other is PublicFilter &&
+      other.author == author &&
+      other.teamId == teamId &&
+      other.category == category &&
+      other.scope == scope &&
+      other.kind == kind;
 
   @override
-  int get hashCode => Object.hash(author, teamId, category);
+  int get hashCode => Object.hash(author, teamId, category, scope, kind);
 }
 
 /// Result of pulling the shared folder: [skipped] are entries that could not be read.
@@ -236,9 +309,13 @@ class PublicRefreshResult {
     this.indexed = 0,
     this.folders = 0,
     this.truncated = false,
+    this.noAccess = const [],
   });
   final int count;
   final int skipped;
+
+  /// Team folders (their names) this account cannot read: show "no access to this team", not an error.
+  final List<String> noAccess;
 
   /// Videos found by the recursive walk (published ones included); [folders] visited folders.
   final int indexed;
@@ -294,6 +371,18 @@ abstract class ClubPublishRepository {
 
   /// Uploads one clip and its metadata. Publishing it again replaces the previous publication.
   Future<PublishedClip> publish(PublishRequest request);
+
+  /// Publishes [request] into the folder of its scope (team: `Equipos/<team>`, club:
+  /// `Compartido_Club`, resource: `Recursos_y_Metodologia`) and lists it at once.
+  Future<PublishedClip> share(ShareRequest request);
+
+  /// Links a document to a video/session (idempotent): written to the folder's `_links.json` in
+  /// the shared storage, and mirrored in the local `ContentLinks` table.
+  Future<void> addLink({required String fromId, required String toId, required String kind, String? authorName});
+
+  /// Removes the link [linkId] from `_links.json` and the local table. Pass [fromId] (the link's
+  /// `fromId`) so its folder can be found when this device has not seen the link in a refresh.
+  Future<void> removeLink(String linkId, {String? fromId});
 
   /// [publish] for each request, one after another; a failing clip does not stop the others.
   Future<PublishBatchResult> publishAll(List<PublishRequest> requests, {void Function(int done, int total)? onProgress});

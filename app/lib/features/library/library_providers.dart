@@ -133,7 +133,7 @@ class ActiveSessionNotifier extends Notifier<ActiveSession?> {
       // Persist the team before publishing the active session: the parent page may replace
       // SessionPickerView as soon as the notifier changes state.
       try {
-        await TeamCatalog.setSessionTeam(row.id, teamId);
+        await TeamCatalog.setSessionTeam(row.id, teamId, db: _db);
         ref.invalidate(sessionTeamAssignmentsProvider);
       } catch (error) {
         debugPrint('Could not assign team $teamId to session ${row.id}: $error');
@@ -513,7 +513,7 @@ Future<void> deleteLibrarySession(Reader read, String sessionId) async {
   final files = await db.sessionClipFiles(sessionId);
   await read(clipFileDeleterProvider)(files);
   await db.deleteSession(sessionId);
-  await TeamCatalog.setSessionTeam(sessionId, null);
+  await TeamCatalog.setSessionTeam(sessionId, null, db: db);
   if (read(activeSessionProvider)?.id == sessionId) read(activeSessionProvider.notifier).close();
 }
 

@@ -201,7 +201,7 @@ void main() {
     );
     final db = LibraryDatabase(schema.newConnection(), legacyTeamsJson: legacyTeams);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 7);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
 
     final teams = await db.allTeams();
     expect([for (final t in teams) (t.id, t.name, t.category, t.clubId)], [
@@ -221,7 +221,7 @@ void main() {
     final schema = await verifier.schemaAt(6);
     final db = LibraryDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 7);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
     expect(await db.allTeams(), isEmpty);
   });
 
@@ -229,7 +229,7 @@ void main() {
     final schema = await verifier.schemaAt(6);
     final db = LibraryDatabase(schema.newConnection(), legacyTeamsJson: '{not json');
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 7);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
     expect(await db.allTeams(), isEmpty);
   });
 
@@ -273,7 +273,7 @@ void main() {
     );
     final db = LibraryDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
 
     final club = (await db.select(db.clubs).get()).single;
     expect((club.id, club.name, club.publicFolderId, club.publicFolderName), ('club-1', 'CB Norte', null, null));
@@ -295,7 +295,7 @@ void main() {
     schema.rawDatabase.execute("INSERT INTO sessions (id, name, type, started_at) VALUES ('s1', 'S', 'match', 1761825600)");
     final db = LibraryDatabase(schema.newConnection(), clubSeed: const ClubSeed(clubName: 'CB Norte'));
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
     expect((await db.select(db.clubs).get()).single.name, 'CB Norte');
     expect(await db.publishedOf(null), isEmpty);
   });
@@ -311,7 +311,7 @@ void main() {
     );
     final db = LibraryDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
 
     final row = (await db.publishedOf('club-1')).single;
     expect((row.id, row.title, row.videoFileId, row.metaFileId, row.sizeBytes), ('team-a/c1', 'Gol', 'vid-1', 'meta-1', 99));
@@ -331,11 +331,74 @@ void main() {
     final schema = await verifier.schemaAt(7);
     final db = LibraryDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 9);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
     final columns = {
       for (final r in await db.customSelect('PRAGMA table_info(published_clips)').get()) r.read<String>('name'),
     };
     expect(columns, containsAll(['thumb_file_id', 'collection_id']));
+  });
+
+  test('v9 → v10: scope is filled, data intact, new columns and links table exist', () async {
+    final schema = await verifier.schemaAt(9);
+    final raw = schema.rawDatabase;
+    raw.execute("INSERT INTO clubs (id, name, created_at, public_folder_id) VALUES ('club-1', 'CB Norte', 1761825600, 'folder-1')");
+    raw.execute(
+      'INSERT INTO published_clips (id, clip_id, club_id, team_id, title, published_at, video_file_id, meta_file_id, downloaded) VALUES '
+      "('team-a/c1', 'c1', 'club-1', 'team-a', 'Gol', 1761825600, 'vid-1', 'meta-1', 1), "
+      "('_club/c2', 'c2', 'club-1', NULL, 'Charla', 1761825600, 'vid-2', 'meta-2', 0)",
+    );
+    raw.execute("INSERT INTO teams (id, club_id, name, created_at) VALUES ('team-a', 'club-1', 'Alevin', 1761825600)");
+    final db = LibraryDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 10);
+
+    final rows = {for (final r in await db.publishedOf('club-1')) r.id: r};
+    expect((rows['team-a/c1']!.scope, rows['team-a/c1']!.kind, rows['team-a/c1']!.videoFileId), ('team', 'video', 'vid-1'));
+    expect(rows['team-a/c1']!.downloaded, isTrue);
+    expect((rows['_club/c2']!.scope, rows['_club/c2']!.mimeType, rows['_club/c2']!.webViewLink), ('club', null, null));
+    final team = (await db.select(db.teams).get()).single;
+    expect((team.name, team.gender, team.driveFolderId, team.driveFolderName), ('Alevin', null, null, null));
+    expect((await db.select(db.contentLinks).get()), isEmpty);
+    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+  });
+
+  test('v7 → v10 in one step is idempotent (tables created in the v8 step already have the columns)', () async {
+    final schema = await verifier.schemaAt(7);
+    final db = LibraryDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 10);
+  });
+
+  test('content links: linksOf in both directions, upsert, delete and watch', () async {
+    final db = LibraryDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    ContentLinkRow link(String id, String from, String to, int day) => ContentLinkRow(
+          id: id,
+          clubId: 'club-1',
+          fromId: from,
+          toId: to,
+          kind: 'document',
+          createdAt: DateTime(2026, 1, day),
+          authorName: 'Ana',
+        );
+    await db.upsertLink(link('l1', 'doc', 'vid', 1));
+    await db.upsertLink(link('l2', 'other', 'doc', 2));
+    await db.upsertLink(link('l3', 'x', 'y', 3));
+    expect([for (final l in await db.linksOf('doc')) l.id], ['l2', 'l1']);
+    expect([for (final l in await db.linksOf('vid')) l.id], ['l1']);
+
+    final emissions = <List<String>>[];
+    final sub = db.watchLinksOf('vid').listen((ls) => emissions.add([for (final l in ls) l.id]));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await db.upsertLink(link('l4', 'vid', 'z', 4));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await db.upsertLink(link('l1', 'doc', 'vid', 1)); // upsert: no duplicate
+    await db.deleteLink('l1');
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await sub.cancel();
+    expect(emissions.first, ['l1']);
+    expect(emissions.last, ['l4']);
+    expect([for (final l in await db.linksOf('doc')) l.id], ['l2']);
   });
 
   test('a fresh install has the public library tables', () async {

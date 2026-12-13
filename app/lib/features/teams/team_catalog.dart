@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../club/club_providers.dart';
+import '../library/data/library_database.dart';
 import '../library/library_providers.dart';
 import 'team_repository.dart';
 
@@ -11,19 +12,22 @@ import 'team_repository.dart';
 /// player/exercise catalogue remains managed by TeamsPage in SharedPreferences, keyed by [id], and
 /// sessions only store the stable team id.
 class TeamSummary {
-  const TeamSummary({required this.id, required this.name, this.category, this.season, this.clubId});
+  const TeamSummary({required this.id, required this.name, this.category, this.season, this.clubId, this.gender});
   final String id;
   final String name;
   final String? category;
   final String? season;
   final String? clubId;
 
-  @override
-  bool operator ==(Object other) =>
-      other is TeamSummary && other.id == id && other.name == name && other.category == category && other.season == season;
+  /// `male`, `female` or `mixed` (see TeamGender); null when not set.
+  final String? gender;
 
   @override
-  int get hashCode => Object.hash(id, name, category, season);
+  bool operator ==(Object other) =>
+      other is TeamSummary && other.id == id && other.name == name && other.category == category && other.season == season && other.gender == gender;
+
+  @override
+  int get hashCode => Object.hash(id, name, category, season, gender);
 }
 
 
@@ -163,7 +167,10 @@ class TeamCatalog {
     return null;
   }
 
-  static Future<void> setSessionTeam(String sessionId, String? teamId) async {
+  /// The only way to assign (or, with a null [teamId], remove) the team of a session: it writes
+  /// `sessions.team_id` in [db] (null where there is no library) and the preferences map.
+  static Future<void> setSessionTeam(String sessionId, String? teamId, {required LibraryDatabase? db}) async {
+    await db?.updateSessionTeam(sessionId, teamId);
     final prefs = await SharedPreferences.getInstance();
     // `assignments()` returns a const empty map before the first association; copy it
     // before adding/removing so the initial assignment is writable.
@@ -218,3 +225,11 @@ final sessionTeamAssignmentsProvider = FutureProvider<Map<String, String>>((ref)
 /// Every team of the catalogue, unfiltered: for naming teams and for the club administration,
 /// which must see all of them. Screens that list teams for use read [teamCatalogProvider].
 final allTeamsProvider = FutureProvider.autoDispose<List<TeamSummary>>((ref) => ref.watch(_storedTeamsProvider.future));
+
+/// "My teams": only the teams the active coach is assigned to; a club administrator (or an install
+/// without a club yet) sees all of them. Empty while the catalogue loads. Interface visibility only.
+final myTeamsProvider = Provider<List<TeamSummary>>((ref) {
+  final teams = ref.watch(allTeamsProvider).value ?? const <TeamSummary>[];
+  final visible = ref.watch(visibleTeamIdsProvider);
+  return visible == null ? teams : [for (final t in teams) if (visible.contains(t.id)) t];
+});

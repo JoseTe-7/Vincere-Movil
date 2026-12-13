@@ -6,8 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../club/club_providers.dart';
+import '../library/data/library_database.dart' show ContentLinkRow;
 import '../library/library_providers.dart';
 import '../profile/drive_provider.dart';
+import '../teams/active_team_provider.dart';
+import 'data/club_folder_layout.dart';
 import 'data/club_thumbnail_cache.dart';
 import 'data/drive_club_publish_repository.dart';
 import 'data/drive_public_storage.dart';
@@ -55,6 +58,35 @@ final clubThumbnailCacheProvider = Provider<ClubThumbnailCache>((ref) => ClubThu
 /// Wait before retrying a transient Drive failure (grows per attempt). Tests override it.
 final clubPublishRetryDelayProvider = Provider<Duration>((ref) => const Duration(milliseconds: 600));
 
+/// Teams indexed first on every refresh: the active team and the teams this coach may see (an
+/// administrator sees all, so no team is favoured then).
+Set<String> _priorityTeams(Ref ref) {
+  try {
+    return {?ref.read(activeTeamIdProvider), ...?ref.read(visibleTeamIdsProvider)};
+  } catch (_) {
+    return const {};
+  }
+}
+
+/// The folder tree of the club on the shared storage (`Equipos/`, `Compartido_Club`,
+/// `Recursos_y_Metodologia`) and the "Preparar estructura" action. Null without a linked folder.
+final clubFolderLayoutProvider = Provider<ClubFolderLayout?>((ref) {
+  final link = ref.watch(publicFolderLinkProvider);
+  if (link == null) return null;
+  return ClubFolderLayout(
+    db: ref.read(libraryDatabaseProvider),
+    storage: ref.read(publicStorageProvider),
+    rootFolderId: link.folderId,
+    retryDelay: ref.read(clubPublishRetryDelayProvider),
+  );
+});
+
+/// Links of a library item (document <-> video/session) in either direction, from the local mirror
+/// of the folders' `_links.json`.
+final contentLinksProvider = StreamProvider.family<List<ContentLinkRow>, String>(
+  (ref, id) => ref.read(libraryDatabaseProvider).watchLinksOf(id),
+);
+
 final clubPublishRepositoryProvider = Provider<ClubPublishRepository?>((ref) {
   final link = ref.watch(publicFolderLinkProvider);
   if (link == null) return null;
@@ -65,6 +97,8 @@ final clubPublishRepositoryProvider = Provider<ClubPublishRepository?>((ref) {
     rootFolderId: link.folderId,
     thumbnails: ref.read(clubThumbnailCacheProvider),
     retryDelay: ref.read(clubPublishRetryDelayProvider),
+    priorityTeamIds: () => _priorityTeams(ref),
+    layout: ref.read(clubFolderLayoutProvider),
   );
 });
 
@@ -91,9 +125,37 @@ final publishedClipsProvider = StreamProvider<List<PublishedClip>>((ref) {
 
 /// Who is acting, for the "remove from the public library" rule. Read at action time.
 final publishActorProvider = Provider.autoDispose<PublishActor>((ref) {
-  final stamp = ref.watch(authorStampProvider);
+  // The scope first: it loads the club, so the stamp names the active coach.
   final isAdmin = ref.watch(clubScopeProvider.select((s) => s.isClubAdmin));
+  final stamp = ref.watch(authorStampProvider);
   return PublishActor(name: stamp?.name ?? '', role: stamp?.role, deviceId: stamp?.deviceId, isClubAdmin: isAdmin);
+});
+
+/// [all] without what belongs to teams outside [visible] (null: everything). A team publication
+/// whose team is unknown (a folder matching no team) is only listed for who sees every team.
+List<PublishedClip> visibleToCoach(List<PublishedClip> all, Set<String>? visible) => visible == null
+    ? all
+    : [
+        for (final c in all)
+          if (c.scope != PublishScope.team || (c.teamId != null && visible.contains(c.teamId))) c,
+      ];
+
+/// Every publication this coach may see. Teams they may not see are left out (interface
+/// visibility; the real limit is Drive's permissions on each team folder):
+/// `visibleTeamIdsProvider` null means everything.
+final visiblePublishedClipsProvider = Provider<AsyncValue<List<PublishedClip>>>((ref) {
+  final visible = ref.watch(visibleTeamIdsProvider);
+  return ref.watch(publishedClipsProvider).whenData((all) => visibleToCoach(all, visible));
+});
+
+/// [visiblePublishedClipsProvider] filtered by [publicFilterProvider] (scope, kind, team, author,
+/// category).
+final filteredPublishedClipsProvider = Provider<AsyncValue<List<PublishedClip>>>((ref) {
+  final filter = ref.watch(publicFilterProvider);
+  return ref.watch(visiblePublishedClipsProvider).whenData((all) => [
+        for (final c in all)
+          if (filter.matches(c)) c,
+      ]);
 });
 
 class PublicFilterNotifier extends Notifier<PublicFilter> {

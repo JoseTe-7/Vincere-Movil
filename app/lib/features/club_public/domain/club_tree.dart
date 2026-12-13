@@ -107,6 +107,14 @@ List<ClubTeam> buildClubTree(List<PublishedClip> clips, {required String wholeCl
   }
   final teams = <ClubTeam>[];
   byTeam.forEach((key, list) {
+    teams.add(ClubTeam(key: key, name: names[key]!, groups: buildClubGroups(list)));
+  });
+  teams.sort((a, b) => b.latest.compareTo(a.latest));
+  return teams;
+}
+
+/// The sessions/collections of [list] (newest first, loose items last), whatever their team.
+List<ClubGroup> buildClubGroups(List<PublishedClip> list) {
     final byGroup = <String, List<PublishedClip>>{};
     for (final c in list) {
       byGroup.putIfAbsent(_groupKey(c), () => []).add(c);
@@ -127,10 +135,7 @@ List<ClubTeam> buildClubTree(List<PublishedClip> clips, {required String wholeCl
       if (a.isLoose != b.isLoose) return a.isLoose ? 1 : -1;
       return b.latest.compareTo(a.latest);
     });
-    teams.add(ClubTeam(key: key, name: names[key]!, groups: groups));
-  });
-  teams.sort((a, b) => b.latest.compareTo(a.latest));
-  return teams;
+    return groups;
 }
 
 /// Free-text match over what a clip shows (title, author, team, collection, category, tags).

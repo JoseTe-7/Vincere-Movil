@@ -7,7 +7,9 @@ String clubPublicErrorMessage(AppLocalizations l10n, Object error) {
   return switch (kind) {
     ClubPublicErrorKind.notLinked => l10n.clubPublicErrNotLinked,
     ClubPublicErrorKind.notConnected => l10n.clubPublicErrNotConnected,
-    ClubPublicErrorKind.noPermission => l10n.clubPublicErrNoPermission,
+    ClubPublicErrorKind.noPermission => error is ClubPublicException && error.teamName != null
+        ? l10n.clubLayoutNoTeamAccess(error.teamName!)
+        : l10n.clubPublicErrNoPermission,
     ClubPublicErrorKind.offline => l10n.clubPublicErrOffline,
     ClubPublicErrorKind.notFound => l10n.clubPublicErrNotFound,
     ClubPublicErrorKind.corrupted => l10n.clubPublicErrCorrupted,

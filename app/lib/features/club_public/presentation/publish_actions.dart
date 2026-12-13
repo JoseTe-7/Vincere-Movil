@@ -5,26 +5,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../club/club_providers.dart';
 import '../../library/library_providers.dart';
 import '../../playlists/clip_filter.dart';
 import '../../playlists/library_clips_provider.dart';
 import '../../teams/active_team_provider.dart';
 import '../../teams/team_catalog.dart';
-import '../../club/club_providers.dart';
 import '../club_public_providers.dart';
 import '../domain/club_publish_repository.dart';
 import 'public_errors.dart';
-import 'publish_sheet.dart';
+import 'share_destination_sheet.dart';
 
 /// `collectionKind` values written to the metadata.
 const publishKindSession = 'session';
 const publishKindDossier = 'dossier';
 
-/// Publishes the clips [clipIds] (in that order) for the club's staff: asks team and category,
-/// uploads them one by one and reports the result. Only the metadata of each clip travels with it;
-/// nothing of its session or of other clips of the library is published.
+/// Shares the clips [clipIds] (in that order): one tap on the destination (my team, the whole club
+/// or the general resources), then they are uploaded one by one and the result is reported. Only the
+/// metadata of each clip travels with it; nothing of its session or of other clips is published.
 ///
-/// [collectionName]/[collectionKind] record that they were published as a session or recopilación.
+/// [collectionName]/[collectionKind] record that they were shared as a session or recopilación.
 Future<void> publishClipsToClub(
   BuildContext context,
   WidgetRef ref, {
@@ -48,22 +48,21 @@ Future<void> publishClipsToClub(
     messenger.showSnackBar(SnackBar(content: Text(l10n.clubPublicNothingToPublish)));
     return;
   }
-  final scope = ref.read(clubScopeProvider);
   final teams = await ref.read(teamCatalogProvider.future);
-  final published = await repo.list();
+  // Only what this coach may see names categories.
+  final published = visibleToCoach(await repo.list(), ref.read(visibleTeamIdsProvider));
   if (!context.mounted) return;
 
-  final choice = await showPublishToClubSheet(
+  final choice = await showShareDestinationSheet(
     context,
     subject: subject,
-    teams: [for (final t in teams) PublishTeamOption(id: t.id, name: t.name)],
-    wholeClub: scope.isClubAdmin,
-    initialTeamId: ref.read(activeTeamIdProvider),
+    teams: [for (final t in teams) ShareTeamOption(id: t.id, name: t.name)],
+    activeTeamId: ref.read(activeTeamIdProvider),
     categories: {for (final c in published) ?c.category}.toList()..sort(),
   );
   if (choice == null || !context.mounted) return;
 
-  final requests = await buildPublishRequests(
+  final requests = await buildShareRequests(
     ref,
     clips,
     l10n: l10n,
@@ -73,42 +72,43 @@ Future<void> publishClipsToClub(
     collectionKind: collectionKind,
   );
 
-  messenger.hideCurrentSnackBar();
-  messenger.showSnackBar(SnackBar(
-    content: Text(l10n.clubPublicPublishing(0, requests.length)),
-    duration: const Duration(minutes: 10),
-  ));
-  PublishBatchResult result;
-  try {
-    result = await repo.publishAll(
-      requests,
-      onProgress: (done, total) {
-        messenger.hideCurrentSnackBar();
-        messenger.showSnackBar(SnackBar(
-          content: Text(l10n.clubPublicPublishing(done, total)),
-          duration: const Duration(minutes: 10),
-        ));
-      },
-    );
-  } catch (e) {
-    result = PublishBatchResult(
-      published: 0,
-      failed: requests.length,
-      firstError: e is ClubPublicException ? e : ClubPublicException(ClubPublicErrorKind.unknown, '$e'),
-    );
-  } finally {
-    // The progress bar never outlives the batch, whatever happened.
+  void progress(int done) {
     messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(
+      content: Text(l10n.clubPublicPublishing(done, requests.length)),
+      duration: const Duration(minutes: 10),
+    ));
   }
+
+  progress(0);
+  var done = 0;
+  var failed = 0;
+  ClubPublicException? failure;
+  for (final (i, request) in requests.indexed) {
+    try {
+      await repo.share(request);
+      done++;
+    } catch (e) {
+      final error = e is ClubPublicException ? e : ClubPublicException(ClubPublicErrorKind.unknown, '$e');
+      failed++;
+      failure ??= error;
+      // Without a connection or permission, every other clip would fail the same way.
+      if (error.kind == ClubPublicErrorKind.notConnected || error.kind == ClubPublicErrorKind.noPermission) {
+        failed += requests.length - i - 1;
+        break;
+      }
+    }
+    progress(i + 1);
+  }
+  // The progress bar never outlives the batch.
+  messenger.hideCurrentSnackBar();
   HapticFeedback.lightImpact();
-  final failure = result.firstError;
+  final error = failure;
   messenger.showSnackBar(SnackBar(
     content: Text(
-      result.failed == 0 || failure == null
-          ? l10n.clubPublicPublished(result.published)
-          : l10n.clubPublicPublishPartial(result.published, result.failed, clubPublicErrorMessage(l10n, failure)),
+      error == null ? l10n.clubPublicPublished(done) : l10n.clubPublicPublishPartial(done, failed, clubPublicErrorMessage(l10n, error)),
     ),
-    action: failure == null
+    action: error == null
         ? null
         : SnackBarAction(
             label: l10n.clubPublicRetry,
@@ -126,16 +126,16 @@ Future<void> publishClipsToClub(
             },
           ),
   ));
-  // What was just published is already in the cache; nothing else to pull.
+  // What was just shared is already in the cache; nothing else to pull.
 }
 
 /// The requests for [clips]: the metadata is built from what the library knows about each clip, and
 /// only from that (no session id, no paths other than the file to upload).
-Future<List<PublishRequest>> buildPublishRequests(
+Future<List<ShareRequest>> buildShareRequests(
   WidgetRef ref,
   List<LibraryClip> clips, {
   required AppLocalizations l10n,
-  required PublishChoice choice,
+  required ShareChoice choice,
   required PublishActor actor,
   String? collectionName,
   String? collectionKind,
@@ -153,7 +153,8 @@ Future<List<PublishRequest>> buildPublishRequests(
           for (final l in links)
             if (l.clipId == clip.id) l.tagId: l,
         };
-        return PublishRequest(
+        return ShareRequest(
+          scope: choice.scope,
           clipId: clip.id,
           filePath: clip.filePath,
           title: (clip.title?.trim().isNotEmpty ?? false)

@@ -78,22 +78,22 @@ final activeCoachProvider = Provider<CoachProfileRow?>((ref) {
 
 /// What the active coach may see.
 ///
-/// Fail-closed: while the club or its coaches load (with a coach already chosen on this device)
-/// and when reading them fails, the scope is [ClubScope.closed]. It is [ClubScope.open] only where
-/// there is no club to apply (no library) or no coach profile exists yet (fresh install).
+/// Fail-closed: while the club, its coaches or their assignments load, and when reading them
+/// fails, the scope is [ClubScope.closed]. It is [ClubScope.open] only once the club has resolved
+/// to null (there is no library, so no club to apply).
 final clubScopeProvider = Provider<ClubScope>((ref) {
   final clubAsync = ref.watch(clubProvider);
   final coachesAsync = ref.watch(clubCoachesProvider);
-  if (clubAsync.hasError || coachesAsync.hasError) return ClubScope.closed;
+  final assignmentsAsync = ref.watch(clubAssignmentsProvider);
+  if (clubAsync.hasError || coachesAsync.hasError || assignmentsAsync.hasError) return ClubScope.closed;
+  if (!clubAsync.hasValue) return ClubScope.closed;
   final club = clubAsync.value;
+  if (club == null) return ClubScope.open;
   final coach = ref.watch(activeCoachProvider);
-  if (club == null || coach == null) {
-    final loading = clubAsync.isLoading || coachesAsync.isLoading;
-    final knownCoach = ref.watch(activeCoachIdProvider) != null;
-    return loading && knownCoach ? ClubScope.closed : ClubScope.open;
-  }
+  final all = assignmentsAsync.value;
+  // An empty list still loading is the placeholder of "no club yet", not an answer.
+  if (coach == null || all == null || (assignmentsAsync.isLoading && all.isEmpty)) return ClubScope.closed;
   final device = ref.watch(analystProfileProvider.select((p) => p.analystId));
-  final all = ref.watch(clubAssignmentsProvider).value ?? const <TeamAssignmentRow>[];
   return ClubScope(
     clubId: club.id,
     coachId: coach.id,

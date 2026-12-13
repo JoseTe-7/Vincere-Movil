@@ -79,7 +79,7 @@ void main() {
 
       final meta = jsonDecode(storage.textOf('team-a', 'c1.meta.json')!) as Map<String, dynamic>;
       expect(meta['format'], 'vincerehandball.published-clip');
-      expect(meta['schema'], 1);
+      expect(meta['schema'], 2);
       // The raw device id is never published: an opaque, stable id travels instead.
       final opaque = PublishedMeta.opaqueAuthorId('DEV-ANA')!;
       expect(opaque, startsWith('h1:'));

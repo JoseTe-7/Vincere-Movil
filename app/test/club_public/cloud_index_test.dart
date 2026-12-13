@@ -113,8 +113,8 @@ void main() {
         expect(meta['schema'], PublishedMeta.currentSchema);
         expect(
           PublishedMeta.currentSchema,
-          1,
-          reason: 'older apps must keep reading new clips',
+          2,
+          reason: "schema 2 is additive; apps that only know 1 list the video as a loose file",
         );
         expect(clip.thumbnailRef, storage.idOf('team-a', 'c1.thumb.jpg'));
         expect(thumbnailCalls, 1);

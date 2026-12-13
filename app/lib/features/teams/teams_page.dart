@@ -8,6 +8,8 @@ import 'package:vincere_handball/app/ui_kit.dart';
 
 import '../club/club_providers.dart';
 import '../club/club_role.dart';
+import '../club/club_labels.dart';
+import '../club/team_directory.dart';
 import '../../l10n/app_localizations.dart';
 import 'active_team_provider.dart';
 import 'team_catalog.dart';
@@ -104,10 +106,11 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
       final team = byId.remove(s.id) ?? _newTeam(s.id, s.name);
       team.name = s.name;
       team.category = s.category;
+      team.gender = s.gender;
       merged.add(team);
     }
     if (byId.isNotEmpty) {
-      await repo.importMissing([for (final t in byId.values) TeamSummary(id: t.id, name: t.name, category: t.category)]);
+      await repo.importMissing([for (final t in byId.values) TeamSummary(id: t.id, name: t.name, category: t.category, gender: t.gender)]);
       merged.addAll(byId.values);
     }
     _teams = merged;
@@ -195,13 +198,14 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
 
   /// Creates a team with the default catalogue, assigns it to the coach when needed and makes it the
   /// selected (and globally active) team.
-  Future<_Team> _createTeam(String name, {String? category}) async {
+  Future<_Team> _createTeam(String name, {String? category, String? gender}) async {
     final teamId = _newId();
-    final team = _newTeam(teamId, name, category: category);
+    final team = _newTeam(teamId, name, category: category)..gender = gender;
     await ref.read(teamRepositoryProvider)?.create(
           id: teamId,
           name: name,
           category: category,
+          gender: gender,
           clubId: ref.read(clubScopeProvider).clubId,
         );
     // A coach who is not a club administrator would not see the team they just created.
@@ -237,33 +241,36 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
     if (input == null) return;
     final name = input.name;
     final category = input.category.isEmpty ? null : input.category;
+    final gender = input.gender;
     if (_nameExists(_teams.map((e) => e.name), name, except: existing?.name)) {
       _notice(_l.l10nFixTeamsNameExists);
       return;
     }
     if (existing == null) {
-      await _createTeam(name, category: category);
+      await _createTeam(name, category: category, gender: gender);
       return;
     }
-    await ref.read(teamRepositoryProvider)?.update(existing.id, name: name, category: category);
+    await ref.read(teamRepositoryProvider)?.update(existing.id, name: name, category: category, gender: gender);
     setState(() {
       existing.name = name;
       existing.category = category;
+      existing.gender = gender;
     });
     await _save();
   }
 
   /// Name and optional category of a team, in one sheet.
-  Future<({String name, String category})?> _askTeam(_Team? existing) async {
+  Future<({String name, String category, String? gender})?> _askTeam(_Team? existing) async {
     final l10n = _l;
     var name = existing?.name ?? '';
     var category = existing?.category ?? '';
-    final result = await showAppSheet<({String name, String category})>(
+    var gender = existing?.gender;
+    final result = await showAppSheet<({String name, String category, String? gender})>(
       context,
       builder: (sheetContext) => FormSheetBody(
         title: existing == null ? l10n.l10nFixTeamsNew : l10n.l10nFixTeamsEdit,
         actionLabel: l10n.libraryDialogSave,
-        onSubmit: () => Navigator.pop(sheetContext, (name: name.trim(), category: category.trim())),
+        onSubmit: () => Navigator.pop(sheetContext, (name: name.trim(), category: category.trim(), gender: gender)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -285,7 +292,29 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
                 hintText: l10n.clubTeamCategoryHint,
               ),
               onChanged: (text) => category = text,
-              onFieldSubmitted: (_) => Navigator.pop(sheetContext, (name: name.trim(), category: category.trim())),
+              onFieldSubmitted: (_) => Navigator.pop(sheetContext, (name: name.trim(), category: category.trim(), gender: gender)),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: StatefulBuilder(
+                builder: (context, setChipState) => Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(l10n.clubGenderLabel, style: Theme.of(context).textTheme.labelLarge),
+                    for (final g in TeamGender.values)
+                      ChoiceChip(
+                        key: ValueKey('team-gender-$g'),
+                        label: Text(clubGenderName(l10n, g)),
+                        selected: gender == g,
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
+                        onSelected: (on) => setChipState(() => gender = on ? g : null),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
@@ -627,7 +656,11 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     ref.watch(visibleTeamIdsProvider); // rebuild when the active profile (and so its teams) changes
-    if (_selectedId != null && _selected == null) _selectedId = _shownTeams.firstOrNull?.id;
+    // The scope is closed while the club loads: pick again once teams become visible.
+    if (!_loading && _selected == null) {
+      final active = ref.read(activeTeamIdProvider);
+      _selectedId = _shownTeams.any((t) => t.id == active) ? active : _shownTeams.firstOrNull?.id;
+    }
     final selected = _selected;
     return Scaffold(
       appBar: AppBar(
@@ -885,6 +918,9 @@ class _Team {
 
   /// Age/level category of the team (stored in the database; mirrored here so the list stays complete).
   String? category;
+
+  /// `male`, `female`, `mixed` or null (stored in the database).
+  String? gender;
   final List<_NamedCategory> categories;
   final List<_Player> players;
   final List<_NamedCategory> exerciseCategories;

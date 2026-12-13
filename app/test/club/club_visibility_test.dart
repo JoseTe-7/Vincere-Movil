@@ -63,7 +63,9 @@ void main() {
 
   test('the first club has the device owner as administrator and sees everything', () async {
     await container.read(clubProvider.future);
+    await container.read(clubCoachesProvider.future);
     await container.read(clubAssignmentsProvider.future);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
     final scope = container.read(clubScopeProvider);
     expect(scope.isClubAdmin, isTrue);
     expect(container.read(visibleTeamIdsProvider), isNull);
@@ -129,7 +131,7 @@ void main() {
       ]);
     }
 
-    test('loading with a known coach shows nothing; fresh install without coach stays open', () async {
+    test('loading shows nothing, with or without a chosen coach; open only once the club is null', () async {
       final never = StreamController<ClubRow?>.broadcast();
       addTearDown(never.close);
       final withCoach = await build(prefs: {'club.activeCoachId': 'c1'}, club: () => never.stream);
@@ -142,8 +144,15 @@ void main() {
       final fresh = await build(prefs: {}, club: () => never.stream);
       addTearDown(fresh.dispose);
       fresh.listen(clubScopeProvider, (_, _) {});
-      expect(fresh.read(clubScopeProvider), ClubScope.open);
-      expect(fresh.read(visibleTeamIdsProvider), isNull);
+      expect(fresh.read(clubScopeProvider), ClubScope.closed);
+      expect(fresh.read(visibleTeamIdsProvider), isEmpty);
+
+      final none = await build(prefs: {}, club: () => Stream<ClubRow?>.value(null));
+      addTearDown(none.dispose);
+      none.listen(clubScopeProvider, (_, _) {});
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(none.read(clubScopeProvider), ClubScope.open);
+      expect(none.read(visibleTeamIdsProvider), isNull);
     });
 
     test('a read error is closed', () async {

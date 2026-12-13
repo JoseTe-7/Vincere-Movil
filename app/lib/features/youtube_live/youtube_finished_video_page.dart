@@ -282,7 +282,7 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
             authorId: ref.read(analystProfileProvider).analystId,
           );
           sessionId = session.id;
-          await TeamCatalog.setSessionTeam(session.id, _teamId);
+          await TeamCatalog.setSessionTeam(session.id, _teamId, db: db);
           if (!mounted) return;
           ref.invalidate(sessionTeamAssignmentsProvider);
           setState(() { _sessionId = session.id; _sessionName = session.name; });

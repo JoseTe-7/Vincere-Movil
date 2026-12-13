@@ -1558,6 +1558,40 @@ class $ClipsTable extends Clips with TableInfo<$ClipsTable, ClipRow> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _sourcePublishedIdMeta = const VerificationMeta(
+    'sourcePublishedId',
+  );
+  @override
+  late final GeneratedColumn<String> sourcePublishedId =
+      GeneratedColumn<String>(
+        'source_published_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _sourceSha256Meta = const VerificationMeta(
+    'sourceSha256',
+  );
+  @override
+  late final GeneratedColumn<String> sourceSha256 = GeneratedColumn<String>(
+    'source_sha256',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _importedAtMeta = const VerificationMeta(
+    'importedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> importedAt = GeneratedColumn<DateTime>(
+    'imported_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1579,6 +1613,9 @@ class $ClipsTable extends Clips with TableInfo<$ClipsTable, ClipRow> {
     authorDeviceId,
     createdAt,
     updatedAt,
+    sourcePublishedId,
+    sourceSha256,
+    importedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1720,6 +1757,30 @@ class $ClipsTable extends Clips with TableInfo<$ClipsTable, ClipRow> {
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('source_published_id')) {
+      context.handle(
+        _sourcePublishedIdMeta,
+        sourcePublishedId.isAcceptableOrUnknown(
+          data['source_published_id']!,
+          _sourcePublishedIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('source_sha256')) {
+      context.handle(
+        _sourceSha256Meta,
+        sourceSha256.isAcceptableOrUnknown(
+          data['source_sha256']!,
+          _sourceSha256Meta,
+        ),
+      );
+    }
+    if (data.containsKey('imported_at')) {
+      context.handle(
+        _importedAtMeta,
+        importedAt.isAcceptableOrUnknown(data['imported_at']!, _importedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -1807,6 +1868,18 @@ class $ClipsTable extends Clips with TableInfo<$ClipsTable, ClipRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      sourcePublishedId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_published_id'],
+      ),
+      sourceSha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_sha256'],
+      ),
+      importedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}imported_at'],
+      ),
     );
   }
 
@@ -1850,6 +1923,11 @@ class ClipRow extends DataClass implements Insertable<ClipRow> {
   final String? authorDeviceId;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// v10, provenance of a copy imported from the public library for editing (null: own clip).
+  final String? sourcePublishedId;
+  final String? sourceSha256;
+  final DateTime? importedAt;
   const ClipRow({
     required this.id,
     required this.sessionId,
@@ -1870,6 +1948,9 @@ class ClipRow extends DataClass implements Insertable<ClipRow> {
     this.authorDeviceId,
     required this.createdAt,
     required this.updatedAt,
+    this.sourcePublishedId,
+    this.sourceSha256,
+    this.importedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1919,6 +2000,15 @@ class ClipRow extends DataClass implements Insertable<ClipRow> {
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || sourcePublishedId != null) {
+      map['source_published_id'] = Variable<String>(sourcePublishedId);
+    }
+    if (!nullToAbsent || sourceSha256 != null) {
+      map['source_sha256'] = Variable<String>(sourceSha256);
+    }
+    if (!nullToAbsent || importedAt != null) {
+      map['imported_at'] = Variable<DateTime>(importedAt);
+    }
     return map;
   }
 
@@ -1967,6 +2057,15 @@ class ClipRow extends DataClass implements Insertable<ClipRow> {
           : Value(authorDeviceId),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      sourcePublishedId: sourcePublishedId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourcePublishedId),
+      sourceSha256: sourceSha256 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceSha256),
+      importedAt: importedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(importedAt),
     );
   }
 
@@ -1997,6 +2096,11 @@ class ClipRow extends DataClass implements Insertable<ClipRow> {
       authorDeviceId: serializer.fromJson<String?>(json['authorDeviceId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      sourcePublishedId: serializer.fromJson<String?>(
+        json['sourcePublishedId'],
+      ),
+      sourceSha256: serializer.fromJson<String?>(json['sourceSha256']),
+      importedAt: serializer.fromJson<DateTime?>(json['importedAt']),
     );
   }
   @override
@@ -2024,6 +2128,9 @@ class ClipRow extends DataClass implements Insertable<ClipRow> {
       'authorDeviceId': serializer.toJson<String?>(authorDeviceId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'sourcePublishedId': serializer.toJson<String?>(sourcePublishedId),
+      'sourceSha256': serializer.toJson<String?>(sourceSha256),
+      'importedAt': serializer.toJson<DateTime?>(importedAt),
     };
   }
 
@@ -2047,6 +2154,9 @@ class ClipRow extends DataClass implements Insertable<ClipRow> {
     Value<String?> authorDeviceId = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
+    Value<String?> sourcePublishedId = const Value.absent(),
+    Value<String?> sourceSha256 = const Value.absent(),
+    Value<DateTime?> importedAt = const Value.absent(),
   }) => ClipRow(
     id: id ?? this.id,
     sessionId: sessionId ?? this.sessionId,
@@ -2069,6 +2179,11 @@ class ClipRow extends DataClass implements Insertable<ClipRow> {
         : this.authorDeviceId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    sourcePublishedId: sourcePublishedId.present
+        ? sourcePublishedId.value
+        : this.sourcePublishedId,
+    sourceSha256: sourceSha256.present ? sourceSha256.value : this.sourceSha256,
+    importedAt: importedAt.present ? importedAt.value : this.importedAt,
   );
   ClipRow copyWithCompanion(ClipsCompanion data) {
     return ClipRow(
@@ -2105,6 +2220,15 @@ class ClipRow extends DataClass implements Insertable<ClipRow> {
           : this.authorDeviceId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      sourcePublishedId: data.sourcePublishedId.present
+          ? data.sourcePublishedId.value
+          : this.sourcePublishedId,
+      sourceSha256: data.sourceSha256.present
+          ? data.sourceSha256.value
+          : this.sourceSha256,
+      importedAt: data.importedAt.present
+          ? data.importedAt.value
+          : this.importedAt,
     );
   }
 
@@ -2129,13 +2253,16 @@ class ClipRow extends DataClass implements Insertable<ClipRow> {
           ..write('authorRole: $authorRole, ')
           ..write('authorDeviceId: $authorDeviceId, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('sourcePublishedId: $sourcePublishedId, ')
+          ..write('sourceSha256: $sourceSha256, ')
+          ..write('importedAt: $importedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     sessionId,
     requestId,
@@ -2155,7 +2282,10 @@ class ClipRow extends DataClass implements Insertable<ClipRow> {
     authorDeviceId,
     createdAt,
     updatedAt,
-  );
+    sourcePublishedId,
+    sourceSha256,
+    importedAt,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2178,7 +2308,10 @@ class ClipRow extends DataClass implements Insertable<ClipRow> {
           other.authorRole == this.authorRole &&
           other.authorDeviceId == this.authorDeviceId &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.sourcePublishedId == this.sourcePublishedId &&
+          other.sourceSha256 == this.sourceSha256 &&
+          other.importedAt == this.importedAt);
 }
 
 class ClipsCompanion extends UpdateCompanion<ClipRow> {
@@ -2201,6 +2334,9 @@ class ClipsCompanion extends UpdateCompanion<ClipRow> {
   final Value<String?> authorDeviceId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<String?> sourcePublishedId;
+  final Value<String?> sourceSha256;
+  final Value<DateTime?> importedAt;
   final Value<int> rowid;
   const ClipsCompanion({
     this.id = const Value.absent(),
@@ -2222,6 +2358,9 @@ class ClipsCompanion extends UpdateCompanion<ClipRow> {
     this.authorDeviceId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.sourcePublishedId = const Value.absent(),
+    this.sourceSha256 = const Value.absent(),
+    this.importedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ClipsCompanion.insert({
@@ -2244,6 +2383,9 @@ class ClipsCompanion extends UpdateCompanion<ClipRow> {
     this.authorDeviceId = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
+    this.sourcePublishedId = const Value.absent(),
+    this.sourceSha256 = const Value.absent(),
+    this.importedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        sessionId = Value(sessionId),
@@ -2272,6 +2414,9 @@ class ClipsCompanion extends UpdateCompanion<ClipRow> {
     Expression<String>? authorDeviceId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<String>? sourcePublishedId,
+    Expression<String>? sourceSha256,
+    Expression<DateTime>? importedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2294,6 +2439,9 @@ class ClipsCompanion extends UpdateCompanion<ClipRow> {
       if (authorDeviceId != null) 'author_device_id': authorDeviceId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (sourcePublishedId != null) 'source_published_id': sourcePublishedId,
+      if (sourceSha256 != null) 'source_sha256': sourceSha256,
+      if (importedAt != null) 'imported_at': importedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2318,6 +2466,9 @@ class ClipsCompanion extends UpdateCompanion<ClipRow> {
     Value<String?>? authorDeviceId,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
+    Value<String?>? sourcePublishedId,
+    Value<String?>? sourceSha256,
+    Value<DateTime?>? importedAt,
     Value<int>? rowid,
   }) {
     return ClipsCompanion(
@@ -2340,6 +2491,9 @@ class ClipsCompanion extends UpdateCompanion<ClipRow> {
       authorDeviceId: authorDeviceId ?? this.authorDeviceId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      sourcePublishedId: sourcePublishedId ?? this.sourcePublishedId,
+      sourceSha256: sourceSha256 ?? this.sourceSha256,
+      importedAt: importedAt ?? this.importedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2406,6 +2560,15 @@ class ClipsCompanion extends UpdateCompanion<ClipRow> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (sourcePublishedId.present) {
+      map['source_published_id'] = Variable<String>(sourcePublishedId.value);
+    }
+    if (sourceSha256.present) {
+      map['source_sha256'] = Variable<String>(sourceSha256.value);
+    }
+    if (importedAt.present) {
+      map['imported_at'] = Variable<DateTime>(importedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2434,6 +2597,9 @@ class ClipsCompanion extends UpdateCompanion<ClipRow> {
           ..write('authorDeviceId: $authorDeviceId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('sourcePublishedId: $sourcePublishedId, ')
+          ..write('sourceSha256: $sourceSha256, ')
+          ..write('importedAt: $importedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4100,6 +4266,37 @@ class $TeamsTable extends Teams with TableInfo<$TeamsTable, TeamRow> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _genderMeta = const VerificationMeta('gender');
+  @override
+  late final GeneratedColumn<String> gender = GeneratedColumn<String>(
+    'gender',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _driveFolderIdMeta = const VerificationMeta(
+    'driveFolderId',
+  );
+  @override
+  late final GeneratedColumn<String> driveFolderId = GeneratedColumn<String>(
+    'drive_folder_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _driveFolderNameMeta = const VerificationMeta(
+    'driveFolderName',
+  );
+  @override
+  late final GeneratedColumn<String> driveFolderName = GeneratedColumn<String>(
+    'drive_folder_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4108,6 +4305,9 @@ class $TeamsTable extends Teams with TableInfo<$TeamsTable, TeamRow> {
     category,
     season,
     createdAt,
+    gender,
+    driveFolderId,
+    driveFolderName,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4160,6 +4360,30 @@ class $TeamsTable extends Teams with TableInfo<$TeamsTable, TeamRow> {
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('gender')) {
+      context.handle(
+        _genderMeta,
+        gender.isAcceptableOrUnknown(data['gender']!, _genderMeta),
+      );
+    }
+    if (data.containsKey('drive_folder_id')) {
+      context.handle(
+        _driveFolderIdMeta,
+        driveFolderId.isAcceptableOrUnknown(
+          data['drive_folder_id']!,
+          _driveFolderIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('drive_folder_name')) {
+      context.handle(
+        _driveFolderNameMeta,
+        driveFolderName.isAcceptableOrUnknown(
+          data['drive_folder_name']!,
+          _driveFolderNameMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -4193,6 +4417,18 @@ class $TeamsTable extends Teams with TableInfo<$TeamsTable, TeamRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      gender: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}gender'],
+      ),
+      driveFolderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}drive_folder_id'],
+      ),
+      driveFolderName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}drive_folder_name'],
+      ),
     );
   }
 
@@ -4211,6 +4447,11 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
   final String? category;
   final String? season;
   final DateTime createdAt;
+
+  /// v10: 'male' | 'female' | 'mixed'; and the team's folder in the club's Drive.
+  final String? gender;
+  final String? driveFolderId;
+  final String? driveFolderName;
   const TeamRow({
     required this.id,
     this.clubId,
@@ -4218,6 +4459,9 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
     this.category,
     this.season,
     required this.createdAt,
+    this.gender,
+    this.driveFolderId,
+    this.driveFolderName,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4234,6 +4478,15 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
       map['season'] = Variable<String>(season);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || gender != null) {
+      map['gender'] = Variable<String>(gender);
+    }
+    if (!nullToAbsent || driveFolderId != null) {
+      map['drive_folder_id'] = Variable<String>(driveFolderId);
+    }
+    if (!nullToAbsent || driveFolderName != null) {
+      map['drive_folder_name'] = Variable<String>(driveFolderName);
+    }
     return map;
   }
 
@@ -4251,6 +4504,15 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
           ? const Value.absent()
           : Value(season),
       createdAt: Value(createdAt),
+      gender: gender == null && nullToAbsent
+          ? const Value.absent()
+          : Value(gender),
+      driveFolderId: driveFolderId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(driveFolderId),
+      driveFolderName: driveFolderName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(driveFolderName),
     );
   }
 
@@ -4266,6 +4528,9 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
       category: serializer.fromJson<String?>(json['category']),
       season: serializer.fromJson<String?>(json['season']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      gender: serializer.fromJson<String?>(json['gender']),
+      driveFolderId: serializer.fromJson<String?>(json['driveFolderId']),
+      driveFolderName: serializer.fromJson<String?>(json['driveFolderName']),
     );
   }
   @override
@@ -4278,6 +4543,9 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
       'category': serializer.toJson<String?>(category),
       'season': serializer.toJson<String?>(season),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'gender': serializer.toJson<String?>(gender),
+      'driveFolderId': serializer.toJson<String?>(driveFolderId),
+      'driveFolderName': serializer.toJson<String?>(driveFolderName),
     };
   }
 
@@ -4288,6 +4556,9 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
     Value<String?> category = const Value.absent(),
     Value<String?> season = const Value.absent(),
     DateTime? createdAt,
+    Value<String?> gender = const Value.absent(),
+    Value<String?> driveFolderId = const Value.absent(),
+    Value<String?> driveFolderName = const Value.absent(),
   }) => TeamRow(
     id: id ?? this.id,
     clubId: clubId.present ? clubId.value : this.clubId,
@@ -4295,6 +4566,13 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
     category: category.present ? category.value : this.category,
     season: season.present ? season.value : this.season,
     createdAt: createdAt ?? this.createdAt,
+    gender: gender.present ? gender.value : this.gender,
+    driveFolderId: driveFolderId.present
+        ? driveFolderId.value
+        : this.driveFolderId,
+    driveFolderName: driveFolderName.present
+        ? driveFolderName.value
+        : this.driveFolderName,
   );
   TeamRow copyWithCompanion(TeamsCompanion data) {
     return TeamRow(
@@ -4304,6 +4582,13 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
       category: data.category.present ? data.category.value : this.category,
       season: data.season.present ? data.season.value : this.season,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      gender: data.gender.present ? data.gender.value : this.gender,
+      driveFolderId: data.driveFolderId.present
+          ? data.driveFolderId.value
+          : this.driveFolderId,
+      driveFolderName: data.driveFolderName.present
+          ? data.driveFolderName.value
+          : this.driveFolderName,
     );
   }
 
@@ -4315,14 +4600,26 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
           ..write('name: $name, ')
           ..write('category: $category, ')
           ..write('season: $season, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('gender: $gender, ')
+          ..write('driveFolderId: $driveFolderId, ')
+          ..write('driveFolderName: $driveFolderName')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, clubId, name, category, season, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    clubId,
+    name,
+    category,
+    season,
+    createdAt,
+    gender,
+    driveFolderId,
+    driveFolderName,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4332,7 +4629,10 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
           other.name == this.name &&
           other.category == this.category &&
           other.season == this.season &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.gender == this.gender &&
+          other.driveFolderId == this.driveFolderId &&
+          other.driveFolderName == this.driveFolderName);
 }
 
 class TeamsCompanion extends UpdateCompanion<TeamRow> {
@@ -4342,6 +4642,9 @@ class TeamsCompanion extends UpdateCompanion<TeamRow> {
   final Value<String?> category;
   final Value<String?> season;
   final Value<DateTime> createdAt;
+  final Value<String?> gender;
+  final Value<String?> driveFolderId;
+  final Value<String?> driveFolderName;
   final Value<int> rowid;
   const TeamsCompanion({
     this.id = const Value.absent(),
@@ -4350,6 +4653,9 @@ class TeamsCompanion extends UpdateCompanion<TeamRow> {
     this.category = const Value.absent(),
     this.season = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.gender = const Value.absent(),
+    this.driveFolderId = const Value.absent(),
+    this.driveFolderName = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TeamsCompanion.insert({
@@ -4359,6 +4665,9 @@ class TeamsCompanion extends UpdateCompanion<TeamRow> {
     this.category = const Value.absent(),
     this.season = const Value.absent(),
     required DateTime createdAt,
+    this.gender = const Value.absent(),
+    this.driveFolderId = const Value.absent(),
+    this.driveFolderName = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -4370,6 +4679,9 @@ class TeamsCompanion extends UpdateCompanion<TeamRow> {
     Expression<String>? category,
     Expression<String>? season,
     Expression<DateTime>? createdAt,
+    Expression<String>? gender,
+    Expression<String>? driveFolderId,
+    Expression<String>? driveFolderName,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -4379,6 +4691,9 @@ class TeamsCompanion extends UpdateCompanion<TeamRow> {
       if (category != null) 'category': category,
       if (season != null) 'season': season,
       if (createdAt != null) 'created_at': createdAt,
+      if (gender != null) 'gender': gender,
+      if (driveFolderId != null) 'drive_folder_id': driveFolderId,
+      if (driveFolderName != null) 'drive_folder_name': driveFolderName,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -4390,6 +4705,9 @@ class TeamsCompanion extends UpdateCompanion<TeamRow> {
     Value<String?>? category,
     Value<String?>? season,
     Value<DateTime>? createdAt,
+    Value<String?>? gender,
+    Value<String?>? driveFolderId,
+    Value<String?>? driveFolderName,
     Value<int>? rowid,
   }) {
     return TeamsCompanion(
@@ -4399,6 +4717,9 @@ class TeamsCompanion extends UpdateCompanion<TeamRow> {
       category: category ?? this.category,
       season: season ?? this.season,
       createdAt: createdAt ?? this.createdAt,
+      gender: gender ?? this.gender,
+      driveFolderId: driveFolderId ?? this.driveFolderId,
+      driveFolderName: driveFolderName ?? this.driveFolderName,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4424,6 +4745,15 @@ class TeamsCompanion extends UpdateCompanion<TeamRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (gender.present) {
+      map['gender'] = Variable<String>(gender.value);
+    }
+    if (driveFolderId.present) {
+      map['drive_folder_id'] = Variable<String>(driveFolderId.value);
+    }
+    if (driveFolderName.present) {
+      map['drive_folder_name'] = Variable<String>(driveFolderName.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4439,6 +4769,9 @@ class TeamsCompanion extends UpdateCompanion<TeamRow> {
           ..write('category: $category, ')
           ..write('season: $season, ')
           ..write('createdAt: $createdAt, ')
+          ..write('gender: $gender, ')
+          ..write('driveFolderId: $driveFolderId, ')
+          ..write('driveFolderName: $driveFolderName, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4737,6 +5070,48 @@ class $PublishedClipsTable extends PublishedClips
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('video'),
+  );
+  static const VerificationMeta _mimeTypeMeta = const VerificationMeta(
+    'mimeType',
+  );
+  @override
+  late final GeneratedColumn<String> mimeType = GeneratedColumn<String>(
+    'mime_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _webViewLinkMeta = const VerificationMeta(
+    'webViewLink',
+  );
+  @override
+  late final GeneratedColumn<String> webViewLink = GeneratedColumn<String>(
+    'web_view_link',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _scopeMeta = const VerificationMeta('scope');
+  @override
+  late final GeneratedColumn<String> scope = GeneratedColumn<String>(
+    'scope',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('team'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4766,6 +5141,10 @@ class $PublishedClipsTable extends PublishedClips
     localPath,
     thumbFileId,
     collectionId,
+    kind,
+    mimeType,
+    webViewLink,
+    scope,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4974,6 +5353,33 @@ class $PublishedClipsTable extends PublishedClips
         ),
       );
     }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
+    if (data.containsKey('mime_type')) {
+      context.handle(
+        _mimeTypeMeta,
+        mimeType.isAcceptableOrUnknown(data['mime_type']!, _mimeTypeMeta),
+      );
+    }
+    if (data.containsKey('web_view_link')) {
+      context.handle(
+        _webViewLinkMeta,
+        webViewLink.isAcceptableOrUnknown(
+          data['web_view_link']!,
+          _webViewLinkMeta,
+        ),
+      );
+    }
+    if (data.containsKey('scope')) {
+      context.handle(
+        _scopeMeta,
+        scope.isAcceptableOrUnknown(data['scope']!, _scopeMeta),
+      );
+    }
     return context;
   }
 
@@ -5093,6 +5499,22 @@ class $PublishedClipsTable extends PublishedClips
         DriftSqlType.string,
         data['${effectivePrefix}collection_id'],
       ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      mimeType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mime_type'],
+      ),
+      webViewLink: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}web_view_link'],
+      ),
+      scope: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scope'],
+      )!,
     );
   }
 
@@ -5144,6 +5566,15 @@ class PublishedClipRow extends DataClass
 
   /// Stable id of the collection it was published with (null for metas that predate it).
   final String? collectionId;
+
+  /// v10: 'video' | 'document' | 'image'. For a document [videoFileId] is the file id and
+  /// [metaFileId] is ''.
+  final String kind;
+  final String? mimeType;
+  final String? webViewLink;
+
+  /// v10: 'team' | 'club' | 'resource'.
+  final String scope;
   const PublishedClipRow({
     required this.id,
     required this.clipId,
@@ -5172,6 +5603,10 @@ class PublishedClipRow extends DataClass
     this.localPath,
     this.thumbFileId,
     this.collectionId,
+    required this.kind,
+    this.mimeType,
+    this.webViewLink,
+    required this.scope,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5243,6 +5678,14 @@ class PublishedClipRow extends DataClass
     if (!nullToAbsent || collectionId != null) {
       map['collection_id'] = Variable<String>(collectionId);
     }
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || mimeType != null) {
+      map['mime_type'] = Variable<String>(mimeType);
+    }
+    if (!nullToAbsent || webViewLink != null) {
+      map['web_view_link'] = Variable<String>(webViewLink);
+    }
+    map['scope'] = Variable<String>(scope);
     return map;
   }
 
@@ -5313,6 +5756,14 @@ class PublishedClipRow extends DataClass
       collectionId: collectionId == null && nullToAbsent
           ? const Value.absent()
           : Value(collectionId),
+      kind: Value(kind),
+      mimeType: mimeType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mimeType),
+      webViewLink: webViewLink == null && nullToAbsent
+          ? const Value.absent()
+          : Value(webViewLink),
+      scope: Value(scope),
     );
   }
 
@@ -5351,6 +5802,10 @@ class PublishedClipRow extends DataClass
       localPath: serializer.fromJson<String?>(json['localPath']),
       thumbFileId: serializer.fromJson<String?>(json['thumbFileId']),
       collectionId: serializer.fromJson<String?>(json['collectionId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      mimeType: serializer.fromJson<String?>(json['mimeType']),
+      webViewLink: serializer.fromJson<String?>(json['webViewLink']),
+      scope: serializer.fromJson<String>(json['scope']),
     );
   }
   @override
@@ -5386,6 +5841,10 @@ class PublishedClipRow extends DataClass
       'localPath': serializer.toJson<String?>(localPath),
       'thumbFileId': serializer.toJson<String?>(thumbFileId),
       'collectionId': serializer.toJson<String?>(collectionId),
+      'kind': serializer.toJson<String>(kind),
+      'mimeType': serializer.toJson<String?>(mimeType),
+      'webViewLink': serializer.toJson<String?>(webViewLink),
+      'scope': serializer.toJson<String>(scope),
     };
   }
 
@@ -5417,6 +5876,10 @@ class PublishedClipRow extends DataClass
     Value<String?> localPath = const Value.absent(),
     Value<String?> thumbFileId = const Value.absent(),
     Value<String?> collectionId = const Value.absent(),
+    String? kind,
+    Value<String?> mimeType = const Value.absent(),
+    Value<String?> webViewLink = const Value.absent(),
+    String? scope,
   }) => PublishedClipRow(
     id: id ?? this.id,
     clipId: clipId ?? this.clipId,
@@ -5451,6 +5914,10 @@ class PublishedClipRow extends DataClass
     localPath: localPath.present ? localPath.value : this.localPath,
     thumbFileId: thumbFileId.present ? thumbFileId.value : this.thumbFileId,
     collectionId: collectionId.present ? collectionId.value : this.collectionId,
+    kind: kind ?? this.kind,
+    mimeType: mimeType.present ? mimeType.value : this.mimeType,
+    webViewLink: webViewLink.present ? webViewLink.value : this.webViewLink,
+    scope: scope ?? this.scope,
   );
   PublishedClipRow copyWithCompanion(PublishedClipsCompanion data) {
     return PublishedClipRow(
@@ -5509,6 +5976,12 @@ class PublishedClipRow extends DataClass
       collectionId: data.collectionId.present
           ? data.collectionId.value
           : this.collectionId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      mimeType: data.mimeType.present ? data.mimeType.value : this.mimeType,
+      webViewLink: data.webViewLink.present
+          ? data.webViewLink.value
+          : this.webViewLink,
+      scope: data.scope.present ? data.scope.value : this.scope,
     );
   }
 
@@ -5541,7 +6014,11 @@ class PublishedClipRow extends DataClass
           ..write('localClipId: $localClipId, ')
           ..write('localPath: $localPath, ')
           ..write('thumbFileId: $thumbFileId, ')
-          ..write('collectionId: $collectionId')
+          ..write('collectionId: $collectionId, ')
+          ..write('kind: $kind, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('webViewLink: $webViewLink, ')
+          ..write('scope: $scope')
           ..write(')'))
         .toString();
   }
@@ -5575,6 +6052,10 @@ class PublishedClipRow extends DataClass
     localPath,
     thumbFileId,
     collectionId,
+    kind,
+    mimeType,
+    webViewLink,
+    scope,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -5606,7 +6087,11 @@ class PublishedClipRow extends DataClass
           other.localClipId == this.localClipId &&
           other.localPath == this.localPath &&
           other.thumbFileId == this.thumbFileId &&
-          other.collectionId == this.collectionId);
+          other.collectionId == this.collectionId &&
+          other.kind == this.kind &&
+          other.mimeType == this.mimeType &&
+          other.webViewLink == this.webViewLink &&
+          other.scope == this.scope);
 }
 
 class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
@@ -5637,6 +6122,10 @@ class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
   final Value<String?> localPath;
   final Value<String?> thumbFileId;
   final Value<String?> collectionId;
+  final Value<String> kind;
+  final Value<String?> mimeType;
+  final Value<String?> webViewLink;
+  final Value<String> scope;
   final Value<int> rowid;
   const PublishedClipsCompanion({
     this.id = const Value.absent(),
@@ -5666,6 +6155,10 @@ class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
     this.localPath = const Value.absent(),
     this.thumbFileId = const Value.absent(),
     this.collectionId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.mimeType = const Value.absent(),
+    this.webViewLink = const Value.absent(),
+    this.scope = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PublishedClipsCompanion.insert({
@@ -5696,6 +6189,10 @@ class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
     this.localPath = const Value.absent(),
     this.thumbFileId = const Value.absent(),
     this.collectionId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.mimeType = const Value.absent(),
+    this.webViewLink = const Value.absent(),
+    this.scope = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        clipId = Value(clipId),
@@ -5731,6 +6228,10 @@ class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
     Expression<String>? localPath,
     Expression<String>? thumbFileId,
     Expression<String>? collectionId,
+    Expression<String>? kind,
+    Expression<String>? mimeType,
+    Expression<String>? webViewLink,
+    Expression<String>? scope,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5761,6 +6262,10 @@ class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
       if (localPath != null) 'local_path': localPath,
       if (thumbFileId != null) 'thumb_file_id': thumbFileId,
       if (collectionId != null) 'collection_id': collectionId,
+      if (kind != null) 'kind': kind,
+      if (mimeType != null) 'mime_type': mimeType,
+      if (webViewLink != null) 'web_view_link': webViewLink,
+      if (scope != null) 'scope': scope,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5793,6 +6298,10 @@ class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
     Value<String?>? localPath,
     Value<String?>? thumbFileId,
     Value<String?>? collectionId,
+    Value<String>? kind,
+    Value<String?>? mimeType,
+    Value<String?>? webViewLink,
+    Value<String>? scope,
     Value<int>? rowid,
   }) {
     return PublishedClipsCompanion(
@@ -5823,6 +6332,10 @@ class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
       localPath: localPath ?? this.localPath,
       thumbFileId: thumbFileId ?? this.thumbFileId,
       collectionId: collectionId ?? this.collectionId,
+      kind: kind ?? this.kind,
+      mimeType: mimeType ?? this.mimeType,
+      webViewLink: webViewLink ?? this.webViewLink,
+      scope: scope ?? this.scope,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5913,6 +6426,18 @@ class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
     if (collectionId.present) {
       map['collection_id'] = Variable<String>(collectionId.value);
     }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (mimeType.present) {
+      map['mime_type'] = Variable<String>(mimeType.value);
+    }
+    if (webViewLink.present) {
+      map['web_view_link'] = Variable<String>(webViewLink.value);
+    }
+    if (scope.present) {
+      map['scope'] = Variable<String>(scope.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5949,6 +6474,523 @@ class PublishedClipsCompanion extends UpdateCompanion<PublishedClipRow> {
           ..write('localPath: $localPath, ')
           ..write('thumbFileId: $thumbFileId, ')
           ..write('collectionId: $collectionId, ')
+          ..write('kind: $kind, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('webViewLink: $webViewLink, ')
+          ..write('scope: $scope, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ContentLinksTable extends ContentLinks
+    with TableInfo<$ContentLinksTable, ContentLinkRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ContentLinksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _clubIdMeta = const VerificationMeta('clubId');
+  @override
+  late final GeneratedColumn<String> clubId = GeneratedColumn<String>(
+    'club_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fromIdMeta = const VerificationMeta('fromId');
+  @override
+  late final GeneratedColumn<String> fromId = GeneratedColumn<String>(
+    'from_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _toIdMeta = const VerificationMeta('toId');
+  @override
+  late final GeneratedColumn<String> toId = GeneratedColumn<String>(
+    'to_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _authorNameMeta = const VerificationMeta(
+    'authorName',
+  );
+  @override
+  late final GeneratedColumn<String> authorName = GeneratedColumn<String>(
+    'author_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _folderIdMeta = const VerificationMeta(
+    'folderId',
+  );
+  @override
+  late final GeneratedColumn<String> folderId = GeneratedColumn<String>(
+    'folder_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    clubId,
+    fromId,
+    toId,
+    kind,
+    createdAt,
+    authorName,
+    folderId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'content_links';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ContentLinkRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('club_id')) {
+      context.handle(
+        _clubIdMeta,
+        clubId.isAcceptableOrUnknown(data['club_id']!, _clubIdMeta),
+      );
+    }
+    if (data.containsKey('from_id')) {
+      context.handle(
+        _fromIdMeta,
+        fromId.isAcceptableOrUnknown(data['from_id']!, _fromIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fromIdMeta);
+    }
+    if (data.containsKey('to_id')) {
+      context.handle(
+        _toIdMeta,
+        toId.isAcceptableOrUnknown(data['to_id']!, _toIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_toIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('author_name')) {
+      context.handle(
+        _authorNameMeta,
+        authorName.isAcceptableOrUnknown(data['author_name']!, _authorNameMeta),
+      );
+    }
+    if (data.containsKey('folder_id')) {
+      context.handle(
+        _folderIdMeta,
+        folderId.isAcceptableOrUnknown(data['folder_id']!, _folderIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ContentLinkRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ContentLinkRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      clubId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}club_id'],
+      ),
+      fromId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}from_id'],
+      )!,
+      toId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}to_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      authorName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}author_name'],
+      ),
+      folderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}folder_id'],
+      ),
+    );
+  }
+
+  @override
+  $ContentLinksTable createAlias(String alias) {
+    return $ContentLinksTable(attachedDatabase, alias);
+  }
+}
+
+class ContentLinkRow extends DataClass implements Insertable<ContentLinkRow> {
+  final String id;
+  final String? clubId;
+  final String fromId;
+  final String toId;
+
+  /// 'document' | 'video' | 'session'.
+  final String kind;
+  final DateTime createdAt;
+  final String? authorName;
+
+  /// Drive folder whose `_links.json` holds this link.
+  final String? folderId;
+  const ContentLinkRow({
+    required this.id,
+    this.clubId,
+    required this.fromId,
+    required this.toId,
+    required this.kind,
+    required this.createdAt,
+    this.authorName,
+    this.folderId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || clubId != null) {
+      map['club_id'] = Variable<String>(clubId);
+    }
+    map['from_id'] = Variable<String>(fromId);
+    map['to_id'] = Variable<String>(toId);
+    map['kind'] = Variable<String>(kind);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || authorName != null) {
+      map['author_name'] = Variable<String>(authorName);
+    }
+    if (!nullToAbsent || folderId != null) {
+      map['folder_id'] = Variable<String>(folderId);
+    }
+    return map;
+  }
+
+  ContentLinksCompanion toCompanion(bool nullToAbsent) {
+    return ContentLinksCompanion(
+      id: Value(id),
+      clubId: clubId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(clubId),
+      fromId: Value(fromId),
+      toId: Value(toId),
+      kind: Value(kind),
+      createdAt: Value(createdAt),
+      authorName: authorName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(authorName),
+      folderId: folderId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(folderId),
+    );
+  }
+
+  factory ContentLinkRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ContentLinkRow(
+      id: serializer.fromJson<String>(json['id']),
+      clubId: serializer.fromJson<String?>(json['clubId']),
+      fromId: serializer.fromJson<String>(json['fromId']),
+      toId: serializer.fromJson<String>(json['toId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      authorName: serializer.fromJson<String?>(json['authorName']),
+      folderId: serializer.fromJson<String?>(json['folderId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'clubId': serializer.toJson<String?>(clubId),
+      'fromId': serializer.toJson<String>(fromId),
+      'toId': serializer.toJson<String>(toId),
+      'kind': serializer.toJson<String>(kind),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'authorName': serializer.toJson<String?>(authorName),
+      'folderId': serializer.toJson<String?>(folderId),
+    };
+  }
+
+  ContentLinkRow copyWith({
+    String? id,
+    Value<String?> clubId = const Value.absent(),
+    String? fromId,
+    String? toId,
+    String? kind,
+    DateTime? createdAt,
+    Value<String?> authorName = const Value.absent(),
+    Value<String?> folderId = const Value.absent(),
+  }) => ContentLinkRow(
+    id: id ?? this.id,
+    clubId: clubId.present ? clubId.value : this.clubId,
+    fromId: fromId ?? this.fromId,
+    toId: toId ?? this.toId,
+    kind: kind ?? this.kind,
+    createdAt: createdAt ?? this.createdAt,
+    authorName: authorName.present ? authorName.value : this.authorName,
+    folderId: folderId.present ? folderId.value : this.folderId,
+  );
+  ContentLinkRow copyWithCompanion(ContentLinksCompanion data) {
+    return ContentLinkRow(
+      id: data.id.present ? data.id.value : this.id,
+      clubId: data.clubId.present ? data.clubId.value : this.clubId,
+      fromId: data.fromId.present ? data.fromId.value : this.fromId,
+      toId: data.toId.present ? data.toId.value : this.toId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      authorName: data.authorName.present
+          ? data.authorName.value
+          : this.authorName,
+      folderId: data.folderId.present ? data.folderId.value : this.folderId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContentLinkRow(')
+          ..write('id: $id, ')
+          ..write('clubId: $clubId, ')
+          ..write('fromId: $fromId, ')
+          ..write('toId: $toId, ')
+          ..write('kind: $kind, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('authorName: $authorName, ')
+          ..write('folderId: $folderId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    clubId,
+    fromId,
+    toId,
+    kind,
+    createdAt,
+    authorName,
+    folderId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ContentLinkRow &&
+          other.id == this.id &&
+          other.clubId == this.clubId &&
+          other.fromId == this.fromId &&
+          other.toId == this.toId &&
+          other.kind == this.kind &&
+          other.createdAt == this.createdAt &&
+          other.authorName == this.authorName &&
+          other.folderId == this.folderId);
+}
+
+class ContentLinksCompanion extends UpdateCompanion<ContentLinkRow> {
+  final Value<String> id;
+  final Value<String?> clubId;
+  final Value<String> fromId;
+  final Value<String> toId;
+  final Value<String> kind;
+  final Value<DateTime> createdAt;
+  final Value<String?> authorName;
+  final Value<String?> folderId;
+  final Value<int> rowid;
+  const ContentLinksCompanion({
+    this.id = const Value.absent(),
+    this.clubId = const Value.absent(),
+    this.fromId = const Value.absent(),
+    this.toId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.authorName = const Value.absent(),
+    this.folderId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ContentLinksCompanion.insert({
+    required String id,
+    this.clubId = const Value.absent(),
+    required String fromId,
+    required String toId,
+    required String kind,
+    required DateTime createdAt,
+    this.authorName = const Value.absent(),
+    this.folderId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       fromId = Value(fromId),
+       toId = Value(toId),
+       kind = Value(kind),
+       createdAt = Value(createdAt);
+  static Insertable<ContentLinkRow> custom({
+    Expression<String>? id,
+    Expression<String>? clubId,
+    Expression<String>? fromId,
+    Expression<String>? toId,
+    Expression<String>? kind,
+    Expression<DateTime>? createdAt,
+    Expression<String>? authorName,
+    Expression<String>? folderId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (clubId != null) 'club_id': clubId,
+      if (fromId != null) 'from_id': fromId,
+      if (toId != null) 'to_id': toId,
+      if (kind != null) 'kind': kind,
+      if (createdAt != null) 'created_at': createdAt,
+      if (authorName != null) 'author_name': authorName,
+      if (folderId != null) 'folder_id': folderId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ContentLinksCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? clubId,
+    Value<String>? fromId,
+    Value<String>? toId,
+    Value<String>? kind,
+    Value<DateTime>? createdAt,
+    Value<String?>? authorName,
+    Value<String?>? folderId,
+    Value<int>? rowid,
+  }) {
+    return ContentLinksCompanion(
+      id: id ?? this.id,
+      clubId: clubId ?? this.clubId,
+      fromId: fromId ?? this.fromId,
+      toId: toId ?? this.toId,
+      kind: kind ?? this.kind,
+      createdAt: createdAt ?? this.createdAt,
+      authorName: authorName ?? this.authorName,
+      folderId: folderId ?? this.folderId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (clubId.present) {
+      map['club_id'] = Variable<String>(clubId.value);
+    }
+    if (fromId.present) {
+      map['from_id'] = Variable<String>(fromId.value);
+    }
+    if (toId.present) {
+      map['to_id'] = Variable<String>(toId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (authorName.present) {
+      map['author_name'] = Variable<String>(authorName.value);
+    }
+    if (folderId.present) {
+      map['folder_id'] = Variable<String>(folderId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContentLinksCompanion(')
+          ..write('id: $id, ')
+          ..write('clubId: $clubId, ')
+          ..write('fromId: $fromId, ')
+          ..write('toId: $toId, ')
+          ..write('kind: $kind, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('authorName: $authorName, ')
+          ..write('folderId: $folderId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5970,9 +7012,26 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
   );
   late final $TeamsTable teams = $TeamsTable(this);
   late final $PublishedClipsTable publishedClips = $PublishedClipsTable(this);
+  late final $ContentLinksTable contentLinks = $ContentLinksTable(this);
   late final Index clipTagsEventId = Index(
     'clip_tags_event_id',
     'CREATE UNIQUE INDEX clip_tags_event_id ON clip_tags (event_id)',
+  );
+  late final Index publishedClipsScopeTeam = Index(
+    'published_clips_scope_team',
+    'CREATE INDEX published_clips_scope_team ON published_clips (scope, team_id)',
+  );
+  late final Index publishedClipsKind = Index(
+    'published_clips_kind',
+    'CREATE INDEX published_clips_kind ON published_clips (kind)',
+  );
+  late final Index contentLinksFrom = Index(
+    'content_links_from',
+    'CREATE INDEX content_links_from ON content_links (from_id)',
+  );
+  late final Index contentLinksTo = Index(
+    'content_links_to',
+    'CREATE INDEX content_links_to ON content_links (to_id)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -5989,7 +7048,12 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     teamAssignments,
     teams,
     publishedClips,
+    contentLinks,
     clipTagsEventId,
+    publishedClipsScopeTeam,
+    publishedClipsKind,
+    contentLinksFrom,
+    contentLinksTo,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -7250,6 +8314,9 @@ typedef $$ClipsTableCreateCompanionBuilder =
       Value<String?> authorDeviceId,
       required DateTime createdAt,
       required DateTime updatedAt,
+      Value<String?> sourcePublishedId,
+      Value<String?> sourceSha256,
+      Value<DateTime?> importedAt,
       Value<int> rowid,
     });
 typedef $$ClipsTableUpdateCompanionBuilder =
@@ -7273,6 +8340,9 @@ typedef $$ClipsTableUpdateCompanionBuilder =
       Value<String?> authorDeviceId,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
+      Value<String?> sourcePublishedId,
+      Value<String?> sourceSha256,
+      Value<DateTime?> importedAt,
       Value<int> rowid,
     });
 
@@ -7413,6 +8483,21 @@ class $$ClipsTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourcePublishedId => $composableBuilder(
+    column: $table.sourcePublishedId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceSha256 => $composableBuilder(
+    column: $table.sourceSha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get importedAt => $composableBuilder(
+    column: $table.importedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7564,6 +8649,21 @@ class $$ClipsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sourcePublishedId => $composableBuilder(
+    column: $table.sourcePublishedId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceSha256 => $composableBuilder(
+    column: $table.sourceSha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get importedAt => $composableBuilder(
+    column: $table.importedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$SessionsTableOrderingComposer get sessionId {
     final $$SessionsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -7666,6 +8766,21 @@ class $$ClipsTableAnnotationComposer
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
+  GeneratedColumn<String> get sourcePublishedId => $composableBuilder(
+    column: $table.sourcePublishedId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceSha256 => $composableBuilder(
+    column: $table.sourceSha256,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get importedAt => $composableBuilder(
+    column: $table.importedAt,
+    builder: (column) => column,
+  );
+
   $$SessionsTableAnnotationComposer get sessionId {
     final $$SessionsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -7762,6 +8877,9 @@ class $$ClipsTableTableManager
                 Value<String?> authorDeviceId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<String?> sourcePublishedId = const Value.absent(),
+                Value<String?> sourceSha256 = const Value.absent(),
+                Value<DateTime?> importedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ClipsCompanion(
                 id: id,
@@ -7783,6 +8901,9 @@ class $$ClipsTableTableManager
                 authorDeviceId: authorDeviceId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                sourcePublishedId: sourcePublishedId,
+                sourceSha256: sourceSha256,
+                importedAt: importedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7806,6 +8927,9 @@ class $$ClipsTableTableManager
                 Value<String?> authorDeviceId = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
+                Value<String?> sourcePublishedId = const Value.absent(),
+                Value<String?> sourceSha256 = const Value.absent(),
+                Value<DateTime?> importedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ClipsCompanion.insert(
                 id: id,
@@ -7827,6 +8951,9 @@ class $$ClipsTableTableManager
                 authorDeviceId: authorDeviceId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                sourcePublishedId: sourcePublishedId,
+                sourceSha256: sourceSha256,
+                importedAt: importedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -8892,6 +10019,9 @@ typedef $$TeamsTableCreateCompanionBuilder =
       Value<String?> category,
       Value<String?> season,
       required DateTime createdAt,
+      Value<String?> gender,
+      Value<String?> driveFolderId,
+      Value<String?> driveFolderName,
       Value<int> rowid,
     });
 typedef $$TeamsTableUpdateCompanionBuilder =
@@ -8902,6 +10032,9 @@ typedef $$TeamsTableUpdateCompanionBuilder =
       Value<String?> category,
       Value<String?> season,
       Value<DateTime> createdAt,
+      Value<String?> gender,
+      Value<String?> driveFolderId,
+      Value<String?> driveFolderName,
       Value<int> rowid,
     });
 
@@ -8941,6 +10074,21 @@ class $$TeamsTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get gender => $composableBuilder(
+    column: $table.gender,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get driveFolderId => $composableBuilder(
+    column: $table.driveFolderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get driveFolderName => $composableBuilder(
+    column: $table.driveFolderName,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -8983,6 +10131,21 @@ class $$TeamsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get gender => $composableBuilder(
+    column: $table.gender,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get driveFolderId => $composableBuilder(
+    column: $table.driveFolderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get driveFolderName => $composableBuilder(
+    column: $table.driveFolderName,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TeamsTableAnnotationComposer
@@ -9011,6 +10174,19 @@ class $$TeamsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get gender =>
+      $composableBuilder(column: $table.gender, builder: (column) => column);
+
+  GeneratedColumn<String> get driveFolderId => $composableBuilder(
+    column: $table.driveFolderId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get driveFolderName => $composableBuilder(
+    column: $table.driveFolderName,
+    builder: (column) => column,
+  );
 }
 
 class $$TeamsTableTableManager
@@ -9047,6 +10223,9 @@ class $$TeamsTableTableManager
                 Value<String?> category = const Value.absent(),
                 Value<String?> season = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> gender = const Value.absent(),
+                Value<String?> driveFolderId = const Value.absent(),
+                Value<String?> driveFolderName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TeamsCompanion(
                 id: id,
@@ -9055,6 +10234,9 @@ class $$TeamsTableTableManager
                 category: category,
                 season: season,
                 createdAt: createdAt,
+                gender: gender,
+                driveFolderId: driveFolderId,
+                driveFolderName: driveFolderName,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -9065,6 +10247,9 @@ class $$TeamsTableTableManager
                 Value<String?> category = const Value.absent(),
                 Value<String?> season = const Value.absent(),
                 required DateTime createdAt,
+                Value<String?> gender = const Value.absent(),
+                Value<String?> driveFolderId = const Value.absent(),
+                Value<String?> driveFolderName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TeamsCompanion.insert(
                 id: id,
@@ -9073,6 +10258,9 @@ class $$TeamsTableTableManager
                 category: category,
                 season: season,
                 createdAt: createdAt,
+                gender: gender,
+                driveFolderId: driveFolderId,
+                driveFolderName: driveFolderName,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -9126,6 +10314,10 @@ typedef $$PublishedClipsTableCreateCompanionBuilder =
       Value<String?> localPath,
       Value<String?> thumbFileId,
       Value<String?> collectionId,
+      Value<String> kind,
+      Value<String?> mimeType,
+      Value<String?> webViewLink,
+      Value<String> scope,
       Value<int> rowid,
     });
 typedef $$PublishedClipsTableUpdateCompanionBuilder =
@@ -9157,6 +10349,10 @@ typedef $$PublishedClipsTableUpdateCompanionBuilder =
       Value<String?> localPath,
       Value<String?> thumbFileId,
       Value<String?> collectionId,
+      Value<String> kind,
+      Value<String?> mimeType,
+      Value<String?> webViewLink,
+      Value<String> scope,
       Value<int> rowid,
     });
 
@@ -9304,6 +10500,26 @@ class $$PublishedClipsTableFilterComposer
     column: $table.collectionId,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get webViewLink => $composableBuilder(
+    column: $table.webViewLink,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scope => $composableBuilder(
+    column: $table.scope,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$PublishedClipsTableOrderingComposer
@@ -9449,6 +10665,26 @@ class $$PublishedClipsTableOrderingComposer
     column: $table.collectionId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get webViewLink => $composableBuilder(
+    column: $table.webViewLink,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scope => $composableBuilder(
+    column: $table.scope,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PublishedClipsTableAnnotationComposer
@@ -9569,6 +10805,20 @@ class $$PublishedClipsTableAnnotationComposer
     column: $table.collectionId,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get mimeType =>
+      $composableBuilder(column: $table.mimeType, builder: (column) => column);
+
+  GeneratedColumn<String> get webViewLink => $composableBuilder(
+    column: $table.webViewLink,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get scope =>
+      $composableBuilder(column: $table.scope, builder: (column) => column);
 }
 
 class $$PublishedClipsTableTableManager
@@ -9635,6 +10885,10 @@ class $$PublishedClipsTableTableManager
                 Value<String?> localPath = const Value.absent(),
                 Value<String?> thumbFileId = const Value.absent(),
                 Value<String?> collectionId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String?> mimeType = const Value.absent(),
+                Value<String?> webViewLink = const Value.absent(),
+                Value<String> scope = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PublishedClipsCompanion(
                 id: id,
@@ -9664,6 +10918,10 @@ class $$PublishedClipsTableTableManager
                 localPath: localPath,
                 thumbFileId: thumbFileId,
                 collectionId: collectionId,
+                kind: kind,
+                mimeType: mimeType,
+                webViewLink: webViewLink,
+                scope: scope,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -9695,6 +10953,10 @@ class $$PublishedClipsTableTableManager
                 Value<String?> localPath = const Value.absent(),
                 Value<String?> thumbFileId = const Value.absent(),
                 Value<String?> collectionId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String?> mimeType = const Value.absent(),
+                Value<String?> webViewLink = const Value.absent(),
+                Value<String> scope = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PublishedClipsCompanion.insert(
                 id: id,
@@ -9724,6 +10986,10 @@ class $$PublishedClipsTableTableManager
                 localPath: localPath,
                 thumbFileId: thumbFileId,
                 collectionId: collectionId,
+                kind: kind,
+                mimeType: mimeType,
+                webViewLink: webViewLink,
+                scope: scope,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -9755,6 +11021,271 @@ typedef $$PublishedClipsTableProcessedTableManager =
       PublishedClipRow,
       PrefetchHooks Function()
     >;
+typedef $$ContentLinksTableCreateCompanionBuilder =
+    ContentLinksCompanion Function({
+      required String id,
+      Value<String?> clubId,
+      required String fromId,
+      required String toId,
+      required String kind,
+      required DateTime createdAt,
+      Value<String?> authorName,
+      Value<String?> folderId,
+      Value<int> rowid,
+    });
+typedef $$ContentLinksTableUpdateCompanionBuilder =
+    ContentLinksCompanion Function({
+      Value<String> id,
+      Value<String?> clubId,
+      Value<String> fromId,
+      Value<String> toId,
+      Value<String> kind,
+      Value<DateTime> createdAt,
+      Value<String?> authorName,
+      Value<String?> folderId,
+      Value<int> rowid,
+    });
+
+class $$ContentLinksTableFilterComposer
+    extends Composer<_$LibraryDatabase, $ContentLinksTable> {
+  $$ContentLinksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get clubId => $composableBuilder(
+    column: $table.clubId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fromId => $composableBuilder(
+    column: $table.fromId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get toId => $composableBuilder(
+    column: $table.toId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get authorName => $composableBuilder(
+    column: $table.authorName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get folderId => $composableBuilder(
+    column: $table.folderId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ContentLinksTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $ContentLinksTable> {
+  $$ContentLinksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get clubId => $composableBuilder(
+    column: $table.clubId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fromId => $composableBuilder(
+    column: $table.fromId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get toId => $composableBuilder(
+    column: $table.toId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get authorName => $composableBuilder(
+    column: $table.authorName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get folderId => $composableBuilder(
+    column: $table.folderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ContentLinksTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $ContentLinksTable> {
+  $$ContentLinksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get clubId =>
+      $composableBuilder(column: $table.clubId, builder: (column) => column);
+
+  GeneratedColumn<String> get fromId =>
+      $composableBuilder(column: $table.fromId, builder: (column) => column);
+
+  GeneratedColumn<String> get toId =>
+      $composableBuilder(column: $table.toId, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get authorName => $composableBuilder(
+    column: $table.authorName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get folderId =>
+      $composableBuilder(column: $table.folderId, builder: (column) => column);
+}
+
+class $$ContentLinksTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $ContentLinksTable,
+          ContentLinkRow,
+          $$ContentLinksTableFilterComposer,
+          $$ContentLinksTableOrderingComposer,
+          $$ContentLinksTableAnnotationComposer,
+          $$ContentLinksTableCreateCompanionBuilder,
+          $$ContentLinksTableUpdateCompanionBuilder,
+          (
+            ContentLinkRow,
+            BaseReferences<
+              _$LibraryDatabase,
+              $ContentLinksTable,
+              ContentLinkRow
+            >,
+          ),
+          ContentLinkRow,
+          PrefetchHooks Function()
+        > {
+  $$ContentLinksTableTableManager(
+    _$LibraryDatabase db,
+    $ContentLinksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ContentLinksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ContentLinksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ContentLinksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> clubId = const Value.absent(),
+                Value<String> fromId = const Value.absent(),
+                Value<String> toId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> authorName = const Value.absent(),
+                Value<String?> folderId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ContentLinksCompanion(
+                id: id,
+                clubId: clubId,
+                fromId: fromId,
+                toId: toId,
+                kind: kind,
+                createdAt: createdAt,
+                authorName: authorName,
+                folderId: folderId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> clubId = const Value.absent(),
+                required String fromId,
+                required String toId,
+                required String kind,
+                required DateTime createdAt,
+                Value<String?> authorName = const Value.absent(),
+                Value<String?> folderId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ContentLinksCompanion.insert(
+                id: id,
+                clubId: clubId,
+                fromId: fromId,
+                toId: toId,
+                kind: kind,
+                createdAt: createdAt,
+                authorName: authorName,
+                folderId: folderId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ContentLinksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $ContentLinksTable,
+      ContentLinkRow,
+      $$ContentLinksTableFilterComposer,
+      $$ContentLinksTableOrderingComposer,
+      $$ContentLinksTableAnnotationComposer,
+      $$ContentLinksTableCreateCompanionBuilder,
+      $$ContentLinksTableUpdateCompanionBuilder,
+      (
+        ContentLinkRow,
+        BaseReferences<_$LibraryDatabase, $ContentLinksTable, ContentLinkRow>,
+      ),
+      ContentLinkRow,
+      PrefetchHooks Function()
+    >;
 
 class $LibraryDatabaseManager {
   final _$LibraryDatabase _db;
@@ -9778,4 +11309,6 @@ class $LibraryDatabaseManager {
       $$TeamsTableTableManager(_db, _db.teams);
   $$PublishedClipsTableTableManager get publishedClips =>
       $$PublishedClipsTableTableManager(_db, _db.publishedClips);
+  $$ContentLinksTableTableManager get contentLinks =>
+      $$ContentLinksTableTableManager(_db, _db.contentLinks);
 }

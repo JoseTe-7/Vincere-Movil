@@ -640,6 +640,84 @@ class _ToolbarChip extends StatelessWidget {
   }
 }
 
+/// One entry of [LibraryScopeBar]. [key] lands on the tappable area.
+class ScopeBarItem {
+  const ScopeBarItem({required this.label, required this.onTap, this.selected = false, this.icon, this.key});
+
+  final String label;
+  final VoidCallback onTap;
+  final bool selected;
+  final IconData? icon;
+  final Key? key;
+}
+
+/// Flat segmented control without boxes: text entries with a 2 px indicator under the selected
+/// one, 48 dp tall, scrolling sideways when they do not fit (large text, narrow phones).
+class LibraryScopeBar extends StatelessWidget {
+  const LibraryScopeBar({super.key, required this.items});
+
+  final List<ScopeBarItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(children: [
+        for (final item in items)
+          Semantics(
+            button: true,
+            selected: item.selected,
+            label: item.label,
+            excludeSemantics: true,
+            child: InkWell(
+              key: item.key,
+              borderRadius: BorderRadius.circular(kChipRadius),
+              onTap: () {
+                HapticFeedback.selectionClick();
+                item.onTap();
+              },
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: IntrinsicWidth(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          if (item.icon != null) ...[
+                            Icon(item.icon, size: 18, color: scheme.onSurfaceVariant),
+                            const SizedBox(width: 6),
+                          ],
+                          Text(
+                            item.label,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: item.selected ? FontWeight.w700 : FontWeight.w500,
+                              color: item.selected ? scheme.primary : scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ]),
+                      ),
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        curve: Curves.easeOutCubic,
+                        height: 2,
+                        color: item.selected ? scheme.primary : scheme.primary.withValues(alpha: 0),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
 /// Rounded container whose [children] are separated by inset hairlines (iOS inset-grouped list).
 class GroupedSection extends StatelessWidget {
   const GroupedSection({super.key, required this.children, this.header, this.footer});

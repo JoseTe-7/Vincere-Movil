@@ -1385,7 +1385,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get presentationError => 'This clip could not be played.';
 
   @override
-  String get clubRoleClubAdmin => 'Club administrator';
+  String get clubRoleClubAdmin => 'Club admin';
 
   @override
   String get clubRoleHeadCoach => 'Head coach';
@@ -1394,10 +1394,77 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubRoleAssistantCoach => 'Assistant coach';
 
   @override
-  String get clubRoleAnalyst => 'Analyst';
+  String get clubRoleAnalyst => 'Staff / Analyst';
 
   @override
   String get clubRoleGoalkeeperCoach => 'Goalkeeper coach';
+
+  @override
+  String get clubRoleMonitor => 'Monitor';
+
+  @override
+  String get clubGenderLabel => 'Gender';
+
+  @override
+  String get clubGenderMale => 'Male';
+
+  @override
+  String get clubGenderFemale => 'Female';
+
+  @override
+  String get clubGenderMixed => 'Mixed';
+
+  @override
+  String get clubGenderNone => 'Not set';
+
+  @override
+  String get clubTeamsMine => 'My teams';
+
+  @override
+  String get clubTeamsAll => 'All teams';
+
+  @override
+  String get clubTeamsSearch => 'Search teams';
+
+  @override
+  String get clubTeamsNoResults => 'No teams match your search.';
+
+  @override
+  String get clubTeamsNoCategory => 'No category';
+
+  @override
+  String clubTeamsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count teams',
+      one: '1 team',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clubTeamSwitchTitle => 'Switch team';
+
+  @override
+  String get clubTeamSwitchTooltip => 'Change active team';
+
+  @override
+  String get clubTeamSwitchNone => 'No team';
+
+  @override
+  String get clubAssignPickTeams => 'Teams (one or more)';
+
+  @override
+  String clubAssignSelectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Assign to $count teams',
+      one: 'Assign to 1 team',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get clubSectionHeader => 'Club';
@@ -2571,7 +2638,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get clubPublicPlay => 'Play';
+  String get clubPublicPlay => 'Watch';
 
   @override
   String get clubPublicDownload => 'Download to my library';
@@ -3976,4 +4043,199 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewerExportRetry => 'Retry';
+
+  @override
+  String clubLayoutNoTeamAccess(String team) {
+    return 'No access to $team. Ask the club administrator to share its Drive folder with you.';
+  }
+
+  @override
+  String get clubLayoutNoTeamAccessGeneric => 'No access to this team';
+
+  @override
+  String get clubLayoutPrepare => 'Prepare structure';
+
+  @override
+  String clubLayoutPrepareDone(int count) {
+    return 'Folders ready for $count teams';
+  }
+
+  @override
+  String get clubScopeMine => 'My teams';
+
+  @override
+  String get clubScopeClub => 'Club';
+
+  @override
+  String get clubScopeResources => 'Resources';
+
+  @override
+  String get clubScopeCollections => 'Collections';
+
+  @override
+  String get clubScopeAllTeams => 'All teams';
+
+  @override
+  String get clubScopeTeamFilter => 'Team';
+
+  @override
+  String get clubScopeEmptyMine => 'Nothing shared for your teams yet';
+
+  @override
+  String get clubScopeEmptyClub => 'Nothing shared with the whole club yet';
+
+  @override
+  String get clubScopeEmptyResources => 'No general resources yet';
+
+  @override
+  String clubScopeEmptyTeam(String team) {
+    return 'Nothing shared for $team yet';
+  }
+
+  @override
+  String get clubScopeEmptyHint =>
+      'Share a clip, a session or a collection and it will show up here.';
+
+  @override
+  String get clubScopeResourcesHelp =>
+      'Add PDFs, Google Docs and images by placing them in the Recursos_y_Metodologia folder in Drive; the app only uploads videos.';
+
+  @override
+  String clubScopeItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clubKindAll => 'All';
+
+  @override
+  String get clubKindVideo => 'Video';
+
+  @override
+  String get clubKindDocument => 'Document';
+
+  @override
+  String get clubKindImage => 'Image';
+
+  @override
+  String get clubDocsTitle => 'Documents';
+
+  @override
+  String get clubDocsLink => 'Link document';
+
+  @override
+  String get clubDocsUnlink => 'Unlink';
+
+  @override
+  String get clubDocsPickTitle => 'Choose a document';
+
+  @override
+  String get clubDocsSearch => 'Search documents';
+
+  @override
+  String get clubDocsNoMatches => 'No matching documents';
+
+  @override
+  String get clubDocsNone => 'No linked documents';
+
+  @override
+  String get clubDocsNoneAvailable =>
+      'No documents left to link. Place the PDF or document in the club Drive folder and refresh the library.';
+
+  @override
+  String get clubDocsOpen => 'Open in Drive';
+
+  @override
+  String get clubDocsOpenFailed => 'Could not open the document';
+
+  @override
+  String get clubDocsLinked => 'Linked videos and sessions';
+
+  @override
+  String get clubDocsLinkedNone => 'No linked videos or sessions';
+
+  @override
+  String get clubDocsUnavailable => 'Not available on this device';
+
+  @override
+  String get clubDocsSessionNotPublished =>
+      'Publish the session to link documents your club can see';
+
+  @override
+  String get clubDocsSession => 'Session';
+
+  @override
+  String get clubShareTitle => 'Share with';
+
+  @override
+  String clubShareMyTeam(String team) {
+    return 'My team: $team';
+  }
+
+  @override
+  String get clubShareOtherTeam => 'Another of my teams';
+
+  @override
+  String get clubShareWholeClub => 'Whole club';
+
+  @override
+  String get clubShareResources => 'General resources';
+
+  @override
+  String get clubShareCategory => 'Category (optional)';
+
+  @override
+  String get clubShareNoCategory => 'No category';
+
+  @override
+  String get clubShareVideosOnly =>
+      'Only videos are shared. Real permissions depend on how each folder is shared in Drive.';
+
+  @override
+  String get clubImportCopyAction => 'Import a copy to edit';
+
+  @override
+  String get clubImportCopyProgress => 'Importing an editable copy…';
+
+  @override
+  String get clubImportCopyDone =>
+      'Editable copy added to your library. The original is untouched.';
+
+  @override
+  String get clubImportCopyOpen => 'Open';
+
+  @override
+  String clubImportCopySession(String team) {
+    return 'Editable copies · $team';
+  }
+
+  @override
+  String clubImportCopyFailed(String reason) {
+    return 'Could not import the copy. $reason';
+  }
+
+  @override
+  String clubLayoutPreparing(int done, int total) {
+    return 'Preparing folders: $done of $total';
+  }
+
+  @override
+  String clubLayoutPreparePartial(int ok, String teams, String reason) {
+    return '$ok teams ready; failed: $teams. $reason';
+  }
+
+  @override
+  String clubLayoutNoAccessWarning(String teams) {
+    return 'No access to: $teams. Ask the administrator to share those Drive folders.';
+  }
+
+  @override
+  String get clubLayoutPermissionsNote =>
+      'App permissions only shape the interface. To isolate teams, share each Drive folder only with the people who should see it.';
 }

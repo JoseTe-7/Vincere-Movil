@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,27 +8,39 @@ import '../../../app/theme.dart';
 import '../../../app/ui_kit.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../club/club_providers.dart';
+import '../../library/data/library_database.dart' show SessionRow;
+import '../../library/library_providers.dart';
 import '../../teams/active_team_provider.dart';
+import '../../teams/team_catalog.dart';
+import '../../teams/team_switcher.dart';
 import '../club_public_providers.dart';
+import '../data/club_folder_layout.dart';
 import '../domain/club_publish_repository.dart';
 import '../domain/club_tree.dart';
 import 'club_public_folder_card.dart';
 import 'club_tree_widgets.dart';
+import 'linked_documents.dart';
+import 'public_document_page.dart';
 import 'public_errors.dart';
 import 'public_player_page.dart';
 
-/// "Pública del club" tab of the library: what the staff of the club published, as a tree you
-/// walk through: Club -> team -> session/collection (or "loose clips") -> clips.
+/// "Pública del club" tab of the library: the club's shared library, split by scope (my teams, the
+/// whole club, general resources). My teams is a tree you walk through: team ->
+/// session/collection (or "loose clips") -> items; the other scopes start at the groups.
 ///
 /// Navigation state lives in [publicNavProvider] and is shown with a breadcrumb, a back button
 /// and the system back gesture. When the user filters (author / team / category) or searches, the
 /// tree is replaced by ONE flat list of the matching clips at any depth: it is the fastest way to
 /// reach a clip and reads clearly ("Results"); clearing the filters returns to where they were.
+/// Picking a team only narrows the tree to that team.
 ///
 /// Only published metadata and cached thumbnails are shown; nothing is downloaded by browsing or
 /// playing. Saving to the library is always an explicit, confirmed action (per clip or group).
 class ClubPublicView extends ConsumerStatefulWidget {
-  const ClubPublicView({super.key});
+  const ClubPublicView({super.key, this.onOpenSession});
+
+  /// Opens a session of the local library (where an imported copy lands).
+  final void Function(SessionRow session)? onOpenSession;
 
   @override
   ConsumerState<ClubPublicView> createState() => _ClubPublicViewState();
@@ -36,6 +50,11 @@ class _ClubPublicViewState extends ConsumerState<ClubPublicView> {
   final _busy = <String>{};
   final _searchController = TextEditingController();
   String _query = '';
+  Timer? _debounce;
+
+  /// Grouping of the last list built: typing and busy tiles rebuild without regrouping.
+  ({List<PublishedClip> all, PublishScope scope, String wholeClub})? _treeKey;
+  late ({List<PublishedClip> scoped, List<ClubTeam> tree, List<ClubGroup> groups, List<String> authors, List<String> categories}) _treeMemo;
 
   @override
   void initState() {
@@ -48,17 +67,61 @@ class _ClubPublicViewState extends ConsumerState<ClubPublicView> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
   Future<void> _refresh() => ref.read(publicRefreshProvider.notifier).refresh(force: true);
 
+  /// Clears search and filters; the chosen scope stays.
   void _clearFilters() {
+    _debounce?.cancel();
     _searchController.clear();
     setState(() => _query = '');
-    ref.read(publicFilterProvider.notifier).set(PublicFilter.none);
+    ref.read(publicFilterProvider.notifier).set(PublicFilter(scope: ref.read(publicFilterProvider).scope));
   }
+
+  /// Searching waits for a pause in the typing; clearing the field applies at once.
+  void _onSearch(String value) {
+    _debounce?.cancel();
+    if (value.trim().isEmpty) {
+      setState(() => _query = value);
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 200), () {
+      if (mounted) setState(() => _query = value);
+    });
+  }
+
+  ({List<PublishedClip> scoped, List<ClubTeam> tree, List<ClubGroup> groups, List<String> authors, List<String> categories}) _group(
+    List<PublishedClip> all,
+    PublishScope scope,
+    String wholeClub,
+  ) {
+    final key = _treeKey;
+    if (key != null && identical(key.all, all) && key.scope == scope && key.wholeClub == wholeClub) return _treeMemo;
+    _treeKey = (all: all, scope: scope, wholeClub: wholeClub);
+    final scoped = [for (final c in all) if (c.scope == scope) c];
+    return _treeMemo = (
+      scoped: scoped,
+      tree: scope == PublishScope.team
+          ? buildClubTree(scoped, wholeClubName: wholeClub, clubWideKey: PublicFilter.clubWide)
+          : const <ClubTeam>[],
+      groups: scope == PublishScope.team ? const <ClubGroup>[] : buildClubGroups(scoped),
+      authors: {for (final c in scoped) if ((c.authorName ?? '').trim().isNotEmpty) c.authorName!.trim()}.toList()..sort(),
+      categories: {for (final c in scoped) ?c.category}.toList()..sort(),
+    );
+  }
+
+  void _selectScope(PublishScope scope) {
+    final filter = ref.read(publicFilterProvider);
+    // Team and category belong to the scope they were picked in.
+    ref.read(publicFilterProvider.notifier).set(PublicFilter(scope: scope, kind: filter.kind, author: filter.author));
+    _go(PublicNav.root);
+  }
+
+  void _filterBy(PublicFilter filter) => ref.read(publicFilterProvider.notifier).set(filter);
 
   void _go(PublicNav nav) => ref.read(publicNavProvider.notifier).set(nav);
 
@@ -66,46 +129,97 @@ class _ClubPublicViewState extends ConsumerState<ClubPublicView> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final clipsAsync = ref.watch(publishedClipsProvider);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final clipsAsync = ref.watch(visiblePublishedClipsProvider);
     final all = clipsAsync.value ?? const <PublishedClip>[];
     final filter = ref.watch(publicFilterProvider);
     final refresh = ref.watch(publicRefreshProvider);
     final nav = ref.watch(publicNavProvider);
     final link = ref.watch(publicFolderLinkProvider);
+    final myTeams = ref.watch(myTeamsProvider);
     final offline = refresh.error?.kind == ClubPublicErrorKind.offline;
 
-    final flat = !filter.isEmpty || _query.trim().isNotEmpty;
-    final tree = buildClubTree(all, wholeClubName: l10n.clubPublicWholeClub, clubWideKey: PublicFilter.clubWide);
-    // A stale path (its team/group was removed meanwhile) falls back to the closest valid level.
-    final team = tree.where((t) => t.key == nav.teamKey).firstOrNull;
-    final group = team?.groups.where((g) => g.key == nav.groupKey).firstOrNull;
-    final depth = flat ? 0 : (group != null ? 2 : (team != null ? 1 : 0));
+    // Until one is chosen, show the first scope that has something.
+    final scope = filter.scope ?? PublishScope.values.where((s) => all.any((c) => c.scope == s)).firstOrNull ?? PublishScope.team;
+    final memo = _group(all, scope, l10n.clubPublicWholeClub);
+    final scoped = memo.scoped;
+    final teamFilter = scope == PublishScope.team ? filter.teamId : null;
+    final flat = filter.author != null || filter.category != null || filter.kind != null || _query.trim().isNotEmpty;
 
-    final authors = ({for (final c in all) if ((c.authorName ?? '').trim().isNotEmpty) c.authorName!.trim()}.toList()..sort());
-    final categories = ({for (final c in all) ?c.category}.toList()..sort());
-    final teams = <String, String>{
-      for (final c in all) c.teamId ?? PublicFilter.clubWide: c.teamName ?? l10n.clubPublicWholeClub,
-    };
+    final tree = memo.tree;
+    // A stale path (its team/group was removed meanwhile) falls back to the closest valid level.
+    final team = tree.where((t) => t.key == (teamFilter ?? nav.teamKey)).firstOrNull;
+    final groups = scope == PublishScope.team ? (team?.groups ?? const <ClubGroup>[]) : memo.groups;
+    final group = groups.where((g) => g.key == nav.groupKey).firstOrNull;
+    final depth = flat ? 0 : (group != null ? (scope == PublishScope.team ? 2 : 1) : (team != null ? 1 : 0));
+
+    final authors = memo.authors;
+    final categories = memo.categories;
     final skipped = refresh.last?.skipped ?? 0;
+    // A restricted coach is not told about the folders of teams they are not assigned to.
+    final restricted = ref.watch(visibleTeamIdsProvider) != null;
+    final ownFolders = {
+      ClubFolderLayout.normClub,
+      ClubFolderLayout.normResources,
+      for (final t in myTeams) ClubFolderLayout.norm(t.name),
+    };
+    final noAccess = [
+      for (final n in refresh.last?.noAccess ?? const <String>[])
+        if (n.isNotEmpty && (!restricted || ownFolders.contains(ClubFolderLayout.norm(n)))) n,
+    ];
     final firstLoad = clipsAsync.isLoading || (refresh.loading && all.isEmpty && refresh.lastRefresh == null);
 
-    return PopScope(
-      canPop: !flat && depth == 0,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        _back(flat: flat, group: group, team: team);
-      },
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        LibraryToolbar(
-          moreLabel: l10n.toolbarMore,
-          search: LibrarySearch(
-            key: const ValueKey('public-search'),
-            controller: _searchController,
-            hint: l10n.clubTreeSearch,
-            clearTooltip: l10n.libraryClearSearch,
-            onChanged: (v) => setState(() => _query = v),
+    final hasSync = refresh.lastRefresh != null && all.isNotEmpty;
+    final showSwitcher = scope == PublishScope.team && myTeams.isNotEmpty;
+
+    Widget note(String text, {Key? key, Color? color}) => Padding(
+          key: key,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+          child: Text(text, style: theme.textTheme.bodySmall?.copyWith(color: color ?? muted)),
+        );
+
+    final header = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      LibraryScopeBar(
+        key: const ValueKey('library-scope-bar'),
+        items: [
+          for (final (s, label) in [
+            (PublishScope.team, l10n.clubScopeMine),
+            (PublishScope.club, l10n.clubScopeClub),
+            (PublishScope.resource, l10n.clubScopeResources),
+          ])
+            ScopeBarItem(key: ValueKey('library-scope-${s.name}'), label: label, selected: scope == s, onTap: () => _selectScope(s)),
+          ScopeBarItem(
+            key: const ValueKey('library-scope-collections'),
+            label: l10n.clubScopeCollections,
+            icon: Icons.playlist_play_rounded,
+            onTap: () => DefaultTabController.maybeOf(context)?.animateTo(1),
           ),
-          filters: [
+        ],
+      ),
+      LibraryToolbar(
+        moreLabel: l10n.toolbarMore,
+        search: LibrarySearch(
+          key: const ValueKey('public-search'),
+          controller: _searchController,
+          hint: l10n.clubTreeSearch,
+          clearTooltip: l10n.libraryClearSearch,
+          onChanged: _onSearch,
+        ),
+        filters: [
+          if (scope == PublishScope.team && myTeams.length > 1) _teamChip(l10n, filter, myTeams),
+          for (final (kind, label) in [
+            (null, l10n.clubKindAll),
+            ('video', l10n.clubKindVideo),
+            ('document', l10n.clubKindDocument),
+            ('image', l10n.clubKindImage),
+          ])
+            ToolbarFilter(
+              key: ValueKey('public-kind-${kind ?? 'all'}'),
+              label: label,
+              selected: filter.kind == kind,
+              onTap: () => _filterBy(filter.copyWith(scope: () => scope, kind: () => kind)),
+            ),
+          if (authors.isNotEmpty || filter.author != null)
             _filterOf(
               key: const ValueKey('public-filter-author'),
               label: l10n.clubPublicFilterAuthor,
@@ -118,24 +232,10 @@ class _ClubPublicViewState extends ConsumerState<ClubPublicView> {
                   selected: filter.author,
                   noneLabel: l10n.clubPublicFilterAll,
                 );
-                if (r != null) ref.read(publicFilterProvider.notifier).set(filter.copyWith(author: () => r.value));
+                if (r != null) _filterBy(filter.copyWith(scope: () => scope, author: () => r.value));
               },
             ),
-            _filterOf(
-              key: const ValueKey('public-filter-team'),
-              label: l10n.clubPublicFilterTeam,
-              value: filter.teamId == null ? null : teams[filter.teamId],
-              onTap: () async {
-                final r = await showAppPicker<String>(
-                  context,
-                  title: l10n.clubPublicFilterTeam,
-                  items: [for (final e in teams.entries) PickerItem(value: e.key, label: e.value)],
-                  selected: filter.teamId,
-                  noneLabel: l10n.clubPublicFilterAll,
-                );
-                if (r != null) ref.read(publicFilterProvider.notifier).set(filter.copyWith(teamId: () => r.value));
-              },
-            ),
+          if (categories.isNotEmpty || filter.category != null)
             _filterOf(
               key: const ValueKey('public-filter-category'),
               label: l10n.clubPublicFilterCategory,
@@ -148,117 +248,190 @@ class _ClubPublicViewState extends ConsumerState<ClubPublicView> {
                   selected: filter.category,
                   noneLabel: l10n.clubPublicFilterAll,
                 );
-                if (r != null) ref.read(publicFilterProvider.notifier).set(filter.copyWith(category: () => r.value));
+                if (r != null) _filterBy(filter.copyWith(scope: () => scope, category: () => r.value));
               },
             ),
-          ],
-          actions: [
-            ToolbarAction(
-              key: const ValueKey('public-folder-settings'),
-              tooltip: l10n.clubPublicFolderTitle,
-              icon: Icons.folder_shared_outlined,
-              onPressed: () => showClubPublicFolderSheet(context),
-            ),
-          ],
-        ),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: refresh.loading ? const LinearProgressIndicator(key: ValueKey('public-loading')) : const SizedBox(key: ValueKey('public-idle'), height: 4),
-        ),
-        if (refresh.error != null && all.isNotEmpty)
-          _ErrorBanner(
-            key: const ValueKey('public-error'),
-            message: offline
-                ? '${clubPublicErrorMessage(l10n, refresh.error!)} ${l10n.clubTreeOfflineCached}'
-                : clubPublicErrorMessage(l10n, refresh.error!),
-            onRetry: _refresh,
-          )
-        else if (skipped > 0)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: Text(l10n.clubPublicRefreshSkipped(skipped), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        ],
+        actions: [
+          ToolbarAction(
+            key: const ValueKey('public-folder-settings'),
+            tooltip: l10n.clubPublicFolderTitle,
+            icon: Icons.folder_shared_outlined,
+            onPressed: () => showClubPublicFolderSheet(context),
           ),
-        if (flat || depth > 0)
-          _Breadcrumb(
+        ],
+      ),
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 200),
+        child: refresh.loading ? const LinearProgressIndicator(key: ValueKey('public-loading')) : const SizedBox(key: ValueKey('public-idle'), height: 4),
+      ),
+      if (refresh.error != null && all.isNotEmpty)
+        _ErrorBanner(
+          key: const ValueKey('public-error'),
+          message: offline
+              ? '${clubPublicErrorMessage(l10n, refresh.error!)} ${l10n.clubTreeOfflineCached}'
+              : clubPublicErrorMessage(l10n, refresh.error!),
+          onRetry: _refresh,
+        )
+      else if (skipped > 0)
+        note(l10n.clubPublicRefreshSkipped(skipped)),
+      if (noAccess.isNotEmpty)
+        note(l10n.clubLayoutNoAccessWarning(noAccess.join(', ')), key: const ValueKey('public-no-access'), color: theme.colorScheme.tertiary),
+      if (scope == PublishScope.resource && !flat && depth == 0)
+        note(l10n.clubScopeResourcesHelp, key: const ValueKey('public-resources-help')),
+      if (!flat && depth == 0 && (hasSync || showSwitcher))
+        Padding(
+          key: const ValueKey('public-last-sync'),
+          padding: const EdgeInsets.fromLTRB(4, 0, 16, 4),
+          child: Row(children: [
+            if (showSwitcher) const TeamSwitcher(),
+            if (!showSwitcher) const SizedBox(width: 12),
+            if (hasSync)
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(
+                    l10n.clubTreeLastSync(_ago(l10n, refresh.lastRefresh!)),
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+                  if (refresh.last != null && refresh.last!.folders > 0)
+                    Text(
+                      '${link?.folderName ?? link?.folderId ?? ''} · ${l10n.clubIndexSummary(refresh.last!.indexed, refresh.last!.folders)}',
+                      key: const ValueKey('public-index-summary'),
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  if (refresh.last?.truncated ?? false)
+                    Text(
+                      l10n.clubIndexTruncated,
+                      key: const ValueKey('public-index-truncated'),
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.tertiary),
+                    ),
+                ]),
+              ),
+          ]),
+        ),
+    ]);
+
+    final breadcrumb = !flat && depth == 0
+        ? null
+        : _Breadcrumb(
             flat: flat,
             crumbs: [
-              (label: l10n.clubTreeRoot, onTap: flat ? _clearFilters : () => _go(PublicNav.root)),
+              (
+                label: switch (scope) {
+                  PublishScope.team => l10n.clubScopeMine,
+                  PublishScope.club => l10n.clubTreeRoot,
+                  PublishScope.resource => l10n.clubScopeResources,
+                },
+                onTap: flat ? _clearFilters : () => _root(teamFilter),
+              ),
               if (flat)
                 (label: l10n.clubTreeResults, onTap: null)
               else ...[
-                (label: team!.name, onTap: depth == 2 ? () => _go(PublicNav(teamKey: team.key)) : null),
+                if (team != null) (label: team.name, onTap: group != null ? () => _go(PublicNav(teamKey: team.key)) : null),
                 if (group != null) (label: clubGroupTitle(l10n, group), onTap: null),
               ],
             ],
-            onBack: () => _back(flat: flat, group: group, team: team),
-          )
-        else if (refresh.lastRefresh != null && all.isNotEmpty)
-          Padding(
-            key: const ValueKey('public-last-sync'),
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(
-                l10n.clubTreeLastSync(_ago(l10n, refresh.lastRefresh!)),
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-              if (refresh.last != null && refresh.last!.folders > 0)
-                Text(
-                  '${link?.folderName ?? link?.folderId ?? ''} · ${l10n.clubIndexSummary(refresh.last!.indexed, refresh.last!.folders)}',
-                  key: const ValueKey('public-index-summary'),
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              if (refresh.last?.truncated ?? false)
-                Text(
-                  l10n.clubIndexTruncated,
-                  key: const ValueKey('public-index-truncated'),
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.tertiary),
-                ),
-            ]),
-          ),
-        Expanded(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
-            switchInCurve: Curves.easeOutCubic,
-            child: KeyedSubtree(
-              key: ValueKey('public-level-${flat ? 'flat' : '${team?.key}|${group?.key}'}'),
-              child: RefreshIndicator(
-                onRefresh: _refresh,
-                child: _content(
-                  l10n: l10n,
-                  all: all,
-                  filter: filter,
-                  tree: tree,
-                  team: team,
-                  group: group,
-                  flat: flat,
-                  firstLoad: firstLoad,
-                  offline: offline,
-                  error: all.isEmpty ? refresh.error : null,
-                ),
-              ),
-            ),
+            onBack: () => _back(flat: flat, group: group, team: team, teamFilter: teamFilter),
+          );
+
+    final content = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 180),
+      switchInCurve: Curves.easeOutCubic,
+      child: KeyedSubtree(
+        key: ValueKey('public-level-${scope.name}-${flat ? 'flat' : '${team?.key}|${group?.key}'}'),
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          child: _content(
+            l10n: l10n,
+            all: all,
+            scoped: scoped,
+            scope: scope,
+            filter: filter,
+            teamFilterName: teamFilter == null ? null : myTeams.where((t) => t.id == teamFilter).firstOrNull?.name,
+            tree: tree,
+            groups: groups,
+            team: team,
+            group: group,
+            flat: flat,
+            firstLoad: firstLoad,
+            offline: offline,
+            error: all.isEmpty ? refresh.error : null,
           ),
         ),
-      ]),
+      ),
+    );
+
+    return PopScope(
+      canPop: !flat && depth == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _back(flat: flat, group: group, team: team, teamFilter: teamFilter);
+      },
+      // The header never takes more than 55 % of the height: with large text it scrolls instead of
+      // squeezing the list out. The breadcrumb (and its back button) is always in sight.
+      child: LayoutBuilder(
+        builder: (context, constraints) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight * .55),
+            child: SingleChildScrollView(key: const ValueKey('public-header'), child: header),
+          ),
+          ?breadcrumb,
+          Expanded(child: content),
+        ]),
+      ),
     );
   }
 
-  void _back({required bool flat, ClubGroup? group, ClubTeam? team}) {
+  /// "Team" chip: a searchable list of the coach's own teams that narrows the tree to one.
+  ToolbarFilter _teamChip(AppLocalizations l10n, PublicFilter filter, List<TeamSummary> teams) {
+    final selected = teams.where((t) => t.id == filter.teamId).firstOrNull;
+    return _filterOf(
+      key: const ValueKey('public-filter-team'),
+      label: l10n.clubScopeTeamFilter,
+      value: selected?.name,
+      onTap: () async {
+        final r = await showAppPicker<String>(
+          context,
+          title: l10n.clubScopeTeamFilter,
+          searchable: teams.length > 6,
+          searchHint: l10n.clubTeamsSearch,
+          emptyLabel: l10n.clubTeamsNoResults,
+          items: [for (final t in teams) PickerItem(value: t.id, label: t.name, subtitle: t.category)],
+          selected: filter.teamId,
+          noneLabel: l10n.clubScopeAllTeams,
+        );
+        if (r == null) return;
+        _filterBy(filter.copyWith(scope: () => PublishScope.team, teamId: () => r.value));
+        _go(PublicNav.root);
+      },
+    );
+  }
+
+  void _root(String? teamFilter) {
+    if (teamFilter != null) _filterBy(ref.read(publicFilterProvider).copyWith(teamId: () => null));
+    _go(PublicNav.root);
+  }
+
+  void _back({required bool flat, ClubGroup? group, ClubTeam? team, String? teamFilter}) {
     if (flat) {
       _clearFilters();
-    } else if (group != null) {
-      _go(PublicNav(teamKey: team!.key));
+    } else if (group != null && team != null) {
+      _go(PublicNav(teamKey: team.key));
     } else {
-      _go(PublicNav.root);
+      _root(teamFilter);
     }
   }
 
   Widget _content({
     required AppLocalizations l10n,
     required List<PublishedClip> all,
+    required List<PublishedClip> scoped,
+    required PublishScope scope,
     required PublicFilter filter,
+    required String? teamFilterName,
     required List<ClubTeam> tree,
+    required List<ClubGroup> groups,
     required ClubTeam? team,
     required ClubGroup? group,
     required bool flat,
@@ -291,7 +464,8 @@ class _ClubPublicViewState extends ConsumerState<ClubPublicView> {
     }
 
     if (flat) {
-      final shown = [for (final c in all) if (filter.matches(c) && clubClipMatchesQuery(c, _query)) c]
+      final narrowed = filter.copyWith(scope: () => scope, teamId: scope == PublishScope.team ? null : () => null);
+      final shown = [for (final c in scoped) if (narrowed.matches(c) && clubClipMatchesQuery(c, _query)) c]
         ..sort((a, b) => b.publishedAt.compareTo(a.publishedAt));
       if (shown.isEmpty) {
         return _MessageList(
@@ -301,10 +475,32 @@ class _ClubPublicViewState extends ConsumerState<ClubPublicView> {
           action: TextButton(key: const ValueKey('public-clear-filters'), onPressed: _clearFilters, child: Text(l10n.clubTreeClearFilters)),
         );
       }
-      return _clipList(shown, showTeam: true, offline: offline);
+      return _clipList(shown, showTeam: scope == PublishScope.team, offline: offline);
     }
 
-    if (team == null) {
+    if (group != null) return _clipList(group.clips, showTeam: false, header: group, offline: offline);
+
+    // Nothing in this scope (or for the picked team).
+    if (scope == PublishScope.team ? (tree.isEmpty || (teamFilterName != null && team == null)) : groups.isEmpty) {
+      return _MessageList(
+        key: const ValueKey('public-scope-empty'),
+        icon: switch (scope) {
+          PublishScope.team => Icons.groups_outlined,
+          PublishScope.club => Icons.apartment_rounded,
+          PublishScope.resource => Icons.menu_book_outlined,
+        },
+        title: teamFilterName != null
+            ? l10n.clubScopeEmptyTeam(teamFilterName)
+            : switch (scope) {
+                PublishScope.team => l10n.clubScopeEmptyMine,
+                PublishScope.club => l10n.clubScopeEmptyClub,
+                PublishScope.resource => l10n.clubScopeEmptyResources,
+              },
+        body: scope == PublishScope.resource ? null : l10n.clubScopeEmptyHint,
+      );
+    }
+
+    if (scope == PublishScope.team && team == null) {
       return ListView.builder(
         key: const ValueKey('public-teams-list'),
         physics: scroll,
@@ -318,27 +514,23 @@ class _ClubPublicViewState extends ConsumerState<ClubPublicView> {
       );
     }
 
-    if (group == null) {
-      return ListView.builder(
-        key: const ValueKey('public-groups-list'),
-        physics: scroll,
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
-        itemCount: team.groups.length,
-        itemBuilder: (_, i) {
-          final g = team.groups[i];
-          final pending = g.clips.where((c) => !c.downloaded).toList();
-          return ClubGroupCard(
-            key: ValueKey('public-group-${g.key}'),
-            group: g,
-            onTap: () => _go(PublicNav(teamKey: team.key, groupKey: g.key)),
-            saveKey: ValueKey('public-group-save-${g.key}'),
-            onSave: pending.isEmpty || offline ? null : () => _saveClips(pending),
-          );
-        },
-      );
-    }
-
-    return _clipList(group.clips, showTeam: false, header: group, offline: offline);
+    return ListView.builder(
+      key: const ValueKey('public-groups-list'),
+      physics: scroll,
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+      itemCount: groups.length,
+      itemBuilder: (_, i) {
+        final g = groups[i];
+        final pending = clubVideosOf(g.clips).where((c) => !c.downloaded).toList();
+        return ClubGroupCard(
+          key: ValueKey('public-group-${g.key}'),
+          group: g,
+          onTap: () => _go(PublicNav(teamKey: team?.key, groupKey: g.key)),
+          saveKey: ValueKey('public-group-save-${g.key}'),
+          onSave: pending.isEmpty || offline ? null : () => _saveClips(pending),
+        );
+      },
+    );
   }
 
   Widget _clipList(List<PublishedClip> clips, {required bool showTeam, ClubGroup? header, required bool offline}) {
@@ -350,8 +542,14 @@ class _ClubPublicViewState extends ConsumerState<ClubPublicView> {
       itemCount: clips.length + extra,
       itemBuilder: (_, i) {
         if (header != null && i == 0) {
-          final pending = header.clips.where((c) => !c.downloaded).toList();
-          return ClubGroupHeader(group: header, onSave: offline ? null : () => _saveClips(pending));
+          final pending = clubVideosOf(header.clips).where((c) => !c.downloaded).toList();
+          final head = ClubGroupHeader(group: header, onSave: offline ? null : () => _saveClips(pending));
+          // A published session: its linked documents, the same on every device.
+          if (header.kind != clubKindSession || !header.key.startsWith('c1:')) return head;
+          return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            head,
+            LinkedDocumentsSection(key: ValueKey('group-docs-${header.key}'), targetIds: [header.key], targetKind: 'session'),
+          ]);
         }
         final clip = clips[i - extra];
         return ClubClipTile(
@@ -360,6 +558,7 @@ class _ClubPublicViewState extends ConsumerState<ClubPublicView> {
           showTeam: showTeam,
           busy: _busy.contains(clip.id),
           onTap: () => _actions(clip),
+          onImport: () => _importCopy(clip),
         );
       },
     );
@@ -373,12 +572,18 @@ class _ClubPublicViewState extends ConsumerState<ClubPublicView> {
     final l10n = AppLocalizations.of(context);
     final repo = ref.read(clubPublishRepositoryProvider);
     if (repo == null) return;
+    // Documents and images are never played: they have their own page.
+    if (clip.kind != 'video') {
+      await Navigator.of(context).push(PublicDocumentPage.route(clip.id));
+      return;
+    }
     final actor = ref.read(publishActorProvider);
     final action = await showActionSheet<String>(
       context,
       title: clip.title,
       items: [
         ActionSheetItem(label: l10n.clubPublicPlay, icon: Icons.play_circle_outline, value: 'play'),
+        ActionSheetItem(label: l10n.clubImportCopyAction, icon: Icons.library_add_outlined, value: 'import'),
         if (!clip.downloaded)
           ActionSheetItem(label: l10n.clubCloudSaveToLibrary, icon: Icons.download_rounded, value: 'download')
         else
@@ -392,6 +597,8 @@ class _ClubPublicViewState extends ConsumerState<ClubPublicView> {
       case 'play':
         if (_offline && !clip.downloaded) return _notice(l10n.clubTreeOfflinePlay);
         await _guard(clip, () => _play(clip));
+      case 'import':
+        await _importCopy(clip);
       case 'download':
         if (_offline) return _notice(l10n.clubTreeOfflinePlay);
         await _saveClips([clip]);
@@ -439,7 +646,76 @@ class _ClubPublicViewState extends ConsumerState<ClubPublicView> {
     if (repo == null) return _notice(AppLocalizations.of(context).clubPublicErrNotLinked);
     final source = await repo.playbackSource(clip.id);
     if (!mounted) return;
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PublicPlayerPage(source: source, title: clip.title)));
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PublicPlayerPage(source: source, title: clip.title, clipId: clip.id)));
+  }
+
+  /// An independent copy of [clip] to edit (trim, draw, tag): the shared original is never touched.
+  Future<void> _importCopy(PublishedClip clip) async {
+    if (_busy.contains(clip.id)) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    if (_offline) return _notice(l10n.clubTreeOfflinePlay);
+    final importer = ref.read(publicClipImporterProvider);
+    final link = ref.read(publicFolderLinkProvider);
+    if (importer == null || link == null) {
+      return _notice(clubPublicErrorMessage(l10n, const ClubPublicException(ClubPublicErrorKind.notLinked)));
+    }
+    final db = ref.read(libraryDatabaseProvider);
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final teamId = _localTeam(clip);
+    final sessionName = l10n.clubImportCopySession(clip.teamName ?? l10n.clubPublicWholeClub);
+    final onOpen = widget.onOpenSession;
+    setState(() => _busy.add(clip.id));
+    final dialog = showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          key: const ValueKey('public-import-progress'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(l10n.clubImportCopyProgress),
+            const SizedBox(height: 16),
+            const LinearProgressIndicator(),
+          ]),
+        ),
+      ),
+    );
+    Object? failure;
+    SessionRow? session;
+    try {
+      final id = await importer.importForEditing(
+        clip,
+        sessionName: sessionName,
+        templateName: l10n.clubPublicTemplateName,
+        clubId: link.clubId,
+        teamId: teamId,
+      );
+      final copy = await db.clip(id);
+      session = copy == null ? null : await db.session(copy.sessionId);
+    } catch (e) {
+      failure = e;
+    }
+    navigator.pop();
+    await dialog;
+    if (mounted) setState(() => _busy.remove(clip.id));
+    final error = failure;
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(l10n.clubImportCopyFailed(clubPublicErrorMessage(l10n, error))),
+        action: SnackBarAction(label: l10n.clubPublicRetry, onPressed: () { if (mounted) _importCopy(clip); }),
+      ));
+      return;
+    }
+    HapticFeedback.lightImpact();
+    final opened = session;
+    messenger.showSnackBar(SnackBar(
+      content: Text(l10n.clubImportCopyDone),
+      persist: false,
+      action: opened == null || onOpen == null
+          ? null
+          : SnackBarAction(label: l10n.clubImportCopyOpen, onPressed: () { if (mounted) onOpen(opened); }),
+    ));
   }
 
   /// Saves [clips] (one clip or a whole session/collection) to the library: explicit confirmation
@@ -447,7 +723,7 @@ class _ClubPublicViewState extends ConsumerState<ClubPublicView> {
   /// ones already in the library are skipped. Failures never abort the rest.
   Future<void> _saveClips(List<PublishedClip> clips) async {
     final l10n = AppLocalizations.of(context);
-    final pending = [for (final c in clips) if (!c.downloaded) c];
+    final pending = [for (final c in clips) if (!c.downloaded && c.kind == 'video') c];
     if (pending.isEmpty) return _notice(l10n.clubTreeNothingToSave);
     final importer = ref.read(publicClipImporterProvider);
     final link = ref.read(publicFolderLinkProvider);

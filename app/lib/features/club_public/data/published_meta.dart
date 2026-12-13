@@ -34,10 +34,13 @@ class PublishedMeta {
     this.thumb,
     this.sha256,
     this.sizeBytes,
+    this.scope,
+    this.kind,
+    this.mime,
   });
 
   static const format = 'vincerehandball.published-clip';
-  static const currentSchema = 1;
+  static const currentSchema = 2;
 
   final String clipId;
 
@@ -65,6 +68,14 @@ class PublishedMeta {
   final String? thumb;
   final String? sha256;
   final int? sizeBytes;
+
+  /// Schema 2 (additive fields; apps that only know schema 1 skip the whole meta and show the
+  /// video as a loose file). [scope] wins over the folder it was found in; null in metas v1.
+  final PublishScope? scope;
+
+  /// 'video' | 'document' | 'image' (null in metas v1: always a video).
+  final String? kind;
+  final String? mime;
   final DateTime publishedAt;
   final String videoFileName;
 
@@ -77,6 +88,10 @@ class PublishedMeta {
     final safe = t.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
     return safe == teamKeyForClub ? 'team$safe' : safe;
   }
+
+  /// Precedence: the meta's own scope, then the folder it was found in, then whether it has a team.
+  static PublishScope resolveScope({PublishScope? meta, PublishScope? path, String? teamId}) =>
+      meta ?? path ?? ((teamId?.trim().isNotEmpty ?? false) ? PublishScope.team : PublishScope.club);
 
   /// Prefix of an opaque author id (see [opaqueAuthorId]).
   static const opaqueAuthorPrefix = 'h1:';
@@ -125,6 +140,9 @@ class PublishedMeta {
         'tags': [for (final t in tags) t.toJson()],
         if (collectionName != null) 'collection': {'name': collectionName, 'kind': collectionKind, if (collectionId != null) 'id': collectionId},
         if (thumb != null) 'thumb': thumb,
+        if (scope != null) 'scope': scope!.name,
+        if (kind != null) 'kind': kind,
+        if (mime != null) 'mime': mime,
         'sha256': sha256,
         'sizeBytes': sizeBytes,
         'publishedAt': publishedAt.toUtc().toIso8601String(),
@@ -167,6 +185,9 @@ class PublishedMeta {
         thumb: _blankToNull(j['thumb'] as String?),
         sha256: j['sha256'] as String?,
         sizeBytes: (j['sizeBytes'] as num?)?.toInt(),
+        scope: PublishScope.tryParse(j['scope'] as String?),
+        kind: const {'video', 'document', 'image'}.contains(j['kind']) ? j['kind'] as String : null,
+        mime: _blankToNull(j['mime'] as String?),
         publishedAt: DateTime.tryParse(j['publishedAt'] as String? ?? '')?.toLocal() ?? DateTime.fromMillisecondsSinceEpoch(0),
         videoFileName: j['video'] as String? ?? '${safeClipKey(clipId)}.mp4',
       );

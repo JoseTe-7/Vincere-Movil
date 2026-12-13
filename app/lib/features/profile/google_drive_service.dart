@@ -24,6 +24,7 @@ class DriveFile {
     this.sizeBytes,
     this.modifiedTime,
     this.thumbnailLink,
+    this.webViewLink,
     this.shortcutTargetId,
     this.shortcutTargetMimeType,
   });
@@ -33,6 +34,7 @@ class DriveFile {
   final int? sizeBytes;
   final DateTime? modifiedTime;
   final String? thumbnailLink;
+  final String? webViewLink;
   final String? shortcutTargetId;
   final String? shortcutTargetMimeType;
 }
@@ -329,7 +331,7 @@ class GoogleDriveService {
         'q': "'$folderId' in parents and trashed = false",
         'pageSize': '1000',
         'orderBy': 'name',
-        'fields': 'nextPageToken,files(id,name,mimeType,size,thumbnailLink,modifiedTime,shortcutDetails(targetId,targetMimeType))',
+        'fields': 'nextPageToken,files(id,name,mimeType,size,thumbnailLink,webViewLink,modifiedTime,shortcutDetails(targetId,targetMimeType))',
         if (pageToken != null) 'pageToken': pageToken,
       });
       final response = await _authorized(
@@ -348,6 +350,7 @@ class GoogleDriveService {
             sizeBytes: int.tryParse(item['size']?.toString() ?? ''),
             modifiedTime: DateTime.tryParse(item['modifiedTime'] as String? ?? ''),
             thumbnailLink: item['thumbnailLink'] as String?,
+            webViewLink: item['webViewLink'] as String?,
             shortcutTargetId: shortcut is Map<String, dynamic> ? shortcut['targetId'] as String? : null,
             shortcutTargetMimeType: shortcut is Map<String, dynamic> ? shortcut['targetMimeType'] as String? : null,
           ),

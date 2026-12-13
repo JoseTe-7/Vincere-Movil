@@ -101,6 +101,11 @@ class Clips extends Table {
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
+  /// v10, provenance of a copy imported from the public library for editing (null: own clip).
+  TextColumn get sourcePublishedId => text().nullable()();
+  TextColumn get sourceSha256 => text().nullable()();
+  DateTimeColumn get importedAt => dateTime().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -147,6 +152,8 @@ class Clubs extends Table {
 /// [id] is the remote id, `<teamKey>/<clipId>`. [downloaded]/[localClipId]/[localPath] say whether
 /// a copy was imported into this device's library.
 @DataClassName('PublishedClipRow')
+@TableIndex(name: 'published_clips_scope_team', columns: {#scope, #teamId})
+@TableIndex(name: 'published_clips_kind', columns: {#kind})
 class PublishedClips extends Table {
   TextColumn get id => text()();
   TextColumn get clipId => text()();
@@ -184,6 +191,38 @@ class PublishedClips extends Table {
   /// Stable id of the collection it was published with (null for metas that predate it).
   TextColumn get collectionId => text().nullable()();
 
+  /// v10: 'video' | 'document' | 'image'. For a document [videoFileId] is the file id and
+  /// [metaFileId] is ''.
+  TextColumn get kind => text().withDefault(const Constant('video'))();
+  TextColumn get mimeType => text().nullable()();
+  TextColumn get webViewLink => text().nullable()();
+
+  /// v10: 'team' | 'club' | 'resource'.
+  TextColumn get scope => text().withDefault(const Constant('team'))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// v10: link between two library items (document <-> video/session). The truth lives in the
+/// `_links.json` of the Drive folder; this is the local mirror. No foreign keys.
+@DataClassName('ContentLinkRow')
+@TableIndex(name: 'content_links_from', columns: {#fromId})
+@TableIndex(name: 'content_links_to', columns: {#toId})
+class ContentLinks extends Table {
+  TextColumn get id => text()();
+  TextColumn get clubId => text().nullable()();
+  TextColumn get fromId => text()();
+  TextColumn get toId => text()();
+
+  /// 'document' | 'video' | 'session'.
+  TextColumn get kind => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  TextColumn get authorName => text().nullable()();
+
+  /// Drive folder whose `_links.json` holds this link.
+  TextColumn get folderId => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -217,6 +256,11 @@ class Teams extends Table {
   TextColumn get category => text().nullable()();
   TextColumn get season => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
+
+  /// v10: 'male' | 'female' | 'mixed'; and the team's folder in the club's Drive.
+  TextColumn get gender => text().nullable()();
+  TextColumn get driveFolderId => text().nullable()();
+  TextColumn get driveFolderName => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -292,7 +336,7 @@ class ClipEntry {
 /// The Viewer's clip library (SPEC §5.3), Android only. Clip files live next to it; this only
 /// records their paths.
 @DriftDatabase(
-  tables: [TagTemplates, Sessions, Tags, Clips, ClipTags, Clubs, CoachProfiles, TeamAssignments, Teams, PublishedClips],
+  tables: [TagTemplates, Sessions, Tags, Clips, ClipTags, Clubs, CoachProfiles, TeamAssignments, Teams, PublishedClips, ContentLinks],
 )
 class LibraryDatabase extends _$LibraryDatabase {
   /// [legacyTagsJson] is the tag set the Viewer kept in shared_preferences (`viewer.tags`); on
@@ -319,8 +363,9 @@ class LibraryDatabase extends _$LibraryDatabase {
   /// 7: teams move from SharedPreferences to the [teams] table (same ids).
   /// 8: the club's public library: [publishedClips] cache and the linked shared folder on [clubs].
   /// 9: published clips cache the thumbnail file id and the stable collection id.
+  /// 10: club at scale: team gender/Drive folder, published scope/kind, [contentLinks], clip provenance.
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -346,6 +391,7 @@ class LibraryDatabase extends _$LibraryDatabase {
           if (from < 7 && to >= 7) await _migrateTeams(m);
           if (from < 8 && to >= 8) await _migratePublicLibrary(m);
           if (from < 9 && to >= 9) await _migrateCloudIndex(m);
+          if (from < 10 && to >= 10) await _migrateClubScale(m);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -531,7 +577,7 @@ class LibraryDatabase extends _$LibraryDatabase {
     }
     // Rebuilds clips without the column (and its reference to categories), keeping every row.
     // Columns added in later versions do not exist yet in this old table (they are added by their own step).
-    await m.alterTable(TableMigration(clips, newColumns: [clips.authorName, clips.authorRole, clips.authorDeviceId]));
+    await m.alterTable(TableMigration(clips, newColumns: [clips.authorName, clips.authorRole, clips.authorDeviceId, clips.sourcePublishedId, clips.sourceSha256, clips.importedAt]));
     await customStatement('DROP TABLE IF EXISTS categories');
   }
 
@@ -988,6 +1034,72 @@ class LibraryDatabase extends _$LibraryDatabase {
     if (!columns.contains('collection_id')) await m.addColumn(publishedClips, publishedClips.collectionId);
   }
 
+  /// v9 to v10: additive columns, [contentLinks] and indexes. Idempotent (PRAGMA table_info): a table
+  /// created earlier in this same upgrade already has the columns.
+  Future<void> _migrateClubScale(Migrator m) async {
+    Future<Set<String>> cols(String t) async => {
+          for (final r in await customSelect('PRAGMA table_info($t)').get()) r.read<String>('name'),
+        };
+    final teamCols = await cols('teams');
+    if (!teamCols.contains('gender')) await m.addColumn(teams, teams.gender);
+    if (!teamCols.contains('drive_folder_id')) await m.addColumn(teams, teams.driveFolderId);
+    if (!teamCols.contains('drive_folder_name')) await m.addColumn(teams, teams.driveFolderName);
+    final pubCols = await cols('published_clips');
+    if (!pubCols.contains('kind')) await m.addColumn(publishedClips, publishedClips.kind);
+    if (!pubCols.contains('mime_type')) await m.addColumn(publishedClips, publishedClips.mimeType);
+    if (!pubCols.contains('web_view_link')) await m.addColumn(publishedClips, publishedClips.webViewLink);
+    if (!pubCols.contains('scope')) {
+      await m.addColumn(publishedClips, publishedClips.scope);
+      await customStatement(
+        "UPDATE published_clips SET scope = CASE WHEN team_id IS NULL THEN 'club' ELSE 'team' END",
+      );
+    }
+    final clipCols = await cols('clips');
+    if (!clipCols.contains('source_published_id')) await m.addColumn(clips, clips.sourcePublishedId);
+    if (!clipCols.contains('source_sha256')) await m.addColumn(clips, clips.sourceSha256);
+    if (!clipCols.contains('imported_at')) await m.addColumn(clips, clips.importedAt);
+    final linkCols = await cols('content_links');
+    if (linkCols.isEmpty) {
+      await m.createTable(contentLinks);
+    } else if (!linkCols.contains('folder_id')) {
+      await m.addColumn(contentLinks, contentLinks.folderId);
+    }
+    await customStatement('CREATE INDEX IF NOT EXISTS published_clips_scope_team ON published_clips (scope, team_id)');
+    await customStatement('CREATE INDEX IF NOT EXISTS published_clips_kind ON published_clips (kind)');
+    await customStatement('CREATE INDEX IF NOT EXISTS content_links_from ON content_links (from_id)');
+    await customStatement('CREATE INDEX IF NOT EXISTS content_links_to ON content_links (to_id)');
+  }
+
+  // region Content links
+
+  /// Links touching [id] in either direction.
+  Future<List<ContentLinkRow>> linksOf(String id) => _linksQuery(id).get();
+
+  Stream<List<ContentLinkRow>> watchLinksOf(String id) => _linksQuery(id).watch();
+
+  SimpleSelectStatement<$ContentLinksTable, ContentLinkRow> _linksQuery(String id) => select(contentLinks)
+    ..where((l) => l.fromId.equals(id) | l.toId.equals(id))
+    ..orderBy([(l) => OrderingTerm.desc(l.createdAt), (l) => OrderingTerm.asc(l.id)]);
+
+  Future<void> upsertLink(ContentLinkRow row) => into(contentLinks).insertOnConflictUpdate(row);
+
+  Future<void> deleteLink(String id) => (delete(contentLinks)..where((l) => l.id.equals(id))).go();
+
+  Future<ContentLinkRow?> linkById(String id) =>
+      (select(contentLinks)..where((l) => l.id.equals(id))).getSingleOrNull();
+
+  /// Folders that have at least one mirrored link.
+  Future<Set<String>> linkFolderIds() async {
+    final q = selectOnly(contentLinks, distinct: true)..addColumns([contentLinks.folderId]);
+    return {for (final r in await q.get()) ?r.read(contentLinks.folderId)};
+  }
+
+  /// Removes the links filed in [folderId] whose id is not in [keep].
+  Future<void> pruneFolderLinks(String folderId, Set<String> keep) =>
+      (delete(contentLinks)..where((l) => l.folderId.equals(folderId) & l.id.isNotIn(keep))).go();
+
+  // endregion
+
   /// Links (or, with a null [folderId], unlinks) the shared Drive folder of [clubId]. Switching to
   /// another folder forgets the cached publications: they belonged to the previous one.
   Future<void> setPublicFolder(String clubId, {String? folderId, String? folderName}) => transaction(() async {
@@ -1024,6 +1136,27 @@ class LibraryDatabase extends _$LibraryDatabase {
         );
       });
 
+  /// [upsertPublished] for many rows: one select for the local copy information, one batch write.
+  Future<void> upsertPublishedAll(List<PublishedClipRow> rows) => transaction(() async {
+        if (rows.isEmpty) return;
+        final ids = [for (final r in rows) r.id];
+        final old = <String, PublishedClipRow>{};
+        // Chunked to stay under SQLite's bound-variable limit.
+        for (var i = 0; i < ids.length; i += 900) {
+          final chunk = ids.sublist(i, i + 900 > ids.length ? ids.length : i + 900);
+          for (final r in await (select(publishedClips)..where((p) => p.id.isIn(chunk))).get()) {
+            old[r.id] = r;
+          }
+        }
+        await batch((b) => b.insertAllOnConflictUpdate(publishedClips, [
+              for (final row in rows)
+                if (old[row.id] case final o?)
+                  row.copyWith(downloaded: o.downloaded, localClipId: Value(o.localClipId), localPath: Value(o.localPath))
+                else
+                  row,
+            ]));
+      });
+
   /// Makes the cache of [clubId] exactly [remote] (what the shared folder holds now): rows that are
   /// gone are removed, the others updated, and the local copy information is kept.
   Future<void> replacePublishedSnapshot(String? clubId, List<PublishedClipRow> remote) => transaction(() async {
@@ -1031,9 +1164,7 @@ class LibraryDatabase extends _$LibraryDatabase {
         await (delete(publishedClips)
               ..where((p) => (clubId == null ? p.clubId.isNull() : p.clubId.equals(clubId)) & p.id.isNotIn(ids)))
             .go();
-        for (final r in remote) {
-          await upsertPublished(r);
-        }
+        await upsertPublishedAll(remote);
       });
 
   Future<void> deletePublished(String id) => (delete(publishedClips)..where((p) => p.id.equals(id))).go();

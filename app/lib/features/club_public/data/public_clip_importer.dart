@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart' show sha1;
+import 'package:crypto/crypto.dart' show sha1, sha256;
 import 'package:drift/drift.dart' show InsertMode, Value;
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
@@ -57,6 +57,35 @@ class PublicClipImporter {
 
   final _inFlight = <String, Future<String>>{};
 
+  /// Imports an independent, editable copy of a published video: new clip id, new file, provenance
+  /// ([ClipRow.sourcePublishedId], [ClipRow.sourceSha256], [ClipRow.importedAt]). The published
+  /// original and its cache row are never touched and nothing is written to Drive. Idempotent: a
+  /// second call for the same publication returns the copy already made (if its file still exists).
+  /// Only videos can be edited ([ArgumentError] otherwise).
+  Future<String> importForEditing(
+    PublishedClip clip, {
+    String? targetSessionId,
+    required String sessionName,
+    required String templateName,
+    String? clubId,
+    String? teamId,
+  }) {
+    if (clip.kind != 'video') throw ArgumentError.value(clip.kind, 'clip.kind', 'only videos can be imported for editing');
+    return _inFlight['edit:${clip.id}'] ??= _import(
+      clip,
+      sessionName: sessionName,
+      templateName: templateName,
+      clubId: clubId,
+      teamId: teamId,
+      forEditing: true,
+      targetSessionId: targetSessionId,
+    ).whenComplete(() {
+      _inFlight.remove('edit:${clip.id}');
+    });
+  }
+
+  static Future<String> _sha256Of(File f) async => (await sha256.bind(f.openRead()).first).toString();
+
   Future<String> _import(
     PublishedClip clip, {
     required String sessionName,
@@ -64,18 +93,28 @@ class PublicClipImporter {
     String? clubId,
     String? teamId,
     File? verifiedCopy,
+    bool forEditing = false,
+    String? targetSessionId,
   }) async {
-    final existing = clip.localClipId == null ? null : await _db.clip(clip.localClipId!);
-    if (existing != null && await File(existing.filePath).exists()) return existing.id;
-    // Idempotence: the cache may not have recorded a copy yet (e.g. an earlier run was cut short).
     final recorded = await _db.publishedById(clip.id);
-    final recordedId = recorded?.localClipId;
-    if (recordedId != null && recordedId != clip.localClipId) {
-      final again = await _db.clip(recordedId);
-      if (again != null && await File(again.filePath).exists()) return again.id;
+    if (forEditing) {
+      final copies = await (_db.select(_db.clips)..where((c) => c.sourcePublishedId.equals(clip.id))).get();
+      for (final c in copies) {
+        if (await File(c.filePath).exists()) return c.id;
+      }
+    } else {
+      final existing = clip.localClipId == null ? null : await _db.clip(clip.localClipId!);
+      if (existing != null && await File(existing.filePath).exists()) return existing.id;
+      // Idempotence: the cache may not have recorded a copy yet (e.g. an earlier run was cut short).
+      final recordedId = recorded?.localClipId;
+      if (recordedId != null && recordedId != clip.localClipId) {
+        final again = await _db.clip(recordedId);
+        if (again != null && await File(again.filePath).exists()) return again.id;
+      }
     }
 
-    final session = await _sessionFor(clip, sessionName, clubId: clubId, teamId: teamId);
+    final target0 = targetSessionId == null ? null : await (_db.select(_db.sessions)..where((s) => s.id.equals(targetSessionId))).getSingleOrNull();
+    final session = target0 ?? await _sessionFor(clip, sessionName, clubId: clubId, teamId: teamId);
     final root = await _root();
     final clipId = _newId();
     final dir = Directory(p.join(root, 'clips', session.id));
@@ -89,6 +128,15 @@ class PublicClipImporter {
         await _repo.download(clip.id, destinationPath: target.path);
       }
       final size = await target.length();
+      // [ClipRow.sha256] is always the digest of the local file; what the publication declared
+      // goes apart, in [ClipRow.sourceSha256].
+      String? localSha;
+      String? sourceSha;
+      if (forEditing) {
+        localSha = await _sha256Of(target);
+        final declared = recorded?.sha256;
+        sourceSha = declared == null || declared.isEmpty ? localSha : declared;
+      }
       final templateId = await _templateWithTags(templateName, [for (final t in clip.tags) t]);
       if (session.templateId == null) await _db.updateSessionTemplate(session.id, templateId);
       final now = DateTime.now();
@@ -106,6 +154,10 @@ class PublicClipImporter {
         authorName: Value(clip.authorName),
         authorRole: Value(clip.authorRole),
         authorDeviceId: Value(clip.authorDeviceId),
+        sha256: Value(localSha),
+        sourcePublishedId: Value(forEditing ? clip.id : null),
+        sourceSha256: Value(sourceSha),
+        importedAt: Value(forEditing ? now : null),
         createdAt: now,
         updatedAt: now,
       ));
@@ -123,7 +175,7 @@ class PublicClipImporter {
               mode: InsertMode.insertOrIgnore,
             );
       }
-      await _repo.markDownloaded(clip.id, localClipId: clipId, localPath: target.path);
+      if (!forEditing) await _repo.markDownloaded(clip.id, localClipId: clipId, localPath: target.path);
       return clipId;
     } catch (_) {
       try {
@@ -135,10 +187,19 @@ class PublicClipImporter {
   }
 
   /// Stable id of the session that holds what was imported from the same shared folder and name:
-  /// derived from the remote team folder, never from a name alone, so a session of the user's own
-  /// with the same name is never picked up.
+  /// derived from the remote team folder (or, for files indexed straight from the folder tree, from
+  /// their team and collection), never from a name alone, so a session of the user's own with the
+  /// same name is never picked up.
   static String sessionIdFor(PublishedClip clip, String sessionName, String? clubId) {
-    final folder = clip.id.contains('/') ? clip.id.substring(0, clip.id.indexOf('/')) : clip.id;
+    final String folder;
+    if (clip.id.startsWith('drive:')) {
+      // The id is just the file: grouping by it would make one session per clip. The team goes in
+      // too, because every team has its own "Partidos".
+      final collection = clip.collectionId ?? clip.collectionName?.trim().toLowerCase() ?? '';
+      folder = 'drive|${clip.scope.name}|${clip.teamId ?? clip.teamName ?? ''}|$collection';
+    } else {
+      folder = clip.id.contains('/') ? clip.id.substring(0, clip.id.indexOf('/')) : clip.id;
+    }
     final key = '${clubId ?? ''}|$folder|${sessionName.trim().toLowerCase()}';
     return 'pub-${sha1.convert(utf8.encode(key))}';
   }

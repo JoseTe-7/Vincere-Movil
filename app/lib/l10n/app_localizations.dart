@@ -2410,7 +2410,7 @@ abstract class AppLocalizations {
   /// No description provided for @clubRoleClubAdmin.
   ///
   /// In en, this message translates to:
-  /// **'Club administrator'**
+  /// **'Club admin'**
   String get clubRoleClubAdmin;
 
   /// No description provided for @clubRoleHeadCoach.
@@ -2428,7 +2428,7 @@ abstract class AppLocalizations {
   /// No description provided for @clubRoleAnalyst.
   ///
   /// In en, this message translates to:
-  /// **'Analyst'**
+  /// **'Staff / Analyst'**
   String get clubRoleAnalyst;
 
   /// No description provided for @clubRoleGoalkeeperCoach.
@@ -2436,6 +2436,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Goalkeeper coach'**
   String get clubRoleGoalkeeperCoach;
+
+  /// No description provided for @clubRoleMonitor.
+  ///
+  /// In en, this message translates to:
+  /// **'Monitor'**
+  String get clubRoleMonitor;
+
+  /// No description provided for @clubGenderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get clubGenderLabel;
+
+  /// No description provided for @clubGenderMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get clubGenderMale;
+
+  /// No description provided for @clubGenderFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get clubGenderFemale;
+
+  /// No description provided for @clubGenderMixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed'**
+  String get clubGenderMixed;
+
+  /// No description provided for @clubGenderNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get clubGenderNone;
+
+  /// No description provided for @clubTeamsMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My teams'**
+  String get clubTeamsMine;
+
+  /// No description provided for @clubTeamsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All teams'**
+  String get clubTeamsAll;
+
+  /// No description provided for @clubTeamsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search teams'**
+  String get clubTeamsSearch;
+
+  /// No description provided for @clubTeamsNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No teams match your search.'**
+  String get clubTeamsNoResults;
+
+  /// No description provided for @clubTeamsNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get clubTeamsNoCategory;
+
+  /// No description provided for @clubTeamsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 team} other{{count} teams}}'**
+  String clubTeamsCount(int count);
+
+  /// No description provided for @clubTeamSwitchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch team'**
+  String get clubTeamSwitchTitle;
+
+  /// No description provided for @clubTeamSwitchTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Change active team'**
+  String get clubTeamSwitchTooltip;
+
+  /// No description provided for @clubTeamSwitchNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No team'**
+  String get clubTeamSwitchNone;
+
+  /// No description provided for @clubAssignPickTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'Teams (one or more)'**
+  String get clubAssignPickTeams;
+
+  /// No description provided for @clubAssignSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Assign to 1 team} other{Assign to {count} teams}}'**
+  String clubAssignSelectedCount(int count);
 
   /// No description provided for @clubSectionHeader.
   ///
@@ -4396,7 +4498,7 @@ abstract class AppLocalizations {
   /// No description provided for @clubPublicPlay.
   ///
   /// In en, this message translates to:
-  /// **'Play'**
+  /// **'Watch'**
   String get clubPublicPlay;
 
   /// No description provided for @clubPublicDownload.
@@ -6684,6 +6786,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get viewerExportRetry;
+
+  /// No description provided for @clubLayoutNoTeamAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'No access to {team}. Ask the club administrator to share its Drive folder with you.'**
+  String clubLayoutNoTeamAccess(String team);
+
+  /// No description provided for @clubLayoutNoTeamAccessGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'No access to this team'**
+  String get clubLayoutNoTeamAccessGeneric;
+
+  /// No description provided for @clubLayoutPrepare.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare structure'**
+  String get clubLayoutPrepare;
+
+  /// No description provided for @clubLayoutPrepareDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders ready for {count} teams'**
+  String clubLayoutPrepareDone(int count);
+
+  /// No description provided for @clubScopeMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My teams'**
+  String get clubScopeMine;
+
+  /// No description provided for @clubScopeClub.
+  ///
+  /// In en, this message translates to:
+  /// **'Club'**
+  String get clubScopeClub;
+
+  /// No description provided for @clubScopeResources.
+  ///
+  /// In en, this message translates to:
+  /// **'Resources'**
+  String get clubScopeResources;
+
+  /// No description provided for @clubScopeCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections'**
+  String get clubScopeCollections;
+
+  /// No description provided for @clubScopeAllTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'All teams'**
+  String get clubScopeAllTeams;
+
+  /// No description provided for @clubScopeTeamFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get clubScopeTeamFilter;
+
+  /// No description provided for @clubScopeEmptyMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing shared for your teams yet'**
+  String get clubScopeEmptyMine;
+
+  /// No description provided for @clubScopeEmptyClub.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing shared with the whole club yet'**
+  String get clubScopeEmptyClub;
+
+  /// No description provided for @clubScopeEmptyResources.
+  ///
+  /// In en, this message translates to:
+  /// **'No general resources yet'**
+  String get clubScopeEmptyResources;
+
+  /// No description provided for @clubScopeEmptyTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing shared for {team} yet'**
+  String clubScopeEmptyTeam(String team);
+
+  /// No description provided for @clubScopeEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Share a clip, a session or a collection and it will show up here.'**
+  String get clubScopeEmptyHint;
+
+  /// No description provided for @clubScopeResourcesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Add PDFs, Google Docs and images by placing them in the Recursos_y_Metodologia folder in Drive; the app only uploads videos.'**
+  String get clubScopeResourcesHelp;
+
+  /// No description provided for @clubScopeItems.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String clubScopeItems(int count);
+
+  /// No description provided for @clubKindAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get clubKindAll;
+
+  /// No description provided for @clubKindVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get clubKindVideo;
+
+  /// No description provided for @clubKindDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Document'**
+  String get clubKindDocument;
+
+  /// No description provided for @clubKindImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get clubKindImage;
+
+  /// No description provided for @clubDocsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get clubDocsTitle;
+
+  /// No description provided for @clubDocsLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link document'**
+  String get clubDocsLink;
+
+  /// No description provided for @clubDocsUnlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get clubDocsUnlink;
+
+  /// No description provided for @clubDocsPickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a document'**
+  String get clubDocsPickTitle;
+
+  /// No description provided for @clubDocsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search documents'**
+  String get clubDocsSearch;
+
+  /// No description provided for @clubDocsNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching documents'**
+  String get clubDocsNoMatches;
+
+  /// No description provided for @clubDocsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No linked documents'**
+  String get clubDocsNone;
+
+  /// No description provided for @clubDocsNoneAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No documents left to link. Place the PDF or document in the club Drive folder and refresh the library.'**
+  String get clubDocsNoneAvailable;
+
+  /// No description provided for @clubDocsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Drive'**
+  String get clubDocsOpen;
+
+  /// No description provided for @clubDocsOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the document'**
+  String get clubDocsOpenFailed;
+
+  /// No description provided for @clubDocsLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked videos and sessions'**
+  String get clubDocsLinked;
+
+  /// No description provided for @clubDocsLinkedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No linked videos or sessions'**
+  String get clubDocsLinkedNone;
+
+  /// No description provided for @clubDocsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available on this device'**
+  String get clubDocsUnavailable;
+
+  /// No description provided for @clubDocsSessionNotPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish the session to link documents your club can see'**
+  String get clubDocsSessionNotPublished;
+
+  /// No description provided for @clubDocsSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get clubDocsSession;
+
+  /// No description provided for @clubShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with'**
+  String get clubShareTitle;
+
+  /// No description provided for @clubShareMyTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'My team: {team}'**
+  String clubShareMyTeam(String team);
+
+  /// No description provided for @clubShareOtherTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Another of my teams'**
+  String get clubShareOtherTeam;
+
+  /// No description provided for @clubShareWholeClub.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole club'**
+  String get clubShareWholeClub;
+
+  /// No description provided for @clubShareResources.
+  ///
+  /// In en, this message translates to:
+  /// **'General resources'**
+  String get clubShareResources;
+
+  /// No description provided for @clubShareCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category (optional)'**
+  String get clubShareCategory;
+
+  /// No description provided for @clubShareNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get clubShareNoCategory;
+
+  /// No description provided for @clubShareVideosOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only videos are shared. Real permissions depend on how each folder is shared in Drive.'**
+  String get clubShareVideosOnly;
+
+  /// No description provided for @clubImportCopyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a copy to edit'**
+  String get clubImportCopyAction;
+
+  /// No description provided for @clubImportCopyProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing an editable copy…'**
+  String get clubImportCopyProgress;
+
+  /// No description provided for @clubImportCopyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Editable copy added to your library. The original is untouched.'**
+  String get clubImportCopyDone;
+
+  /// No description provided for @clubImportCopyOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get clubImportCopyOpen;
+
+  /// No description provided for @clubImportCopySession.
+  ///
+  /// In en, this message translates to:
+  /// **'Editable copies · {team}'**
+  String clubImportCopySession(String team);
+
+  /// No description provided for @clubImportCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import the copy. {reason}'**
+  String clubImportCopyFailed(String reason);
+
+  /// No description provided for @clubLayoutPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing folders: {done} of {total}'**
+  String clubLayoutPreparing(int done, int total);
+
+  /// No description provided for @clubLayoutPreparePartial.
+  ///
+  /// In en, this message translates to:
+  /// **'{ok} teams ready; failed: {teams}. {reason}'**
+  String clubLayoutPreparePartial(int ok, String teams, String reason);
+
+  /// No description provided for @clubLayoutNoAccessWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'No access to: {teams}. Ask the administrator to share those Drive folders.'**
+  String clubLayoutNoAccessWarning(String teams);
+
+  /// No description provided for @clubLayoutPermissionsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'App permissions only shape the interface. To isolate teams, share each Drive folder only with the people who should see it.'**
+  String get clubLayoutPermissionsNote;
 }
 
 class _AppLocalizationsDelegate

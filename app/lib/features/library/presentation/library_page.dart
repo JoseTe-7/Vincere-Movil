@@ -43,6 +43,7 @@ import '../../club/club_role.dart';
 import '../../club_public/club_public_providers.dart';
 import '../../club_public/presentation/club_public_folder_card.dart';
 import '../../club_public/presentation/club_public_view.dart';
+import '../../club_public/presentation/linked_documents.dart';
 import '../../club_public/presentation/publish_actions.dart';
 import '../../teams/active_team_provider.dart';
 import '../../teams/team_catalog.dart';
@@ -407,7 +408,16 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         ),
       ),
         const SafeArea(child: WideContentFrame(child: PlaylistsView())),
-        if (publicAvailable) const SafeArea(child: WideContentFrame(child: ClubPublicView())),
+        if (publicAvailable)
+          SafeArea(
+            child: WideContentFrame(
+              child: Builder(
+                builder: (context) => ClubPublicView(
+                  onOpenSession: (session) => Navigator.of(context).push(SessionClipsPage.route(session)),
+                ),
+              ),
+            ),
+          ),
       ]),
     ),
     ),
@@ -477,8 +487,10 @@ Future<String?> _editLibrarySession(BuildContext context, WidgetRef ref, Session
 
   final l10n = AppLocalizations.of(context);
   var name = currentSession.name;
-  var teamId = assignments[session.id];
+  var teamId = currentSession.teamId ?? assignments[session.id];
+  // A team this coach may not see is not offered, but saving must not remove it.
   if (!teams.any((team) => team.id == teamId)) teamId = null;
+  var teamChanged = false;
   var templateId = currentSession.templateId;
   if (!templates.any((template) => template.id == templateId)) templateId = null;
 
@@ -506,7 +518,10 @@ Future<String?> _editLibrarySession(BuildContext context, WidgetRef ref, Session
               noneLabel: l10n.libraryNoTeam,
               selected: teamId,
               items: [for (final team in teams) PickerItem(value: team.id, label: team.name)],
-              onChanged: (value) => setDialogState(() => teamId = value),
+              onChanged: (value) => setDialogState(() {
+                teamId = value;
+                teamChanged = true;
+              }),
             ),
             const SizedBox(height: 12),
             PickerField<String>(
@@ -555,8 +570,7 @@ Future<String?> _editLibrarySession(BuildContext context, WidgetRef ref, Session
   try {
     await db.updateSessionName(session.id, result.name);
     await db.updateSessionTemplate(session.id, result.templateId);
-    await db.updateSessionTeam(session.id, result.teamId);
-    await TeamCatalog.setSessionTeam(session.id, result.teamId);
+    if (teamChanged) await TeamCatalog.setSessionTeam(session.id, result.teamId, db: db);
     if (!context.mounted) return result.name;
     ref.invalidate(sessionTeamAssignmentsProvider);
     if (context.mounted) {
@@ -1628,6 +1642,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                   ),
                 ],
               ),
+              if (publicAvailable) _SessionDocumentsRow(sessionId: widget.session.id),
               if (clips.isNotEmpty) SessionStatsPanel(entries: clips, labels: labels),
               if (clips.any((e) => e.meta.rating != null))
                 LibraryToolbar(
@@ -1795,6 +1810,44 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
         ),
       ),
     );
+  }
+}
+
+/// "Documents" entry of the session record: how many club documents are linked to it; opens the
+/// list with "link" and "unlink".
+class _SessionDocumentsRow extends ConsumerWidget {
+  const _SessionDocumentsRow({required this.sessionId});
+
+  final String sessionId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final shared = ref.watch(publishedSessionIdsProvider(sessionId));
+    final count = {
+      for (final id in shared)
+        for (final link in ref.watch(contentLinksProvider(id)).value ?? const <ContentLinkRow>[]) link.fromId,
+    }.length;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      FlatListRow(
+        key: const ValueKey('session-documents'),
+        icon: Icons.description_outlined,
+        title: count == 0 ? l10n.clubDocsTitle : '${l10n.clubDocsTitle} ($count)',
+        titleMaxLines: 1,
+        trailing: Icon(Icons.chevron_right_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        onTap: () => showAppSheet<void>(
+          context,
+          builder: (_) => Consumer(
+            builder: (_, ref, _) => LinkedDocumentsSection(
+              targetIds: ref.watch(publishedSessionIdsProvider(sessionId)),
+              targetKind: 'session',
+            ),
+          ),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+      ),
+      const FlatDivider(),
+    ]);
   }
 }
 

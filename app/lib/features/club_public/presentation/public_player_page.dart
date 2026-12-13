@@ -5,6 +5,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../domain/club_publish_repository.dart';
+import 'linked_documents.dart';
 import 'public_errors.dart';
 
 /// Builds the controller for [source]. [headers] are the authorization headers of a remote source.
@@ -52,10 +53,13 @@ ClubPublicErrorKind classifyPlayerError(Object? error) {
 /// that expires an hour in is covered too. A network failure shows "no connection" with a retry
 /// button and does not spend that automatic retry. Anything else shows a readable error.
 class PublicPlayerPage extends StatefulWidget {
-  const PublicPlayerPage({super.key, required this.source, required this.title, this.controllerFactory});
+  const PublicPlayerPage({super.key, required this.source, required this.title, this.clipId, this.controllerFactory});
 
   final PlaybackSource source;
   final String title;
+
+  /// Published id of the video: shows its linked documents below the player.
+  final String? clipId;
   final PlayerControllerFactory? controllerFactory;
 
   /// Playback time after which the one automatic token retry is available again.
@@ -195,37 +199,48 @@ class _PublicPlayerPageState extends State<PublicPlayerPage> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.title, overflow: TextOverflow.ellipsis)),
       body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
-          child: switch (_phase) {
-            _Phase.loading || _Phase.reconnecting => Center(
-                key: ValueKey('player-${_phase.name}'),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const CircularProgressIndicator(),
-                  const SizedBox(height: 16),
-                  Text(_phase == _Phase.reconnecting ? l10n.clubCloudReconnecting : l10n.clubCloudBuffering),
-                ]),
-              ),
-            _Phase.error => Center(
-                key: const ValueKey('player-error'),
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.cloud_off_outlined, size: 48, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                    const SizedBox(height: 12),
-                    Text(_errorText(l10n), textAlign: TextAlign.center),
-                    const SizedBox(height: 12),
-                    FilledButton.tonal(
-                      key: const ValueKey('player-retry'),
-                      onPressed: _retry,
-                      child: Text(l10n.clubPublicRetry),
+        child: Column(children: [
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              child: switch (_phase) {
+                _Phase.loading || _Phase.reconnecting => Center(
+                    key: ValueKey('player-${_phase.name}'),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      const CircularProgressIndicator(),
+                      const SizedBox(height: 16),
+                      Text(_phase == _Phase.reconnecting ? l10n.clubCloudReconnecting : l10n.clubCloudBuffering),
+                    ]),
+                  ),
+                _Phase.error => Center(
+                    key: const ValueKey('player-error'),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.cloud_off_outlined, size: 48, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                        const SizedBox(height: 12),
+                        Text(_errorText(l10n), textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        FilledButton.tonal(
+                          key: const ValueKey('player-retry'),
+                          onPressed: _retry,
+                          child: Text(l10n.clubPublicRetry),
+                        ),
+                      ]),
                     ),
-                  ]),
-                ),
+                  ),
+                _Phase.ready => _buildPlayer(),
+              },
+            ),
+          ),
+          if (widget.clipId case final id?)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .35),
+              child: SingleChildScrollView(
+                child: LinkedDocumentsSection(targetIds: [id], targetKind: 'video', onBeforeOpen: () => _controller?.pause()),
               ),
-            _Phase.ready => _buildPlayer(),
-          },
-        ),
+            ),
+        ]),
       ),
     );
   }

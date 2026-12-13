@@ -7,10 +7,12 @@ import '../../../app/ui_kit.dart';
 import '../../../core/widgets/text_input_dialog.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../club/club_providers.dart';
+import '../../library/library_providers.dart';
 import '../../profile/drive_folder_picker.dart';
 import '../../profile/drive_provider.dart';
 import '../club_public_providers.dart';
 import '../data/drive_public_storage.dart';
+import '../domain/club_publish_repository.dart';
 import 'public_errors.dart';
 
 /// Links this device to the club's shared Drive folder (the public library).
@@ -26,6 +28,45 @@ class ClubPublicFolderCard extends ConsumerStatefulWidget {
 
 class _ClubPublicFolderCardState extends ConsumerState<ClubPublicFolderCard> {
   bool _busy = false;
+  ({int done, int total})? _preparing;
+  String? _prepareResult;
+
+  /// Creates `Equipos/<team>`, Compartido_Club and Recursos_y_Metodologia (safe to repeat).
+  Future<void> _prepare() async {
+    final l10n = AppLocalizations.of(context);
+    final layout = ref.read(clubFolderLayoutProvider);
+    if (layout == null) return;
+    setState(() {
+      _busy = true;
+      _prepareResult = null;
+    });
+    String text;
+    try {
+      final teams = await ref.read(libraryDatabaseProvider).allTeams();
+      if (mounted) setState(() => _preparing = (done: 0, total: teams.length));
+      final result = await layout.prepareStructure(teams, onProgress: (done, total) {
+        if (mounted) setState(() => _preparing = (done: done, total: total));
+      });
+      final error = result.error;
+      text = error == null && result.failed.isEmpty
+          ? l10n.clubLayoutPrepareDone(result.prepared)
+          : l10n.clubLayoutPreparePartial(
+              result.prepared,
+              result.failed.join(', '),
+              clubPublicErrorMessage(l10n, error ?? const ClubPublicException(ClubPublicErrorKind.unknown)),
+            );
+      HapticFeedback.lightImpact();
+    } catch (error) {
+      text = clubPublicErrorMessage(l10n, mapDriveError(error));
+    }
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _preparing = null;
+        _prepareResult = text;
+      });
+    }
+  }
 
   Future<void> _run(Future<String?> Function() op) async {
     final l10n = AppLocalizations.of(context);
@@ -110,6 +151,7 @@ class _ClubPublicFolderCardState extends ConsumerState<ClubPublicFolderCard> {
     final club = ref.watch(clubProvider).value;
     final link = ref.watch(publicFolderLinkProvider);
     final last = ref.watch(publicRefreshProvider.select((s) => s.last));
+    final noAccess = [for (final n in last?.noAccess ?? const <String>[]) if (n.isNotEmpty) n];
     final isAdmin = ref.watch(clubScopeProvider.select((s) => s.isClubAdmin));
     if (club == null) return const SizedBox.shrink();
 
@@ -173,8 +215,38 @@ class _ClubPublicFolderCardState extends ConsumerState<ClubPublicFolderCard> {
             Text(l10n.clubPublicFolderHowTo, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
             const SizedBox(height: 4),
             Text(l10n.clubPublicPermissionsNote, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+            if (link != null && isAdmin) ...[
+              const SizedBox(height: 4),
+              Text(l10n.clubLayoutPermissionsNote, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+            ],
+            if (link != null && noAccess.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.clubLayoutNoAccessWarning(noAccess.join(', ')),
+                key: const ValueKey('club-public-folder-no-access'),
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.tertiary),
+              ),
+            ],
             const SizedBox(height: 12),
-            if (_busy) const Padding(padding: EdgeInsets.only(bottom: 12), child: LinearProgressIndicator()),
+            if (_busy)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  if (_preparing case final p?) ...[
+                    Text(l10n.clubLayoutPreparing(p.done, p.total), style: theme.textTheme.bodySmall),
+                    const SizedBox(height: 4),
+                  ],
+                  LinearProgressIndicator(value: switch (_preparing) { final p? when p.total > 0 => p.done / p.total, _ => null }),
+                ]),
+              ),
+            if (_prepareResult case final text?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(text, key: const ValueKey('club-public-folder-prepare-result'), style: theme.textTheme.bodyMedium),
+                ),
+              ),
             Wrap(spacing: 8, runSpacing: 8, children: [
               if (isAdmin) ...[
                 FilledButton.tonalIcon(
@@ -190,6 +262,13 @@ class _ClubPublicFolderCardState extends ConsumerState<ClubPublicFolderCard> {
                   label: Text(l10n.clubPublicFolderCreate),
                 ),
               ],
+              if (isAdmin && link != null)
+                FilledButton.tonalIcon(
+                  key: const ValueKey('club-public-folder-prepare'),
+                  onPressed: _busy ? null : _prepare,
+                  icon: const Icon(Icons.account_tree_outlined),
+                  label: Text(l10n.clubLayoutPrepare),
+                ),
               FilledButton.tonalIcon(
                 key: const ValueKey('club-public-folder-paste'),
                 onPressed: _busy ? null : () => _paste(club.id),

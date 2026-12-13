@@ -15,6 +15,7 @@ class _Node {
   String? mime;
   DateTime? modified;
   String? shortcutTo;
+  String? webViewLink;
 }
 
 /// An in-memory shared folder: the same tree a Drive folder would hold, no network.
@@ -135,11 +136,12 @@ class FakePublicStorage implements PublicStorage {
   }
 
   /// Adds a file under [parentId] (test helper) and returns its id.
-  String addFile(String parentId, String name, {String? mime, List<int>? bytes, DateTime? modified}) {
+  String addFile(String parentId, String name, {String? mime, List<int>? bytes, DateTime? modified, String? webViewLink}) {
     final id = _newId();
     _nodes[id] = _Node(id: id, name: name, parent: parentId, bytes: bytes ?? [1, 2, 3])
       ..mime = mime
-      ..modified = modified;
+      ..modified = modified
+      ..webViewLink = webViewLink;
     return id;
   }
 
@@ -155,10 +157,19 @@ class FakePublicStorage implements PublicStorage {
   int pageCalls = 0;
   int childrenCalls = 0;
 
+  /// Folder ids whose listing fails (e.g. a team folder this account may not read).
+  final folderFailures = <String, ClubPublicException>{};
+
+  /// Folder ids in the order their listing was requested.
+  final listedOrder = <String>[];
+
   @override
   Future<PublicListing> listChildren(String folderId) async {
     _maybeFail();
     childrenCalls++;
+    listedOrder.add(folderId);
+    final fail = folderFailures[folderId];
+    if (fail != null) throw fail;
     final all = [
       for (final n in _children(folderId))
         PublicFile(
@@ -168,6 +179,7 @@ class FakePublicStorage implements PublicStorage {
           isFolder: n.isFolder,
           mimeType: n.isFolder ? 'application/vnd.google-apps.folder' : (n.mime ?? 'application/octet-stream'),
           modifiedTime: n.modified,
+          webViewLink: n.webViewLink,
         ),
     ];
     pageCalls += (all.length / pageSize).ceil().clamp(1, 1 << 30);
@@ -180,6 +192,9 @@ class FakePublicStorage implements PublicStorage {
     uploadCalls++;
     final id = _newId();
     _nodes[id] = _Node(id: id, name: name, parent: parentId, bytes: await File(path).readAsBytes())..mime = mimeType;
+    final hook = afterUpload;
+    afterUpload = null;
+    hook?.call();
     return id;
   }
 
@@ -195,6 +210,16 @@ class FakePublicStorage implements PublicStorage {
   }
 
   int readTextCalls = 0;
+
+  /// Runs once, right after the next upload (e.g. another device writing at the same time).
+  void Function()? afterUpload;
+
+  /// When set, every [trash] fails with it (Drive: only the owner may trash a file).
+  ClubPublicException? trashFail;
+
+  /// Text of every live file called [name] in [folderId] (test helper).
+  List<String> textsIn(String folderId, String name) =>
+      [for (final n in _children(folderId)) if (n.name == name) utf8.decode(n.bytes!)];
 
   @override
   Future<String> readText(String fileId) async {
@@ -250,6 +275,7 @@ class FakePublicStorage implements PublicStorage {
   @override
   Future<void> trash(String fileId) async {
     _maybeFail();
+    if (trashFail != null) throw trashFail!;
     final n = _nodes[fileId];
     if (n == null) throw const ClubPublicException(ClubPublicErrorKind.notFound);
     n.trashed = true;

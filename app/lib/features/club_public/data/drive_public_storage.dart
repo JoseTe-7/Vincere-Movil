@@ -87,6 +87,7 @@ class DrivePublicStorage implements PublicStorage {
             mimeType: f.mimeType,
             isFolder: f.mimeType == _folderMime,
             modifiedTime: f.modifiedTime,
+            webViewLink: f.webViewLink,
           ));
         }
         return PublicListing(out, truncated: res.truncated);
@@ -134,6 +135,10 @@ ClubPublicException mapDriveError(Object error) {
   if (error is ClubPublicException) return error;
   if (error is GoogleDriveException) {
     final status = error.statusCode;
+    // Drive answers 403 also for "too many requests": that is a retry, not a missing permission.
+    if (status == 403 && error.message.toLowerCase().contains('ratelimit')) {
+      return ClubPublicException(ClubPublicErrorKind.offline, error.message);
+    }
     return switch (status) {
       401 => ClubPublicException(ClubPublicErrorKind.notConnected, error.message),
       403 => ClubPublicException(ClubPublicErrorKind.noPermission, error.message),

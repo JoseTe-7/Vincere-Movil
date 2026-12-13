@@ -17,7 +17,7 @@ import 'package:vincere_handball/features/club_public/data/drive_club_publish_re
 import 'package:vincere_handball/features/club_public/domain/club_publish_repository.dart';
 import 'package:vincere_handball/features/club_public/presentation/club_public_view.dart';
 import 'package:vincere_handball/features/club_public/presentation/public_player_page.dart';
-import 'package:vincere_handball/features/club_public/presentation/publish_sheet.dart';
+import 'package:vincere_handball/features/club_public/presentation/share_destination_sheet.dart';
 import 'package:vincere_handball/features/library/data/library_database.dart';
 import 'package:vincere_handball/features/library/library_providers.dart';
 import 'package:vincere_handball/features/library/presentation/library_page.dart';
@@ -38,106 +38,82 @@ Widget _app(Widget home, {List<Override> overrides = const []}) => ProviderScope
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-  group('publish sheet', () {
-    Future<PublishChoice?> open(
-      WidgetTester tester, {
-      List<PublishTeamOption> teams = const [PublishTeamOption(id: 't1', name: 'Senior'), PublishTeamOption(id: 't2', name: 'Juvenil')],
-      bool wholeClub = false,
-      String? initial,
-    }) async {
-      PublishChoice? result;
-      await tester.pumpWidget(_app(Builder(
-        builder: (context) => Scaffold(
-          body: Center(
-            child: FilledButton(
-              key: const ValueKey('open'),
-              onPressed: () async => result = await showPublishToClubSheet(
-                context,
-                subject: '3 clips',
-                teams: teams,
-                wholeClub: wholeClub,
-                initialTeamId: initial,
-                categories: const ['Pivote'],
-              ),
-              child: const Text('open'),
-            ),
-          ),
-        ),
-      )));
-      await tester.tap(find.byKey(const ValueKey('open')));
-      await tester.pumpAndSettle();
-      return result;
-    }
+  group('share destination sheet', () {
+    const teams = [ShareTeamOption(id: 't1', name: 'Senior'), ShareTeamOption(id: 't2', name: 'Juvenil')];
+    final results = <ShareChoice?>[];
 
-    testWidgets('lists the assigned teams and the permissions note; submit returns the choice', (tester) async {
-      PublishChoice? result;
+    Future<void> open(WidgetTester tester, {List<ShareTeamOption> options = teams, String? active = 't2'}) async {
+      results.clear();
       await tester.pumpWidget(_app(Builder(
         builder: (context) => Scaffold(
           body: FilledButton(
             key: const ValueKey('open'),
-            onPressed: () async => result = await showPublishToClubSheet(
+            onPressed: () async => results.add(await showShareDestinationSheet(
               context,
               subject: '3 clips',
-              teams: const [PublishTeamOption(id: 't1', name: 'Senior'), PublishTeamOption(id: 't2', name: 'Juvenil')],
-              wholeClub: false,
-              initialTeamId: 't2',
+              teams: options,
+              activeTeamId: active,
               categories: const ['Pivote'],
-            ),
+            )),
             child: const Text('open'),
           ),
         ),
       )));
       await tester.tap(find.byKey(const ValueKey('open')));
       await tester.pumpAndSettle();
+    }
 
-      expect(find.text('3 clips'), findsOneWidget);
-      expect(find.byKey(const ValueKey('publish-team-t1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('publish-team-t2')), findsOneWidget);
-      expect(find.byKey(const ValueKey('publish-team-club')), findsNothing, reason: 'only administrators publish for the whole club');
-      expect(find.textContaining('not security'), findsOneWidget);
-      // The initial team is the one preselected.
-      expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('publish-team-t2'))).selected, isTrue);
-
-      await tester.tap(find.byKey(const ValueKey('publish-team-t1')));
-      await tester.tap(find.byKey(const ValueKey('publish-category-Pivote')));
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('publish-sheet-confirm')));
+    testWidgets('one tap on my team (the active one, preselected) shares with it', (tester) async {
+      await open(tester);
+      expect(find.text('My team: Juvenil'), findsOneWidget);
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('share-my-team')));
       await tester.pumpAndSettle();
-      expect((result?.teamId, result?.teamName, result?.category), ('t1', 'Senior', 'Pivote'));
+      expect((results.single?.scope, results.single?.teamId, results.single?.teamName), (PublishScope.team, 't2', 'Juvenil'));
     });
 
-    testWidgets('a typed category wins over a chip; administrators can pick the whole club', (tester) async {
-      PublishChoice? result;
-      await tester.pumpWidget(_app(Builder(
-        builder: (context) => Scaffold(
-          body: FilledButton(
-            key: const ValueKey('open'),
-            onPressed: () async => result = await showPublishToClubSheet(
-              context,
-              subject: 'x',
-              teams: const [PublishTeamOption(id: 't1', name: 'Senior')],
-              wholeClub: true,
-            ),
-            child: const Text('open'),
-          ),
-        ),
-      )));
-      await tester.tap(find.byKey(const ValueKey('open')));
+    testWidgets('another team, the whole club and the general resources', (tester) async {
+      await open(tester);
+      await tester.tap(find.byKey(const ValueKey('share-other-team')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('publish-team-club')));
-      await tester.tap(find.byKey(const ValueKey('publish-category-Attack')));
-      await tester.enterText(find.byKey(const ValueKey('publish-category-custom')), 'Zona 6-0');
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('publish-sheet-confirm')));
+      await tester.tap(find.text('Senior').last);
       await tester.pumpAndSettle();
-      expect((result?.teamId, result?.teamName, result?.category), (null, null, 'Zona 6-0'));
+      expect((results.single?.scope, results.single?.teamId), (PublishScope.team, 't1'));
+
+      await open(tester);
+      await tester.tap(find.byKey(const ValueKey('share-club')));
+      await tester.pumpAndSettle();
+      expect((results.single?.scope, results.single?.teamId), (PublishScope.club, null));
+
+      await open(tester);
+      await tester.tap(find.byKey(const ValueKey('share-resources')));
+      await tester.pumpAndSettle();
+      expect(results.single?.scope, PublishScope.resource);
     });
 
-    testWidgets('without assigned teams (and not administrator) publishing is disabled', (tester) async {
-      await open(tester, teams: const []);
-      expect(find.byKey(const ValueKey('publish-sheet-no-teams')), findsOneWidget);
-      final button = tester.widget<FilledButton>(find.byKey(const ValueKey('publish-sheet-confirm')));
-      expect(button.onPressed, isNull);
+    testWidgets('the optional category travels with the choice; without teams only club and resources', (tester) async {
+      await open(tester, options: const []);
+      expect(find.byKey(const ValueKey('share-my-team')), findsNothing);
+      expect(find.byKey(const ValueKey('share-no-teams')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('share-category')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.descendant(of: find.byType(BottomSheet).last, matching: find.byType(TextField)), 'Pivote');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pivote').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('share-club')));
+      await tester.pumpAndSettle();
+      expect(results.single?.category, 'Pivote');
+    });
+
+    testWidgets('fits at 360x640 with text x2', (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await open(tester);
+      expect(tester.takeException(), isNull);
     });
   });
 
@@ -250,6 +226,7 @@ void main() {
       expect(find.text('Senior'), findsOneWidget);
       expect(find.text('1 clip · Latest: ${DateFormat.yMMMd('en').format(_publishedAt)}'), findsWidgets);
       expect(find.text('Cloud only'), findsWidgets);
+      expect(find.byKey(const ValueKey('library-scope-bar')), findsOneWidget);
       expect(find.byKey(const ValueKey('public-last-sync')), findsOneWidget);
 
       // Level 2: the team's loose clips group.
@@ -275,7 +252,7 @@ void main() {
       expect(find.byKey(const ValueKey('public-back')), findsNothing);
     });
 
-    uiTest('level 2 groups by collectionId (not by name) and puts the rest in "Loose clips"; no team: whole club', (tester) async {
+    uiTest('level 2 groups by collectionId (not by name) and puts the rest in "Loose clips"; no team: club scope', (tester) async {
       await tester.runAsync(() async {
         await publishFrom('Luis Gómez', 'DEV-LUIS', 'c1', collectionId: 'S1', collectionName: 'Jornada 3', collectionKind: 'session');
         // Same id, different name: still the same group.
@@ -287,8 +264,14 @@ void main() {
       });
       await pumpLibrary(tester);
       await openTab(tester);
-      expect(find.byKey(ValueKey('public-team-${PublicFilter.clubWide}')), findsOneWidget);
-      expect(find.text('Whole club'), findsOneWidget);
+      // The clip without a team is not under "My teams" but under "Club", straight at the groups.
+      expect(find.byKey(ValueKey('public-team-${PublicFilter.clubWide}')), findsNothing);
+      await tapAndSettle(tester, 'library-scope-club');
+      expect(find.byKey(const ValueKey('public-group-_loose')), findsOneWidget);
+      await tapAndSettle(tester, 'public-group-_loose');
+      expect(find.byKey(const ValueKey('public-clip-_club/c5')), findsOneWidget);
+      await tapAndSettle(tester, 'public-back');
+      await tapAndSettle(tester, 'library-scope-team');
 
       await tapAndSettle(tester, 'public-team-team-a');
       expect(find.byKey(const ValueKey('public-group-S1')), findsOneWidget);
@@ -319,7 +302,7 @@ void main() {
       await tapAndSettle(tester, 'public-group-S1');
       // Play opens the player (streaming); still nothing is downloaded.
       await tapAndSettle(tester, 'public-clip-team-a/c1');
-      await tester.tap(find.text('Play'));
+      await tester.tap(find.text('Watch'));
       await settle(tester);
       expect(find.byType(PublicPlayerPage), findsOneWidget);
       await tester.pageBack();
@@ -349,37 +332,41 @@ void main() {
       expect(find.text('All saved'), findsWidgets);
     });
 
-    uiTest('filters by team, author and category jump to a flat list of results; back clears them', (tester) async {
+    uiTest('a team chip narrows the tree; author, category and kind give a flat list; back clears', (tester) async {
       await tester.runAsync(() async {
+        await db.insertTeam(id: 'team-a', name: 'Senior', clubId: clubId);
+        await db.insertTeam(id: 'team-b', name: 'Juvenil', clubId: clubId);
         await publishFrom('Luis Gómez', 'DEV-LUIS', 'c1');
         await publishFrom('Marta', 'DEV-MARTA', 'c2', team: 'team-b', teamName: 'Juvenil', category: 'Defensa');
       });
       await pumpLibrary(tester);
       await openTab(tester);
 
-      expect(find.descendant(of: find.byType(ClubPublicView), matching: find.byType(LibraryToolbar)), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('public-filter-team')));
-      await tester.pumpAndSettle();
+      expect(find.descendant(of: find.byType(ClubPublicView), matching: find.byType(LibraryToolbar)), findsWidgets);
+      await tapAndSettle(tester, 'public-filter-team');
       await tester.tap(find.text('Juvenil').last);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('public-clip-team-a/c1')), findsNothing);
+      await settle(tester);
+      expect(find.byKey(const ValueKey('public-team-team-a')), findsNothing);
+      expect(find.byKey(const ValueKey('public-group-_loose')), findsOneWidget, reason: 'the groups of that team');
+      await tapAndSettle(tester, 'public-group-_loose');
       expect(find.byKey(const ValueKey('public-clip-team-b/c2')), findsOneWidget);
-      expect(find.text('Results'), findsOneWidget);
-      expect(find.descendant(of: find.byKey(const ValueKey('public-list')), matching: find.text('Team: Juvenil')), findsOneWidget);
+      expect(find.byKey(const ValueKey('public-clip-team-a/c1')), findsNothing);
       expect(find.descendant(of: find.byType(ClubPublicView), matching: find.byType(Card)), findsNothing, reason: 'flat list');
       expect(find.byType(FlatDivider), findsWidgets);
+      await tapAndSettle(tester, 'public-back');
+      await tapAndSettle(tester, 'public-back');
+      expect(find.byKey(const ValueKey('public-team-team-a')), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('public-filter-team')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('All').last);
-      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('public-filter-author')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Luis Gómez').last);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('public-clip-team-a/c1')), findsOneWidget);
       expect(find.byKey(const ValueKey('public-clip-team-b/c2')), findsNothing);
+      expect(find.text('Results'), findsOneWidget);
 
+      await tester.drag(find.byKey(const ValueKey('toolbar-filters')), const Offset(-500, 0));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('public-filter-category')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ataque').last);
@@ -401,11 +388,13 @@ void main() {
       await pumpLibrary(tester);
       await openTab(tester);
       await tester.enterText(find.byKey(const ValueKey('public-search')), 'marta');
+      await tester.pump(const Duration(milliseconds: 250)); // search debounce
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('public-clip-team-b/c2')), findsOneWidget);
       expect(find.byKey(const ValueKey('public-clip-team-a/c1')), findsNothing);
 
       await tester.enterText(find.byKey(const ValueKey('public-search')), 'zzz');
+      await tester.pump(const Duration(milliseconds: 250)); // search debounce
       await tester.pumpAndSettle();
       expect(find.text('No clip matches the filters.'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('public-clear-filters')));
@@ -422,7 +411,7 @@ void main() {
       await tapAndSettle(tester, 'public-group-_loose');
       await tester.tap(find.byKey(const ValueKey('public-clip-team-a/c1')));
       await tester.pumpAndSettle();
-      expect(find.text('Play'), findsOneWidget);
+      expect(find.text('Watch'), findsOneWidget);
       expect(find.text('Remove from club library'), findsNothing);
       await tester.tapAt(const Offset(5, 5)); // dismiss the sheet
       await tester.pumpAndSettle();
@@ -480,7 +469,7 @@ void main() {
       await tapAndSettle(tester, 'public-group-_loose');
       await tester.tap(find.byKey(const ValueKey('public-clip-team-a/c1')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Play'));
+      await tester.tap(find.text('Watch'));
       await tester.pumpAndSettle();
       expect(find.textContaining('only in the cloud'), findsOneWidget);
       expect(find.byType(PublicPlayerPage), findsNothing);

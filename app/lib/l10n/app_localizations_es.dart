@@ -1390,19 +1390,86 @@ class AppLocalizationsEs extends AppLocalizations {
   String get presentationError => 'No se pudo reproducir este clip.';
 
   @override
-  String get clubRoleClubAdmin => 'Administrador del club';
+  String get clubRoleClubAdmin => 'Admin Club';
 
   @override
-  String get clubRoleHeadCoach => 'Primer entrenador';
+  String get clubRoleHeadCoach => 'Primer Entrenador';
 
   @override
-  String get clubRoleAssistantCoach => 'Segundo entrenador';
+  String get clubRoleAssistantCoach => 'Segundo Entrenador';
 
   @override
-  String get clubRoleAnalyst => 'Analista';
+  String get clubRoleAnalyst => 'Staff / Analista';
 
   @override
   String get clubRoleGoalkeeperCoach => 'Entrenador de porteros';
+
+  @override
+  String get clubRoleMonitor => 'Monitor';
+
+  @override
+  String get clubGenderLabel => 'Género';
+
+  @override
+  String get clubGenderMale => 'Masculino';
+
+  @override
+  String get clubGenderFemale => 'Femenino';
+
+  @override
+  String get clubGenderMixed => 'Mixto';
+
+  @override
+  String get clubGenderNone => 'Sin definir';
+
+  @override
+  String get clubTeamsMine => 'Mis equipos';
+
+  @override
+  String get clubTeamsAll => 'Todos los equipos';
+
+  @override
+  String get clubTeamsSearch => 'Buscar equipos';
+
+  @override
+  String get clubTeamsNoResults => 'Ningún equipo coincide con la búsqueda.';
+
+  @override
+  String get clubTeamsNoCategory => 'Sin categoría';
+
+  @override
+  String clubTeamsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count equipos',
+      one: '1 equipo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clubTeamSwitchTitle => 'Cambiar de equipo';
+
+  @override
+  String get clubTeamSwitchTooltip => 'Cambiar equipo activo';
+
+  @override
+  String get clubTeamSwitchNone => 'Sin equipo';
+
+  @override
+  String get clubAssignPickTeams => 'Equipos (uno o varios)';
+
+  @override
+  String clubAssignSelectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Asignar a $count equipos',
+      one: 'Asignar a 1 equipo',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get clubSectionHeader => 'Club';
@@ -2589,7 +2656,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get clubPublicPlay => 'Reproducir';
+  String get clubPublicPlay => 'Ver';
 
   @override
   String get clubPublicDownload => 'Descargar a mi biblioteca';
@@ -3998,4 +4065,200 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get viewerExportRetry => 'Reintentar';
+
+  @override
+  String clubLayoutNoTeamAccess(String team) {
+    return 'Sin acceso a $team. Pide al administrador del club que te comparta su carpeta de Drive.';
+  }
+
+  @override
+  String get clubLayoutNoTeamAccessGeneric => 'Sin acceso a este equipo';
+
+  @override
+  String get clubLayoutPrepare => 'Preparar estructura';
+
+  @override
+  String clubLayoutPrepareDone(int count) {
+    return 'Carpetas listas para $count equipos';
+  }
+
+  @override
+  String get clubScopeMine => 'Mis equipos';
+
+  @override
+  String get clubScopeClub => 'Club';
+
+  @override
+  String get clubScopeResources => 'Recursos';
+
+  @override
+  String get clubScopeCollections => 'Recopilaciones';
+
+  @override
+  String get clubScopeAllTeams => 'Todos los equipos';
+
+  @override
+  String get clubScopeTeamFilter => 'Equipo';
+
+  @override
+  String get clubScopeEmptyMine => 'Todavía no hay nada de tus equipos';
+
+  @override
+  String get clubScopeEmptyClub =>
+      'Todavía no hay nada compartido con todo el club';
+
+  @override
+  String get clubScopeEmptyResources => 'Todavía no hay recursos generales';
+
+  @override
+  String clubScopeEmptyTeam(String team) {
+    return 'Todavía no hay nada de $team';
+  }
+
+  @override
+  String get clubScopeEmptyHint =>
+      'Comparte un clip, una sesión o una recopilación y aparecerá aquí.';
+
+  @override
+  String get clubScopeResourcesHelp =>
+      'Los PDF, documentos de Google e imágenes se añaden copiándolos en la carpeta Recursos_y_Metodologia de Drive; la app solo sube vídeos.';
+
+  @override
+  String clubScopeItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count elementos',
+      one: '1 elemento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clubKindAll => 'Todo';
+
+  @override
+  String get clubKindVideo => 'Vídeo';
+
+  @override
+  String get clubKindDocument => 'Documento';
+
+  @override
+  String get clubKindImage => 'Imagen';
+
+  @override
+  String get clubDocsTitle => 'Documentos';
+
+  @override
+  String get clubDocsLink => 'Vincular documento';
+
+  @override
+  String get clubDocsUnlink => 'Desvincular';
+
+  @override
+  String get clubDocsPickTitle => 'Elige un documento';
+
+  @override
+  String get clubDocsSearch => 'Buscar documentos';
+
+  @override
+  String get clubDocsNoMatches => 'No hay documentos que coincidan';
+
+  @override
+  String get clubDocsNone => 'Sin documentos vinculados';
+
+  @override
+  String get clubDocsNoneAvailable =>
+      'No quedan documentos por vincular. Copia el PDF o documento en la carpeta de Drive del club y actualiza la biblioteca.';
+
+  @override
+  String get clubDocsOpen => 'Abrir en Drive';
+
+  @override
+  String get clubDocsOpenFailed => 'No se pudo abrir el documento';
+
+  @override
+  String get clubDocsLinked => 'Vídeos y sesiones vinculados';
+
+  @override
+  String get clubDocsLinkedNone => 'Sin vídeos ni sesiones vinculados';
+
+  @override
+  String get clubDocsUnavailable => 'No disponible en este dispositivo';
+
+  @override
+  String get clubDocsSessionNotPublished =>
+      'Publica la sesión para vincular documentos que vea tu club';
+
+  @override
+  String get clubDocsSession => 'Sesión';
+
+  @override
+  String get clubShareTitle => 'Compartir con';
+
+  @override
+  String clubShareMyTeam(String team) {
+    return 'Mi equipo: $team';
+  }
+
+  @override
+  String get clubShareOtherTeam => 'Otro de mis equipos';
+
+  @override
+  String get clubShareWholeClub => 'Todo el club';
+
+  @override
+  String get clubShareResources => 'Recursos generales';
+
+  @override
+  String get clubShareCategory => 'Categoría (opcional)';
+
+  @override
+  String get clubShareNoCategory => 'Sin categoría';
+
+  @override
+  String get clubShareVideosOnly =>
+      'Solo se comparten vídeos. Los permisos reales dependen de cómo esté compartida cada carpeta en Drive.';
+
+  @override
+  String get clubImportCopyAction => 'Importar copia para editar';
+
+  @override
+  String get clubImportCopyProgress => 'Importando una copia editable…';
+
+  @override
+  String get clubImportCopyDone =>
+      'Copia editable añadida a tu biblioteca. El original no cambia.';
+
+  @override
+  String get clubImportCopyOpen => 'Abrir';
+
+  @override
+  String clubImportCopySession(String team) {
+    return 'Copias para editar · $team';
+  }
+
+  @override
+  String clubImportCopyFailed(String reason) {
+    return 'No se pudo importar la copia. $reason';
+  }
+
+  @override
+  String clubLayoutPreparing(int done, int total) {
+    return 'Preparando carpetas: $done de $total';
+  }
+
+  @override
+  String clubLayoutPreparePartial(int ok, String teams, String reason) {
+    return '$ok equipos preparados; fallaron: $teams. $reason';
+  }
+
+  @override
+  String clubLayoutNoAccessWarning(String teams) {
+    return 'Sin acceso a: $teams. Pide al administrador que comparta esas carpetas de Drive.';
+  }
+
+  @override
+  String get clubLayoutPermissionsNote =>
+      'Los permisos de la app solo ordenan la interfaz. Para aislar equipos, comparte cada carpeta en Drive solo con quien deba verla.';
 }

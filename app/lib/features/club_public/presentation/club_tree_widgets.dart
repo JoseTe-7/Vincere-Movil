@@ -8,6 +8,7 @@ import '../../club/club_author_chip.dart';
 import '../club_public_providers.dart';
 import '../domain/club_publish_repository.dart';
 import '../domain/club_tree.dart';
+import 'linked_documents.dart';
 
 /// Small inline label with an icon (no pill, no fill). [primary] tints it for "saved in your library".
 class ClubPill extends StatelessWidget {
@@ -59,6 +60,13 @@ String clubKindLabel(AppLocalizations l10n, ClubGroup g) => switch (g.kind) {
       null => l10n.clubTreeLoose,
       _ => l10n.clubTreeKindSession,
     };
+
+/// Items of [clips] that can be saved or edited (documents and images are only opened).
+List<PublishedClip> clubVideosOf(Iterable<PublishedClip> clips) => [for (final c in clips) if (c.kind == 'video') c];
+
+/// "3 clips" for videos only, "3 items" when documents or images are mixed in.
+String clubCountLabel(AppLocalizations l10n, List<PublishedClip> clips) =>
+    clips.every((c) => c.kind == 'video') ? l10n.clubPublicSubjectClips(clips.length) : l10n.clubScopeItems(clips.length);
 
 String clubGroupTitle(AppLocalizations l10n, ClubGroup g) => g.isLoose ? l10n.clubTreeLoose : (g.name ?? clubKindLabel(l10n, g));
 
@@ -148,8 +156,8 @@ class ClubTeamCard extends StatelessWidget {
       onTap: onTap,
       leading: ClubCover(clip: team.groups.first.cover, icon: Icons.groups_outlined),
       title: team.name,
-      meta: [l10n.clubPublicSubjectClips(clips.length), l10n.clubTreeLatest(DateFormat.yMMMd(l10n.localeName).format(team.latest))],
-      extra: ClubSaveBadge(saved: team.savedCount, total: clips.length),
+      meta: [clubCountLabel(l10n, clips), l10n.clubTreeLatest(DateFormat.yMMMd(l10n.localeName).format(team.latest))],
+      extra: clubVideosOf(clips).isEmpty ? null : ClubSaveBadge(saved: team.savedCount, total: clubVideosOf(clips).length),
       trailing: Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant),
     );
   }
@@ -176,12 +184,12 @@ class ClubGroupCard extends StatelessWidget {
       title: clubGroupTitle(l10n, group),
       meta: [
         if (!group.isLoose) clubKindLabel(l10n, group),
-        l10n.clubPublicSubjectClips(group.clips.length),
+        clubCountLabel(l10n, group.clips),
         DateFormat.yMMMd(l10n.localeName).format(group.latest),
       ],
       extra: Wrap(spacing: 12, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
         if (authors.isNotEmpty) ClubPill(icon: Icons.person_outline, text: l10n.clubTreeBy(authors.join(', '))),
-        ClubSaveBadge(saved: group.savedCount, total: group.clips.length),
+        if (clubVideosOf(group.clips).isNotEmpty) ClubSaveBadge(saved: group.savedCount, total: clubVideosOf(group.clips).length),
       ]),
       trailing: onSave != null
           ? IconButton(
@@ -206,7 +214,8 @@ class ClubGroupHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final pending = group.clips.where((c) => !c.downloaded).toList();
+    final videos = clubVideosOf(group.clips);
+    final pending = videos.where((c) => !c.downloaded).toList();
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
@@ -220,8 +229,8 @@ class ClubGroupHeader extends StatelessWidget {
           ]),
           const SizedBox(height: 6),
           Wrap(spacing: 12, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            ClubPill(icon: Icons.video_library_outlined, text: l10n.clubPublicSubjectClips(group.clips.length)),
-            ClubSaveBadge(saved: group.savedCount, total: group.clips.length),
+            ClubPill(icon: Icons.video_library_outlined, text: clubCountLabel(l10n, group.clips)),
+            if (videos.isNotEmpty) ClubSaveBadge(saved: group.savedCount, total: videos.length),
             if (pending.isNotEmpty) ClubPill(icon: Icons.storage_outlined, text: clubSizeLabel(l10n, pending)),
           ]),
           if (pending.isNotEmpty) ...[
@@ -245,10 +254,13 @@ class ClubGroupHeader extends StatelessWidget {
 
 /// Level 3: one clip.
 class ClubClipTile extends StatelessWidget {
-  const ClubClipTile({super.key, required this.clip, required this.busy, required this.onTap, this.showTeam = true});
+  const ClubClipTile({super.key, required this.clip, required this.busy, required this.onTap, this.onImport, this.showTeam = true});
   final PublishedClip clip;
   final bool busy;
   final VoidCallback onTap;
+
+  /// "Import a copy to edit" (videos only); null hides the button.
+  final VoidCallback? onImport;
 
   /// Flat (filtered) lists show the team; inside a group it is already known.
   final bool showTeam;
@@ -263,12 +275,23 @@ class ClubClipTile extends StatelessWidget {
       onTap: busy ? null : onTap,
       leading: ClubCover(
         clip: clip,
-        icon: clip.downloaded ? Icons.check_circle_outline : Icons.play_arrow_rounded,
+        icon: clip.downloaded ? Icons.check_circle_outline : contentKindIcon(clip.kind),
         busy: busy,
         imageKey: ValueKey('public-thumb-${clip.id}'),
       ),
       title: clip.title,
+      trailing: clip.kind != 'video'
+          ? Icon(Icons.chevron_right_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant)
+          : onImport == null
+              ? null
+              : IconButton(
+                  key: ValueKey('public-import-${clip.id}'),
+                  tooltip: l10n.clubImportCopyAction,
+                  icon: const Icon(Icons.library_add_outlined),
+                  onPressed: busy ? null : onImport,
+                ),
       meta: [
+        if (clip.kind != 'video') contentKindName(l10n, clip.kind),
         if (seconds > 0) l10n.viewerClipDuration(seconds),
         DateFormat.yMMMd(l10n.localeName).format(clip.publishedAt),
         if (showTeam && clip.collectionName != null) clip.collectionName!,
@@ -278,7 +301,7 @@ class ClubClipTile extends StatelessWidget {
           if (author.isNotEmpty) ClubAuthorChip(key: ValueKey('public-author-${clip.id}'), name: author, role: clip.authorRole),
           if (showTeam) ClubPill(icon: Icons.groups_outlined, text: l10n.clubPublicFromTeam(clip.teamName ?? l10n.clubPublicWholeClub)),
           if (clip.category != null) ClubPill(icon: Icons.sell_outlined, text: clip.category!),
-          ClubSaveBadge(key: ValueKey('public-saved-${clip.id}'), saved: clip.downloaded ? 1 : 0, total: 1),
+          if (clip.kind == 'video') ClubSaveBadge(key: ValueKey('public-saved-${clip.id}'), saved: clip.downloaded ? 1 : 0, total: 1),
         ]),
         if (tags.isNotEmpty) ...[
           const SizedBox(height: 4),

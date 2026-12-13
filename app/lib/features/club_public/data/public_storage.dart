@@ -10,6 +10,7 @@ class PublicFile {
     this.mimeType,
     this.isFolder = false,
     this.modifiedTime,
+    this.webViewLink,
   });
   final String id;
   final String name;
@@ -18,7 +19,26 @@ class PublicFile {
   final bool isFolder;
   final DateTime? modifiedTime;
 
+  /// Link to open the file in the medium's own viewer (Drive), when it reports one.
+  final String? webViewLink;
+
+  static const googleDocMime = 'application/vnd.google-apps.document';
+
   bool get isVideo => !isFolder && (mimeType?.startsWith('video/') ?? false);
+
+  /// Whether this is a Google Doc: it has no bytes to download, only [webViewLink] to open.
+  bool get isGoogleDoc => !isFolder && mimeType == googleDocMime;
+
+  /// 'video' | 'document' | 'image', or null for anything the library does not list.
+  String? get kind => isFolder ? null : kindOfMime(mimeType);
+
+  static String? kindOfMime(String? mime) {
+    if (mime == null) return null;
+    if (mime.startsWith('video/')) return 'video';
+    if (mime == 'application/pdf' || mime == googleDocMime) return 'document';
+    if (mime.startsWith('image/')) return 'image';
+    return null;
+  }
 }
 
 /// Every child of a folder (files and subfolders); [truncated] when the page cap cut the listing.
