@@ -243,7 +243,7 @@ void main() {
     });
 
     test('is null without a library (web)', () async {
-      final c = await withLibrary(Capabilities.web);
+      final c = await withLibrary(Capabilities.lanViewer);
       expect(await c.read(storageUsageProvider.future), isNull);
     });
   });

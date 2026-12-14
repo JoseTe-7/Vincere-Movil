@@ -369,6 +369,86 @@ void main() {
     await verifier.migrateAndValidate(db, 10);
   });
 
+  test('v10 → v11: the sync tables are added empty and existing rows survive untouched', () async {
+    final schema = await verifier.schemaAt(10);
+    final raw = schema.rawDatabase;
+    raw.execute("INSERT INTO clubs (id, name, created_at) VALUES ('club-1', 'CB Norte', 1761825600)");
+    raw.execute("INSERT INTO sessions (id, name, type, started_at, club_id) VALUES ('s1', 'S1', 'match', 1761825600, 'club-1')");
+    raw.execute(
+      'INSERT INTO clips (id, session_id, requested_at, file_path, size_bytes, created_at, updated_at) '
+      "VALUES ('c1', 's1', 1761825600, '/f/c1.mp4', 10, 1761825600, 1761825600)",
+    );
+    final db = LibraryDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 11);
+
+    expect((await db.clip('c1'))!.filePath, '/f/c1.mp4');
+    expect((await db.session('s1'))!.clubId, 'club-1');
+    expect(await db.select(db.syncEntries).get(), isEmpty);
+    expect(await db.select(db.syncRemoteState).get(), isEmpty);
+    expect(await db.select(db.mediaAssets).get(), isEmpty);
+    expect(await db.select(db.linkedMoments).get(), isEmpty);
+    final indexes = await db.customSelect("SELECT name FROM sqlite_master WHERE type = 'index'").get();
+    expect([for (final r in indexes) r.read<String>('name')], contains('linked_moments_source'));
+    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+  });
+
+  test('v1 → v11 in one step keeps the clips and creates the sync tables', () async {
+    final schema = await verifier.schemaAt(1);
+    final raw = schema.rawDatabase;
+    raw.execute("INSERT INTO sessions (id, name, type, started_at) VALUES ('s1', 'S', 'match', 1761825600)");
+    raw.execute(
+      'INSERT INTO clips (id, session_id, requested_at, file_path, size_bytes, created_at, updated_at) '
+      "VALUES ('c1', 's1', 1761825600, '/f/c1.mp4', 10, 1761825600, 1761825600)",
+    );
+    final db = LibraryDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 11);
+    expect((await db.clip('c1'))!.filePath, '/f/c1.mp4');
+    expect(await db.select(db.linkedMoments).get(), isEmpty);
+  });
+
+  test('v11 is idempotent: tables that already exist are not created twice and keep their rows', () async {
+    final schema = await verifier.schemaAt(10);
+    schema.rawDatabase.execute(
+      'CREATE TABLE linked_moments (id TEXT NOT NULL, session_id TEXT NOT NULL, source_type TEXT NOT NULL, '
+      'source_ref TEXT NOT NULL, start_ms INTEGER NOT NULL, end_ms INTEGER NOT NULL, title TEXT NULL, '
+      "tag_ids_json TEXT NOT NULL DEFAULT '[]', author_name TEXT NULL, created_at INTEGER NOT NULL, "
+      'updated_at INTEGER NOT NULL, PRIMARY KEY (id))',
+    );
+    schema.rawDatabase.execute(
+      'INSERT INTO linked_moments (id, session_id, source_type, source_ref, start_ms, end_ms, created_at, updated_at) '
+      "VALUES ('m1', 'yt:v', 'youtube', 'v', 0, 1, 1761825600, 1761825600)",
+    );
+    final db = LibraryDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await db.customSelect('SELECT 1').get();
+    expect((await db.select(db.linkedMoments).get()).single.id, 'm1');
+  });
+
+  test('linked moments: ordered by start, upserted and deleted', () async {
+    final db = LibraryDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    LinkedMomentRow moment(String id, int start, {String video = 'abc'}) => LinkedMomentRow(
+          id: id,
+          sessionId: 'yt:$video',
+          sourceType: 'youtube',
+          sourceRef: video,
+          startMs: start,
+          endMs: start + 1000,
+          tagIdsJson: '[]',
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        );
+    await db.upsertLinkedMoment(moment('b', 5000));
+    await db.upsertLinkedMoment(moment('a', 1000));
+    await db.upsertLinkedMoment(moment('x', 0, video: 'other'));
+    await db.upsertLinkedMoment(moment('b', 500));
+    expect([for (final m in await db.watchLinkedMoments('abc').first) m.id], ['b', 'a']);
+    await db.deleteLinkedMoment('b');
+    expect([for (final m in await db.watchLinkedMoments('abc').first) m.id], ['a']);
+  });
+
   test('content links: linksOf in both directions, upsert, delete and watch', () async {
     final db = LibraryDatabase(NativeDatabase.memory());
     addTearDown(db.close);

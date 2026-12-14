@@ -37,7 +37,8 @@ DossierPlan planDossier(
   var hasNotes = false;
   for (final item in dossier.items) {
     final clip = clipsById[item.clipId];
-    if (clip == null) continue;
+    // A clip whose file is on another device cannot be rendered.
+    if (clip == null || clip.entry.clip.filePath.isEmpty) continue;
     final path = clip.entry.clip.filePath;
     final index = clips.length;
     final title = titleOf(clip, index);

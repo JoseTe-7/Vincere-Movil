@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,9 +9,11 @@ import 'package:video_player/video_player.dart';
 
 import '../../app/theme.dart';
 import '../../app/ui_kit.dart';
+import '../../core/media/media_store.dart';
 import '../../core/orientation_lock.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/library_providers.dart';
+import '../library/presentation/clip_availability.dart';
 import '../viewer/clips/clip_drawings.dart';
 import '../viewer/tags/tags.dart';
 import '../viewer/ui/clip_list.dart';
@@ -124,11 +127,25 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
 
   int get _index => ref.read(presentationIndexProvider);
 
-  void _resolve(Dossier dossier, List<LibraryClip> clips) {
+  bool _resolving = false;
+
+  /// The browser store only answers asynchronously: look up which files are there first.
+  Future<void> _resolveWeb(Dossier dossier, List<LibraryClip> clips) async {
+    final store = ref.read(mediaStoreProvider);
+    final present = <String>{};
+    for (final c in clips) {
+      final path = c.entry.clip.filePath;
+      if (clipFileAvailable(path) && await store.exists(path)) present.add(path);
+    }
+    if (!mounted) return;
+    setState(() => _resolve(dossier, clips, present: present));
+  }
+
+  void _resolve(Dossier dossier, List<LibraryClip> clips, {Set<String>? present}) {
     final plan = planPresentation(
       dossier,
       {for (final c in clips) c.id: c},
-      exists: (c) => File(c.entry.clip.filePath).existsSync(),
+      exists: (c) => present?.contains(c.entry.clip.filePath) ?? File(c.entry.clip.filePath).existsSync(),
     );
     _plan = plan;
     if (plan.skipped > 0) {
@@ -161,8 +178,17 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
     await old?.dispose();
     if (!mounted || generation != _generation) return;
     final clip = plan.entries[index].clip.entry.clip;
-    final controller = VideoPlayerController.file(File(clip.filePath));
+    VideoPlayerController? opened;
     try {
+      // Web refs resolve to an object URL; native paths are opened as files.
+      opened = kIsWeb
+          ? VideoPlayerController.networkUrl(Uri.parse(await ref.read(mediaStoreProvider).playableUri(clip.filePath)))
+          : VideoPlayerController.file(File(clip.filePath));
+      final controller = opened;
+      if (!mounted || generation != _generation) {
+        await controller.dispose();
+        return;
+      }
       await controller.initialize();
       if (!mounted || generation != _generation) {
         await controller.dispose();
@@ -184,13 +210,13 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
       // Leave the state before disposing, so no frame renders a dead controller.
       if (mounted && generation == _generation) {
         setState(() {
-          if (identical(_controller, controller)) _controller = null;
+          if (identical(_controller, opened)) _controller = null;
           _loading = false;
           _failed = true;
           _controlsVisible = true;
         });
       }
-      await controller.dispose();
+      await opened?.dispose();
     }
   }
 
@@ -358,7 +384,14 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
     final dossier = ref.watch(dossiersProvider).where((d) => d.id == widget.dossierId).firstOrNull;
     final clips = ref.watch(libraryClipsProvider);
     final index = ref.watch(presentationIndexProvider);
-    if (_plan == null && dossier != null && clips.hasValue) _resolve(dossier, clips.requireValue);
+    if (_plan == null && dossier != null && clips.hasValue) {
+      if (!kIsWeb) {
+        _resolve(dossier, clips.requireValue);
+      } else if (!_resolving) {
+        _resolving = true;
+        unawaited(_resolveWeb(dossier, clips.requireValue));
+      }
+    }
     final plan = _plan;
 
     Widget body;

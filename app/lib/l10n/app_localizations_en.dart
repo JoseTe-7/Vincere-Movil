@@ -4238,4 +4238,424 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get clubLayoutPermissionsNote =>
       'App permissions only shape the interface. To isolate teams, share each Drive folder only with the people who should see it.';
+
+  @override
+  String get webShellPendingTitle => 'Not available on the web yet';
+
+  @override
+  String get webShellLibraryPending =>
+      'The library and collections are coming to the browser soon. For now, use them in the mobile app.';
+
+  @override
+  String get webShellYoutubePending =>
+      'Marking YouTube videos in the browser is coming soon.';
+
+  @override
+  String get webShellYoutubeDescription => 'Mark moments of YouTube videos.';
+
+  @override
+  String get webShellCloudPending =>
+      'Google sign-in is coming to the web soon.';
+
+  @override
+  String get webShellBackHome => 'Back to home';
+
+  @override
+  String get webConnectNav => 'Connect';
+
+  @override
+  String get webConnectTitle => 'Connect to a camera or session';
+
+  @override
+  String get webConnectDescription =>
+      'Connect over the internet with the camera\'s code or link.';
+
+  @override
+  String get webConnectIntro =>
+      'The browser connects over the internet. Turn on remote access on the camera, then enter its code.';
+
+  @override
+  String get webConnectCodeSubmit => 'Connect';
+
+  @override
+  String get webConnectOrLink => 'Or paste its link';
+
+  @override
+  String get webConnectLinkLabel => 'Camera link';
+
+  @override
+  String get webConnectLinkHint => 'Paste the link of the camera\'s QR code';
+
+  @override
+  String get webConnectLinkSubmit => 'Open link';
+
+  @override
+  String get webConnectLinkInvalid => 'That text is not a camera link.';
+
+  @override
+  String get webConnectLinkNoRemote =>
+      'That link has no remote access. Turn it on in the camera and copy the link again.';
+
+  @override
+  String get webConnectNoRelay =>
+      'This web version has no relay server configured, so the code alone cannot connect. Paste the camera\'s full link (with remote access on).';
+
+  @override
+  String get cloudAccountNotConfigured =>
+      'This build does not include Google sign-in.';
+
+  @override
+  String get cloudAccountDriveAppFiles =>
+      'Access to the files VincereHandball creates';
+
+  @override
+  String get cloudAccountDriveFull => 'Full Drive access (club and import)';
+
+  @override
+  String get cloudAccountNeedsPermission => 'Google Drive is not allowed yet';
+
+  @override
+  String get cloudAccountNeedsPermissionDetail =>
+      'The app will only see the files it creates.';
+
+  @override
+  String get cloudAccountPaused => 'Sync paused';
+
+  @override
+  String get cloudAccountPausedDetail =>
+      'Google needs you to confirm the permission again.';
+
+  @override
+  String get cloudAuthAllowDrive => 'Allow Drive';
+
+  @override
+  String get cloudAuthResume => 'Resume sync';
+
+  @override
+  String get cloudAuthAllowFullDrive => 'Allow full Drive access';
+
+  @override
+  String get cloudAuthFullDriveExplain =>
+      'Browsing your folders needs full Drive access.';
+
+  @override
+  String get cloudAuthSignOut => 'Sign out';
+
+  @override
+  String get cloudAuthSignedOutDone => 'Signed out of Google.';
+
+  @override
+  String get cloudErrCanceled =>
+      'You closed the Google window before finishing.';
+
+  @override
+  String get cloudErrPopupBlocked =>
+      'The browser blocked the Google window. Allow pop-ups for this page and try again.';
+
+  @override
+  String get cloudErrAccessDenied =>
+      'Google denied access. Check that your account is allowed to test the app.';
+
+  @override
+  String cloudErrAccountMismatch(String email) {
+    return 'You picked $email. To switch accounts, sign out first.';
+  }
+
+  @override
+  String get cloudErrUnavailable =>
+      'Google could not be loaded. Check your internet connection.';
+
+  @override
+  String get cloudErrNotConfigured =>
+      'Google sign-in is not configured in this build.';
+
+  @override
+  String cloudErrFailed(String detail) {
+    return 'Google could not complete this. $detail';
+  }
+
+  @override
+  String get webYtLinkLabel => 'YouTube link';
+
+  @override
+  String get webYtLoad => 'Open';
+
+  @override
+  String get webYtInvalidLink => 'That is not a YouTube video link.';
+
+  @override
+  String get webYtIntroTitle => 'Mark moments of a video';
+
+  @override
+  String get webYtIntroBody =>
+      'Paste the link of a match or training session. Only the marks are saved: the video is not downloaded or cut.';
+
+  @override
+  String get webYtBefore => 'Before';
+
+  @override
+  String get webYtAfter => 'After';
+
+  @override
+  String webYtSeconds(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get webYtTagSet => 'Tag folder';
+
+  @override
+  String get webYtMark => 'Mark';
+
+  @override
+  String get webYtMarksTitle => 'Marks';
+
+  @override
+  String get webYtNoMarks => 'No marks on this video yet.';
+
+  @override
+  String get webYtDelete => 'Delete mark';
+
+  @override
+  String get webYtDeleted => 'Mark deleted';
+
+  @override
+  String get webYtUndo => 'Undo';
+
+  @override
+  String webYtSaved(String range) {
+    return 'Mark saved $range';
+  }
+
+  @override
+  String get webYtSaveFailed => 'The mark could not be saved.';
+
+  @override
+  String get webYtEmbedBlocked =>
+      'The owner does not allow this video to play outside YouTube.';
+
+  @override
+  String get webYtNotFound => 'The video does not exist or is private.';
+
+  @override
+  String get webYtPlayerError =>
+      'The YouTube player could not be loaded. Check your connection.';
+
+  @override
+  String get webYtOpenOnYoutube => 'Open on YouTube';
+
+  @override
+  String get webYtUnavailable => 'The YouTube player is not available here.';
+
+  @override
+  String get webYtLibraryUnavailable =>
+      'Marks need the library, which is not available in this browser.';
+
+  @override
+  String webYtExportName(String videoId) {
+    return 'YouTube $videoId';
+  }
+
+  @override
+  String get webLibImportVideos => 'Import MP4';
+
+  @override
+  String get webLibImportOnlyMp4 => 'Choose MP4 files.';
+
+  @override
+  String webLibImporting(int current, int total) {
+    return 'Importing video $current of $total…';
+  }
+
+  @override
+  String webLibImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count videos imported',
+      one: '1 video imported',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String webLibImportSessionName(String date) {
+    return 'Imported $date';
+  }
+
+  @override
+  String get webLibImportFailed => 'The video could not be imported.';
+
+  @override
+  String get webLibNoSpace =>
+      'The browser has no room left for this video. Delete clips and try again.';
+
+  @override
+  String webLibSpaceLow(int percent) {
+    return 'Imported. Browser storage is $percent% full.';
+  }
+
+  @override
+  String get webLibUnavailableHere => 'Not available on this device';
+
+  @override
+  String get webLibEditorUnavailable =>
+      'The editor is only available in the app.';
+
+  @override
+  String get webLibExportUnavailable =>
+      'Video export is only available in the app.';
+
+  @override
+  String get cloudSyncSynced => 'Synced';
+
+  @override
+  String get cloudSyncReady => 'Ready to sync';
+
+  @override
+  String get cloudSyncSyncing => 'Syncing…';
+
+  @override
+  String cloudSyncLast(String time) {
+    return 'Last sync $time';
+  }
+
+  @override
+  String cloudSyncPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pending changes',
+      one: '1 pending change',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cloudSyncNow => 'Sync now';
+
+  @override
+  String get cloudSyncOffline => 'Offline';
+
+  @override
+  String get cloudSyncOfflineHint =>
+      'Your changes are kept here until the connection is back.';
+
+  @override
+  String get cloudSyncResume => 'Resume sync';
+
+  @override
+  String get cloudSyncResumeHint => 'Google needs your permission again.';
+
+  @override
+  String get cloudSyncResumeFailed =>
+      'Google did not give the permission. Try again.';
+
+  @override
+  String get cloudSyncAccountTitle => 'You changed accounts';
+
+  @override
+  String get cloudSyncAccountHint => 'Choose what to do with your data.';
+
+  @override
+  String get cloudSyncAccountBody =>
+      'The data on this device was synced with another Google account.';
+
+  @override
+  String get cloudSyncAccountUpload => 'Upload my data to this account';
+
+  @override
+  String get cloudSyncAccountReplace =>
+      'Replace with the account\'s data (a copy is kept)';
+
+  @override
+  String get cloudSyncAccountCancel => 'Cancel and sign out';
+
+  @override
+  String get cloudSyncFirstTitle => 'Review first sync';
+
+  @override
+  String cloudSyncFirstHint(int local, int remote) {
+    return '$local here · $remote in your account';
+  }
+
+  @override
+  String cloudSyncFirstBody(int local, int remote) {
+    return 'This device has $local items and your account has $remote. They will be combined without deleting anything, after saving a copy of what is here.';
+  }
+
+  @override
+  String get cloudSyncFirstConfirm => 'Combine and sync';
+
+  @override
+  String get cloudSyncFirstLater => 'Not now';
+
+  @override
+  String get cloudSyncError => 'Sync failed';
+
+  @override
+  String get cloudSyncErrorRetry => 'Tap to try again.';
+
+  @override
+  String get cloudSyncErrorDriveFull =>
+      'Your Google Drive is full. Free some space and tap to try again.';
+
+  @override
+  String get cloudSyncErrorThrottled =>
+      'Google is busy. It will retry shortly.';
+
+  @override
+  String get cloudSyncErrorUpdateApp =>
+      'Your data was saved by a newer version. Update the app.';
+
+  @override
+  String get cloudSyncErrorCorrupt =>
+      'A sync file in Drive is damaged. Nothing was changed.';
+
+  @override
+  String get cloudSyncConnect => 'Connect';
+
+  @override
+  String get cloudSyncConnectHint => 'Connect Google Drive again to sync.';
+
+  @override
+  String get cloudSyncReplaceTitle => 'Replace what is here';
+
+  @override
+  String cloudSyncReplaceBody(int sessions, int clips, int teams, int others) {
+    return 'This device will lose: sessions $sessions, clips $clips, teams $teams and other items $others. Videos are not deleted. A copy is saved first, and you can restore it from Profile.';
+  }
+
+  @override
+  String get cloudSyncReplaceIncomplete =>
+      'The account is empty or is missing a sync file, so nothing here will be deleted: what the account holds is added.';
+
+  @override
+  String get cloudSyncReplaceNothing =>
+      'Nothing on this device will be deleted: the account data is only added and updated.';
+
+  @override
+  String get cloudSyncReplaceConfirm => 'Replace';
+
+  @override
+  String cloudSyncRestore(String time) {
+    return 'Restore last copy ($time)';
+  }
+
+  @override
+  String get cloudSyncRestoreTitle => 'Restore copy';
+
+  @override
+  String cloudSyncRestoreBody(String time) {
+    return 'The data of the copy from $time comes back: deleted items return and later changes revert to their earlier value. Nothing is deleted, and it will sync to the current account.';
+  }
+
+  @override
+  String get cloudSyncRestoreConfirm => 'Restore';
+
+  @override
+  String get cloudSyncRestoreDone => 'Copy restored';
+
+  @override
+  String get cloudSyncRestoreFailed => 'The copy could not be restored';
 }

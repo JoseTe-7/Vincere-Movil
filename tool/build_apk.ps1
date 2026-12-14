@@ -3,7 +3,7 @@
   Builds the Android APK with the offline web Viewer bundle inside it (SPEC §6, PLAN 5.1).
 
 .DESCRIPTION
-  1. flutter build web --release --no-web-resources-cdn: CanvasKit and the other engine
+  1. flutter build web --release --no-web-resources-cdn (lan flavor): CanvasKit and the other engine
      resources are copied into build/web instead of being loaded from Google's CDN, because
      the Camera has no Internet and browsers fetch everything from it.
   2. Check the bundle references no external host (see the check below).
@@ -39,7 +39,22 @@ $assetsDir = Join-Path $appDir 'android/app/src/main/assets/web_viewer'
 
 Push-Location $appDir
 try {
-  Invoke-Checked flutter @('build', 'web', '--release', '--no-web-resources-cdn')
+  # The bundle the Camera serves is the offline lan flavor: no Google defines, no drift web files.
+  Invoke-Checked flutter @('build', 'web', '--release', '--no-web-resources-cdn', '--dart-define=VINCERE_WEB_FLAVOR=lan')
+  foreach ($name in 'sqlite3.wasm', 'drift_worker.js') {
+    $extra = Join-Path $webOut $name
+    if (Test-Path $extra) { Remove-Item -Force $extra }
+  }
+
+  # google_sign_in_web is compiled into every web build and injects Google's script as soon as the
+  # plugin registers: point that exact URL at an empty inline script (see tool/strip_lan_bundle.sh).
+  foreach ($file in Get-ChildItem -Path $webOut -Recurse -File -Filter '*.js') {
+    $latin1 = [Text.Encoding]::GetEncoding(28591)
+    $js = [IO.File]::ReadAllText($file.FullName, $latin1)
+    if ($js.Contains('https://accounts.google.com/gsi/client')) {
+      [IO.File]::WriteAllText($file.FullName, $js.Replace('https://accounts.google.com/gsi/client', 'data:text/javascript,'), $latin1)
+    }
+  }
 
   # The bundle must not reach out to the Internet. Two Google URLs are compiled in as defaults
   # and are neutralized, so they are removed before the search:
@@ -47,7 +62,7 @@ try {
   # - fonts.gstatic.com/s/ in main.dart.js: default fontFallbackBaseUrl, overridden in
   #   web/flutter_bootstrap.js.
   Write-Host '==> Checking the web bundle for external hosts'
-  $external = 'gstatic\.com|googleapis\.com|fonts\.google|unpkg\.com|jsdelivr\.net'
+  $external = 'gstatic\.com|googleapis\.com|accounts\.google\.com|youtube\.com/iframe_api|fonts\.google|unpkg\.com|jsdelivr\.net'
   $neutralized = 'https://www\.gstatic\.com/flutter-canvaskit|https://fonts\.gstatic\.com/s/'
   $bootstrap = [IO.File]::ReadAllText((Join-Path $webOut 'flutter_bootstrap.js'))
   if (-not $bootstrap.Contains('"useLocalCanvasKit":true')) { throw 'flutter_bootstrap.js does not use local CanvasKit.' }

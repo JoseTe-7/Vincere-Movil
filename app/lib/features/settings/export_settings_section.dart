@@ -16,6 +16,7 @@ import '../library/labels.dart';
 import '../library/library_providers.dart';
 import '../viewer/clips/clip_intro_config.dart';
 import '../viewer/clips/clip_template_carousel.dart';
+import '../../core/capabilities.dart';
 import '../viewer/clips/export_preferences.dart';
 import '../viewer/tags/tags.dart';
 import 'settings_panel.dart';
@@ -190,6 +191,15 @@ class _ExportSettingsSectionState extends ConsumerState<ExportSettingsSection> {
     }
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
+    // The Web App keeps a library but cannot render video: nothing here would apply.
+    final caps = ref.watch(capabilitiesProvider);
+    if (caps.hasPersistentLibrary && !caps.canRenderClips) {
+      return Padding(
+        key: const ValueKey('settings-export-unavailable'),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
+        child: Text(l10n.webLibExportUnavailable, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      );
+    }
     final supportsDrawingExport = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     final tags = [...widget.availableTags]..sort((a, b) => a.label(l10n).compareTo(b.label(l10n)));
 
@@ -243,7 +253,7 @@ class _ExportSettingsSectionState extends ConsumerState<ExportSettingsSection> {
             OutlinedButton.icon(
               onPressed: () async {
                 final initial = await ClipIntroRepository.load(ClipIntroRepository.generalKey);
-                if (!mounted) return;
+                if (!context.mounted) return;
                 final config = await showClipIntroConfigDialog(
                   context,
                   title: 'Intro general predeterminada',

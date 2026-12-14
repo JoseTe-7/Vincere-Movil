@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../core/capabilities.dart';
 import '../l10n/app_localizations.dart';
 import '../features/club/club_providers.dart';
+import '../features/cloud_sync/presentation/sync_status_chip.dart';
 import '../features/profile/analyst_profile.dart';
 import '../features/profile/profile_photo.dart';
 import '../features/teams/active_team_provider.dart';
@@ -15,7 +16,8 @@ import 'theme.dart';
 import 'ui_kit.dart';
 
 // Decoupling contract: this file lives in lib/app and must NOT import feature pages or widgets.
-// It may read a minimal set of public read-only providers (capabilities, club scope, analyst
+// It may embed the self-contained [SyncStatusChip] and read a minimal set of public read-only
+// providers (capabilities, club scope, analyst
 // profile/photo, active team, team catalog). Opening a feature page is done by route: the club
 // management entry navigates to [kClubRoute], which the host (router.dart) maps to the page.
 
@@ -48,6 +50,7 @@ class AppNavigationPanel extends StatelessWidget {
     required this.clubLabel,
     required this.teamCaption,
     required this.noTeamLabel,
+    this.status,
   });
 
   /// (path, label, icon), as produced by [VincereNavigationLeading.destinationsFor].
@@ -66,6 +69,9 @@ class AppNavigationPanel extends StatelessWidget {
   final String clubLabel;
   final String teamCaption;
   final String noTeamLabel;
+
+  /// Shown between the destinations and the footer card (sync state).
+  final Widget? status;
 
   bool _isSelected(String path) =>
       path == '/' ? currentPath == '/' : currentPath == path || currentPath.startsWith('$path/');
@@ -99,6 +105,7 @@ class AppNavigationPanel extends StatelessWidget {
             ],
           ),
         ),
+        ?status,
         if (identity != null || teamName != null || onPickTeam != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 4, 10, 12),
@@ -357,6 +364,7 @@ class ConnectedNavigationPanel extends ConsumerWidget {
       clubLabel: l10n.navClub,
       teamCaption: l10n.navActiveTeam,
       noTeamLabel: l10n.navNoTeam,
+      status: const SyncStatusChip(),
     );
   }
 

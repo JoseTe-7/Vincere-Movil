@@ -3,18 +3,21 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:vincere_handball/app/navigation_leading.dart';
 import 'package:vincere_handball/app/ui_kit.dart';
 
 import '../../core/app_info.dart';
+import '../../core/capabilities.dart';
 import '../../core/preferences.dart';
 import '../club/presentation/club_profile_section.dart';
+import '../cloud_sync/presentation/sync_backup_tile.dart';
+import '../cloud_sync/presentation/sync_status_chip.dart';
 import '../../l10n/app_localizations.dart';
 import 'analyst_profile.dart';
-import 'drive_folder_picker.dart';
+import 'cloud_account_section.dart';
+import 'cloud_auth.dart';
 import 'drive_provider.dart';
 import 'profile_photo.dart';
 
@@ -29,31 +32,27 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   AppLocalizations get _l => AppLocalizations.of(context);
   static const _photoKey = 'profile.photoBase64';
 
-  GoogleSignInAccount? _account;
   String? _photoBase64;
-  String? _message;
-  bool _loading = true;
-  bool _busy = false;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _photoBase64 = ref.read(sharedPreferencesProvider).getString(_photoKey);
+    if (ref.read(capabilitiesProvider).canUseCloud) {
+      // The first real name Google gives fills an empty identity; what the user typed stays.
+      ref.listenManual(cloudAuthStateProvider, (_, next) => _adoptName(next.value?.account), fireImmediately: true);
+    }
   }
 
-  Future<void> _load() async {
-    final prefs = ref.read(sharedPreferencesProvider);
-    GoogleSignInAccount? account;
-    try {
-      account = await ref.read(googleDriveServiceProvider).restoreAccount();
-    } catch (error) {
-      if (mounted) _message = _l.l10nFixProfileDriveNotConfigured('$error');
-    }
-    if (!mounted) return;
-    setState(() {
-      _account = account;
-      _photoBase64 = prefs.getString(_photoKey);
-      _loading = false;
+  void _adoptName(CloudAccount? account) {
+    final name = account?.displayName?.trim() ?? '';
+    if (name.isEmpty) return;
+    // Out of the listener: saving while providers are building is not allowed.
+    Future.microtask(() {
+      if (!mounted) return;
+      final profile = ref.read(analystProfileProvider);
+      if (profile.fullName.isNotEmpty) return;
+      ref.read(analystProfileProvider.notifier).save(fullName: name, club: profile.club, role: profile.role);
     });
   }
 
@@ -76,46 +75,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     await ref.read(sharedPreferencesProvider).remove(_photoKey);
     ref.read(profilePhotoProvider.notifier).reload();
     if (mounted) setState(() => _photoBase64 = null);
-  }
-
-  Future<void> _connectDrive() async {
-    setState(() { _busy = true; _message = null; });
-    try {
-      final account = await ref.read(googleDriveServiceProvider).connect();
-      if (!mounted) return;
-      final profile = ref.read(analystProfileProvider);
-      if (profile.fullName.isEmpty && (account.displayName ?? '').isNotEmpty) {
-        await ref.read(analystProfileProvider.notifier).save(fullName: account.displayName!, club: profile.club, role: profile.role);
-      }
-      setState(() { _account = account; _message = _l.l10nFixProfileDriveConnectedAs(account.email); });
-    } catch (error) {
-      if (mounted) setState(() => _message = _l.l10nFixProfileDriveConnectFailed('$error'));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _disconnectDrive() async {
-    setState(() { _busy = true; _message = null; });
-    try {
-      await ref.read(googleDriveServiceProvider).disconnect();
-      if (mounted) setState(() { _account = null; _message = _l.l10nFixProfileDriveDisconnected; });
-    } catch (error) {
-      if (mounted) setState(() => _message = _l.l10nFixProfileDisconnectFailed('$error'));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _chooseFolder() async {
-    final drive = ref.read(googleDriveServiceProvider);
-    try {
-      final folder = await showDriveFolderPicker(context, drive, title: _l.l10nFixProfileDefaultFolder);
-      if (folder == null) return;
-      await ref.read(driveTargetProvider.notifier).set(folder.id, folder.name);
-    } catch (error) {
-      if (mounted) _snack(_l.l10nFixProfileDriveOpenFailed('$error'));
-    }
   }
 
   Future<void> _editIdentity() async {
@@ -174,13 +133,15 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         ]);
       });
 
-  ImageProvider<Object>? get _avatarImage {
+  /// The photo picked on this device wins over the Google one; initials show while there is
+  /// neither, or when the image fails to load.
+  ImageProvider<Object>? _avatarImage(CloudAccount? account) {
     final local = _photoBase64;
     if (local != null && local.isNotEmpty) {
-      try { return MemoryImage(base64Decode(local)); } catch (_) { return null; }
+      try { return MemoryImage(base64Decode(local)); } catch (_) {}
     }
-    final url = _account?.photoUrl;
-    return url == null ? null : NetworkImage(url);
+    final url = account?.photoUrl;
+    return url == null || url.isEmpty ? null : NetworkImage(url, webHtmlElementStrategy: WebHtmlElementStrategy.fallback);
   }
 
   Future<void> _copyCode(AnalystProfile profile) async {
@@ -198,13 +159,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       leadingWidth: 104,
       title: Text(_l.l10nFixProfileTitle),
     );
-    if (_loading) return Scaffold(appBar: appBar, body: const Center(child: CircularProgressIndicator()));
-
     final profile = ref.watch(analystProfileProvider);
-    final target = ref.watch(driveTargetProvider);
     final summary = ref.watch(activitySummaryProvider);
-    final connected = _account != null;
-    final avatar = _avatarImage;
+    final canUseCloud = ref.watch(capabilitiesProvider).canUseCloud;
+    final account = canUseCloud
+        ? (ref.watch(cloudAuthStateProvider).value ?? ref.read(cloudAuthProvider).state).account
+        : null;
+    final avatar = _avatarImage(account);
 
     return Scaffold(
       appBar: appBar,
@@ -221,17 +182,16 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     button: true,
                     label: _l.l10nFixProfileChangePhoto,
                     child: GestureDetector(
-                      onTap: _busy ? null : _avatarOptions,
+                      onTap: _avatarOptions,
                       child: CircleAvatar(
                         radius: 48,
                         backgroundColor: scheme.primaryContainer,
                         foregroundColor: scheme.onPrimaryContainer,
-                        backgroundImage: avatar,
-                        child: avatar == null
-                            ? (profile.initials.isEmpty
-                                ? const Icon(Icons.person_outline, size: 44)
-                                : Text(profile.initials, style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600, color: scheme.onPrimaryContainer)))
-                            : null,
+                        foregroundImage: avatar,
+                        onForegroundImageError: avatar == null ? null : (_, _) {},
+                        child: profile.initials.isEmpty
+                            ? const Icon(Icons.person_outline, size: 44)
+                            : Text(profile.initials, style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600, color: scheme.onPrimaryContainer)),
                       ),
                     ),
                   ),
@@ -245,6 +205,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
                   ),
+                  if (account != null) ...[
+                    const SizedBox(height: 2),
+                    Text(account.email, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                  ],
                 ]),
 
                 GroupedSection(
@@ -296,42 +260,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   ),
                 ),
 
-                // Account & Drive
-                GroupedSection(
-                  header: _l.l10nFixProfileAccountSync,
-                  footer: _l.l10nFixProfileDriveFooter,
-                  children: [
-                    GroupedTile(
-                      icon: connected ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
-                      title: connected ? _l.l10nFixProfileDriveConnected : 'Google Drive',
-                      subtitle: connected ? _account!.email : _l.l10nFixProfileConnectToSync,
-                      trailing: connected ? Icon(Icons.check_circle, color: scheme.primary) : null,
-                    ),
-                    if (connected) ...[
-                      GroupedTile(
-                        icon: Icons.verified_user_outlined,
-                        title: _l.l10nFixProfilePermissions,
-                        subtitle: _l.l10nFixProfileDriveGranted,
-                      ),
-                      GroupedTile(
-                        icon: Icons.folder_outlined,
-                        title: _l.l10nFixProfileTargetFolder,
-                        subtitle: target.label,
-                        chevron: true,
-                        onTap: _busy ? null : _chooseFolder,
-                      ),
-                    ],
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: connected
-                          ? OutlinedButton.icon(onPressed: _busy ? null : _disconnectDrive, icon: const Icon(Icons.link_off), label: Text(_l.l10nFixProfileDisconnect))
-                          : FilledButton.icon(onPressed: _busy ? null : _connectDrive, icon: const Icon(Icons.login), label: Text(_l.l10nFixProfileConnectGoogle)),
-                    ),
-                    if (_busy) const LinearProgressIndicator(),
-                  ],
-                ),
-                if (_message != null) Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 0), child: SelectableText(_message!, style: theme.textTheme.bodySmall)),
-                if (defaultTargetPlatform == TargetPlatform.android) ...[
+                const SyncStatusChip(),
+                const SyncBackupTile(),
+
+                if (canUseCloud) const CloudAccountSection(),
+                if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ...[
                   const SizedBox(height: 16),
                   _DriveDiagnostics(serverClientIdConfigured: ref.read(googleDriveServiceProvider).isConfigured),
                 ],

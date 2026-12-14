@@ -6997,6 +6997,2017 @@ class ContentLinksCompanion extends UpdateCompanion<ContentLinkRow> {
   }
 }
 
+class $SyncEntriesTable extends SyncEntries
+    with TableInfo<$SyncEntriesTable, SyncEntryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _collectionMeta = const VerificationMeta(
+    'collection',
+  );
+  @override
+  late final GeneratedColumn<String> collection = GeneratedColumn<String>(
+    'collection',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _syncIdMeta = const VerificationMeta('syncId');
+  @override
+  late final GeneratedColumn<String> syncId = GeneratedColumn<String>(
+    'sync_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentHashMeta = const VerificationMeta(
+    'contentHash',
+  );
+  @override
+  late final GeneratedColumn<String> contentHash = GeneratedColumn<String>(
+    'content_hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAt = GeneratedColumn<int>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deviceIdMeta = const VerificationMeta(
+    'deviceId',
+  );
+  @override
+  late final GeneratedColumn<String> deviceId = GeneratedColumn<String>(
+    'device_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _baseUpdatedAtMeta = const VerificationMeta(
+    'baseUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> baseUpdatedAt = GeneratedColumn<int>(
+    'base_updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _baseDeviceIdMeta = const VerificationMeta(
+    'baseDeviceId',
+  );
+  @override
+  late final GeneratedColumn<String> baseDeviceId = GeneratedColumn<String>(
+    'base_device_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    collection,
+    syncId,
+    contentHash,
+    updatedAt,
+    deletedAt,
+    deviceId,
+    baseUpdatedAt,
+    baseDeviceId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncEntryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('collection')) {
+      context.handle(
+        _collectionMeta,
+        collection.isAcceptableOrUnknown(data['collection']!, _collectionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_collectionMeta);
+    }
+    if (data.containsKey('sync_id')) {
+      context.handle(
+        _syncIdMeta,
+        syncId.isAcceptableOrUnknown(data['sync_id']!, _syncIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_syncIdMeta);
+    }
+    if (data.containsKey('content_hash')) {
+      context.handle(
+        _contentHashMeta,
+        contentHash.isAcceptableOrUnknown(
+          data['content_hash']!,
+          _contentHashMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_contentHashMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('device_id')) {
+      context.handle(
+        _deviceIdMeta,
+        deviceId.isAcceptableOrUnknown(data['device_id']!, _deviceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deviceIdMeta);
+    }
+    if (data.containsKey('base_updated_at')) {
+      context.handle(
+        _baseUpdatedAtMeta,
+        baseUpdatedAt.isAcceptableOrUnknown(
+          data['base_updated_at']!,
+          _baseUpdatedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('base_device_id')) {
+      context.handle(
+        _baseDeviceIdMeta,
+        baseDeviceId.isAcceptableOrUnknown(
+          data['base_device_id']!,
+          _baseDeviceIdMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {collection, syncId};
+  @override
+  SyncEntryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncEntryRow(
+      collection: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}collection'],
+      )!,
+      syncId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_id'],
+      )!,
+      contentHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_hash'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      deviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_id'],
+      )!,
+      baseUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}base_updated_at'],
+      ),
+      baseDeviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}base_device_id'],
+      ),
+    );
+  }
+
+  @override
+  $SyncEntriesTable createAlias(String alias) {
+    return $SyncEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class SyncEntryRow extends DataClass implements Insertable<SyncEntryRow> {
+  final String collection;
+  final String syncId;
+  final String contentHash;
+
+  /// Epoch milliseconds UTC. 0 for untouched built-in rows.
+  final int updatedAt;
+
+  /// Non-null: the record was deleted on some device (tombstone).
+  final int? deletedAt;
+  final String deviceId;
+
+  /// Stamp of the version the account held at the last sync (null: never synced). An entry whose
+  /// stamp differs from it was changed here since.
+  final int? baseUpdatedAt;
+  final String? baseDeviceId;
+  const SyncEntryRow({
+    required this.collection,
+    required this.syncId,
+    required this.contentHash,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.deviceId,
+    this.baseUpdatedAt,
+    this.baseDeviceId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['collection'] = Variable<String>(collection);
+    map['sync_id'] = Variable<String>(syncId);
+    map['content_hash'] = Variable<String>(contentHash);
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    map['device_id'] = Variable<String>(deviceId);
+    if (!nullToAbsent || baseUpdatedAt != null) {
+      map['base_updated_at'] = Variable<int>(baseUpdatedAt);
+    }
+    if (!nullToAbsent || baseDeviceId != null) {
+      map['base_device_id'] = Variable<String>(baseDeviceId);
+    }
+    return map;
+  }
+
+  SyncEntriesCompanion toCompanion(bool nullToAbsent) {
+    return SyncEntriesCompanion(
+      collection: Value(collection),
+      syncId: Value(syncId),
+      contentHash: Value(contentHash),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      deviceId: Value(deviceId),
+      baseUpdatedAt: baseUpdatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(baseUpdatedAt),
+      baseDeviceId: baseDeviceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(baseDeviceId),
+    );
+  }
+
+  factory SyncEntryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncEntryRow(
+      collection: serializer.fromJson<String>(json['collection']),
+      syncId: serializer.fromJson<String>(json['syncId']),
+      contentHash: serializer.fromJson<String>(json['contentHash']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
+      deviceId: serializer.fromJson<String>(json['deviceId']),
+      baseUpdatedAt: serializer.fromJson<int?>(json['baseUpdatedAt']),
+      baseDeviceId: serializer.fromJson<String?>(json['baseDeviceId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'collection': serializer.toJson<String>(collection),
+      'syncId': serializer.toJson<String>(syncId),
+      'contentHash': serializer.toJson<String>(contentHash),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
+      'deviceId': serializer.toJson<String>(deviceId),
+      'baseUpdatedAt': serializer.toJson<int?>(baseUpdatedAt),
+      'baseDeviceId': serializer.toJson<String?>(baseDeviceId),
+    };
+  }
+
+  SyncEntryRow copyWith({
+    String? collection,
+    String? syncId,
+    String? contentHash,
+    int? updatedAt,
+    Value<int?> deletedAt = const Value.absent(),
+    String? deviceId,
+    Value<int?> baseUpdatedAt = const Value.absent(),
+    Value<String?> baseDeviceId = const Value.absent(),
+  }) => SyncEntryRow(
+    collection: collection ?? this.collection,
+    syncId: syncId ?? this.syncId,
+    contentHash: contentHash ?? this.contentHash,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    deviceId: deviceId ?? this.deviceId,
+    baseUpdatedAt: baseUpdatedAt.present
+        ? baseUpdatedAt.value
+        : this.baseUpdatedAt,
+    baseDeviceId: baseDeviceId.present ? baseDeviceId.value : this.baseDeviceId,
+  );
+  SyncEntryRow copyWithCompanion(SyncEntriesCompanion data) {
+    return SyncEntryRow(
+      collection: data.collection.present
+          ? data.collection.value
+          : this.collection,
+      syncId: data.syncId.present ? data.syncId.value : this.syncId,
+      contentHash: data.contentHash.present
+          ? data.contentHash.value
+          : this.contentHash,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
+      baseUpdatedAt: data.baseUpdatedAt.present
+          ? data.baseUpdatedAt.value
+          : this.baseUpdatedAt,
+      baseDeviceId: data.baseDeviceId.present
+          ? data.baseDeviceId.value
+          : this.baseDeviceId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncEntryRow(')
+          ..write('collection: $collection, ')
+          ..write('syncId: $syncId, ')
+          ..write('contentHash: $contentHash, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('baseUpdatedAt: $baseUpdatedAt, ')
+          ..write('baseDeviceId: $baseDeviceId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    collection,
+    syncId,
+    contentHash,
+    updatedAt,
+    deletedAt,
+    deviceId,
+    baseUpdatedAt,
+    baseDeviceId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncEntryRow &&
+          other.collection == this.collection &&
+          other.syncId == this.syncId &&
+          other.contentHash == this.contentHash &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.deviceId == this.deviceId &&
+          other.baseUpdatedAt == this.baseUpdatedAt &&
+          other.baseDeviceId == this.baseDeviceId);
+}
+
+class SyncEntriesCompanion extends UpdateCompanion<SyncEntryRow> {
+  final Value<String> collection;
+  final Value<String> syncId;
+  final Value<String> contentHash;
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
+  final Value<String> deviceId;
+  final Value<int?> baseUpdatedAt;
+  final Value<String?> baseDeviceId;
+  final Value<int> rowid;
+  const SyncEntriesCompanion({
+    this.collection = const Value.absent(),
+    this.syncId = const Value.absent(),
+    this.contentHash = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.deviceId = const Value.absent(),
+    this.baseUpdatedAt = const Value.absent(),
+    this.baseDeviceId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncEntriesCompanion.insert({
+    required String collection,
+    required String syncId,
+    required String contentHash,
+    required int updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String deviceId,
+    this.baseUpdatedAt = const Value.absent(),
+    this.baseDeviceId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : collection = Value(collection),
+       syncId = Value(syncId),
+       contentHash = Value(contentHash),
+       updatedAt = Value(updatedAt),
+       deviceId = Value(deviceId);
+  static Insertable<SyncEntryRow> custom({
+    Expression<String>? collection,
+    Expression<String>? syncId,
+    Expression<String>? contentHash,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? deviceId,
+    Expression<int>? baseUpdatedAt,
+    Expression<String>? baseDeviceId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (collection != null) 'collection': collection,
+      if (syncId != null) 'sync_id': syncId,
+      if (contentHash != null) 'content_hash': contentHash,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (deviceId != null) 'device_id': deviceId,
+      if (baseUpdatedAt != null) 'base_updated_at': baseUpdatedAt,
+      if (baseDeviceId != null) 'base_device_id': baseDeviceId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncEntriesCompanion copyWith({
+    Value<String>? collection,
+    Value<String>? syncId,
+    Value<String>? contentHash,
+    Value<int>? updatedAt,
+    Value<int?>? deletedAt,
+    Value<String>? deviceId,
+    Value<int?>? baseUpdatedAt,
+    Value<String?>? baseDeviceId,
+    Value<int>? rowid,
+  }) {
+    return SyncEntriesCompanion(
+      collection: collection ?? this.collection,
+      syncId: syncId ?? this.syncId,
+      contentHash: contentHash ?? this.contentHash,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      deviceId: deviceId ?? this.deviceId,
+      baseUpdatedAt: baseUpdatedAt ?? this.baseUpdatedAt,
+      baseDeviceId: baseDeviceId ?? this.baseDeviceId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (collection.present) {
+      map['collection'] = Variable<String>(collection.value);
+    }
+    if (syncId.present) {
+      map['sync_id'] = Variable<String>(syncId.value);
+    }
+    if (contentHash.present) {
+      map['content_hash'] = Variable<String>(contentHash.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (deviceId.present) {
+      map['device_id'] = Variable<String>(deviceId.value);
+    }
+    if (baseUpdatedAt.present) {
+      map['base_updated_at'] = Variable<int>(baseUpdatedAt.value);
+    }
+    if (baseDeviceId.present) {
+      map['base_device_id'] = Variable<String>(baseDeviceId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncEntriesCompanion(')
+          ..write('collection: $collection, ')
+          ..write('syncId: $syncId, ')
+          ..write('contentHash: $contentHash, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('baseUpdatedAt: $baseUpdatedAt, ')
+          ..write('baseDeviceId: $baseDeviceId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncRemoteStateTable extends SyncRemoteState
+    with TableInfo<$SyncRemoteStateTable, SyncRemoteStateRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncRemoteStateTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileIdMeta = const VerificationMeta('fileId');
+  @override
+  late final GeneratedColumn<String> fileId = GeneratedColumn<String>(
+    'file_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _headRevisionIdMeta = const VerificationMeta(
+    'headRevisionId',
+  );
+  @override
+  late final GeneratedColumn<String> headRevisionId = GeneratedColumn<String>(
+    'head_revision_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastSyncAtMeta = const VerificationMeta(
+    'lastSyncAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastSyncAt = GeneratedColumn<DateTime>(
+    'last_sync_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    accountId,
+    fileName,
+    fileId,
+    headRevisionId,
+    lastSyncAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_remote_state';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncRemoteStateRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('file_id')) {
+      context.handle(
+        _fileIdMeta,
+        fileId.isAcceptableOrUnknown(data['file_id']!, _fileIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileIdMeta);
+    }
+    if (data.containsKey('head_revision_id')) {
+      context.handle(
+        _headRevisionIdMeta,
+        headRevisionId.isAcceptableOrUnknown(
+          data['head_revision_id']!,
+          _headRevisionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_sync_at')) {
+      context.handle(
+        _lastSyncAtMeta,
+        lastSyncAt.isAcceptableOrUnknown(
+          data['last_sync_at']!,
+          _lastSyncAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {accountId, fileName};
+  @override
+  SyncRemoteStateRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncRemoteStateRow(
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      fileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_id'],
+      )!,
+      headRevisionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}head_revision_id'],
+      ),
+      lastSyncAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_sync_at'],
+      ),
+    );
+  }
+
+  @override
+  $SyncRemoteStateTable createAlias(String alias) {
+    return $SyncRemoteStateTable(attachedDatabase, alias);
+  }
+}
+
+class SyncRemoteStateRow extends DataClass
+    implements Insertable<SyncRemoteStateRow> {
+  final String accountId;
+  final String fileName;
+  final String fileId;
+  final String? headRevisionId;
+  final DateTime? lastSyncAt;
+  const SyncRemoteStateRow({
+    required this.accountId,
+    required this.fileName,
+    required this.fileId,
+    this.headRevisionId,
+    this.lastSyncAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['account_id'] = Variable<String>(accountId);
+    map['file_name'] = Variable<String>(fileName);
+    map['file_id'] = Variable<String>(fileId);
+    if (!nullToAbsent || headRevisionId != null) {
+      map['head_revision_id'] = Variable<String>(headRevisionId);
+    }
+    if (!nullToAbsent || lastSyncAt != null) {
+      map['last_sync_at'] = Variable<DateTime>(lastSyncAt);
+    }
+    return map;
+  }
+
+  SyncRemoteStateCompanion toCompanion(bool nullToAbsent) {
+    return SyncRemoteStateCompanion(
+      accountId: Value(accountId),
+      fileName: Value(fileName),
+      fileId: Value(fileId),
+      headRevisionId: headRevisionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(headRevisionId),
+      lastSyncAt: lastSyncAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncAt),
+    );
+  }
+
+  factory SyncRemoteStateRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncRemoteStateRow(
+      accountId: serializer.fromJson<String>(json['accountId']),
+      fileName: serializer.fromJson<String>(json['fileName']),
+      fileId: serializer.fromJson<String>(json['fileId']),
+      headRevisionId: serializer.fromJson<String?>(json['headRevisionId']),
+      lastSyncAt: serializer.fromJson<DateTime?>(json['lastSyncAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'accountId': serializer.toJson<String>(accountId),
+      'fileName': serializer.toJson<String>(fileName),
+      'fileId': serializer.toJson<String>(fileId),
+      'headRevisionId': serializer.toJson<String?>(headRevisionId),
+      'lastSyncAt': serializer.toJson<DateTime?>(lastSyncAt),
+    };
+  }
+
+  SyncRemoteStateRow copyWith({
+    String? accountId,
+    String? fileName,
+    String? fileId,
+    Value<String?> headRevisionId = const Value.absent(),
+    Value<DateTime?> lastSyncAt = const Value.absent(),
+  }) => SyncRemoteStateRow(
+    accountId: accountId ?? this.accountId,
+    fileName: fileName ?? this.fileName,
+    fileId: fileId ?? this.fileId,
+    headRevisionId: headRevisionId.present
+        ? headRevisionId.value
+        : this.headRevisionId,
+    lastSyncAt: lastSyncAt.present ? lastSyncAt.value : this.lastSyncAt,
+  );
+  SyncRemoteStateRow copyWithCompanion(SyncRemoteStateCompanion data) {
+    return SyncRemoteStateRow(
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      fileId: data.fileId.present ? data.fileId.value : this.fileId,
+      headRevisionId: data.headRevisionId.present
+          ? data.headRevisionId.value
+          : this.headRevisionId,
+      lastSyncAt: data.lastSyncAt.present
+          ? data.lastSyncAt.value
+          : this.lastSyncAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncRemoteStateRow(')
+          ..write('accountId: $accountId, ')
+          ..write('fileName: $fileName, ')
+          ..write('fileId: $fileId, ')
+          ..write('headRevisionId: $headRevisionId, ')
+          ..write('lastSyncAt: $lastSyncAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(accountId, fileName, fileId, headRevisionId, lastSyncAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncRemoteStateRow &&
+          other.accountId == this.accountId &&
+          other.fileName == this.fileName &&
+          other.fileId == this.fileId &&
+          other.headRevisionId == this.headRevisionId &&
+          other.lastSyncAt == this.lastSyncAt);
+}
+
+class SyncRemoteStateCompanion extends UpdateCompanion<SyncRemoteStateRow> {
+  final Value<String> accountId;
+  final Value<String> fileName;
+  final Value<String> fileId;
+  final Value<String?> headRevisionId;
+  final Value<DateTime?> lastSyncAt;
+  final Value<int> rowid;
+  const SyncRemoteStateCompanion({
+    this.accountId = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.fileId = const Value.absent(),
+    this.headRevisionId = const Value.absent(),
+    this.lastSyncAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncRemoteStateCompanion.insert({
+    required String accountId,
+    required String fileName,
+    required String fileId,
+    this.headRevisionId = const Value.absent(),
+    this.lastSyncAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : accountId = Value(accountId),
+       fileName = Value(fileName),
+       fileId = Value(fileId);
+  static Insertable<SyncRemoteStateRow> custom({
+    Expression<String>? accountId,
+    Expression<String>? fileName,
+    Expression<String>? fileId,
+    Expression<String>? headRevisionId,
+    Expression<DateTime>? lastSyncAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (accountId != null) 'account_id': accountId,
+      if (fileName != null) 'file_name': fileName,
+      if (fileId != null) 'file_id': fileId,
+      if (headRevisionId != null) 'head_revision_id': headRevisionId,
+      if (lastSyncAt != null) 'last_sync_at': lastSyncAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncRemoteStateCompanion copyWith({
+    Value<String>? accountId,
+    Value<String>? fileName,
+    Value<String>? fileId,
+    Value<String?>? headRevisionId,
+    Value<DateTime?>? lastSyncAt,
+    Value<int>? rowid,
+  }) {
+    return SyncRemoteStateCompanion(
+      accountId: accountId ?? this.accountId,
+      fileName: fileName ?? this.fileName,
+      fileId: fileId ?? this.fileId,
+      headRevisionId: headRevisionId ?? this.headRevisionId,
+      lastSyncAt: lastSyncAt ?? this.lastSyncAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (fileId.present) {
+      map['file_id'] = Variable<String>(fileId.value);
+    }
+    if (headRevisionId.present) {
+      map['head_revision_id'] = Variable<String>(headRevisionId.value);
+    }
+    if (lastSyncAt.present) {
+      map['last_sync_at'] = Variable<DateTime>(lastSyncAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncRemoteStateCompanion(')
+          ..write('accountId: $accountId, ')
+          ..write('fileName: $fileName, ')
+          ..write('fileId: $fileId, ')
+          ..write('headRevisionId: $headRevisionId, ')
+          ..write('lastSyncAt: $lastSyncAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MediaAssetsTable extends MediaAssets
+    with TableInfo<$MediaAssetsTable, MediaAssetRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MediaAssetsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _clipIdMeta = const VerificationMeta('clipId');
+  @override
+  late final GeneratedColumn<String> clipId = GeneratedColumn<String>(
+    'clip_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _driveFileIdMeta = const VerificationMeta(
+    'driveFileId',
+  );
+  @override
+  late final GeneratedColumn<String> driveFileId = GeneratedColumn<String>(
+    'drive_file_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sizeBytesMeta = const VerificationMeta(
+    'sizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
+    'size_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stateMeta = const VerificationMeta('state');
+  @override
+  late final GeneratedColumn<String> state = GeneratedColumn<String>(
+    'state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _errorMeta = const VerificationMeta('error');
+  @override
+  late final GeneratedColumn<String> error = GeneratedColumn<String>(
+    'error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _uploadedAtMeta = const VerificationMeta(
+    'uploadedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> uploadedAt = GeneratedColumn<DateTime>(
+    'uploaded_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    clipId,
+    driveFileId,
+    sizeBytes,
+    state,
+    error,
+    uploadedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'media_assets';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MediaAssetRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('clip_id')) {
+      context.handle(
+        _clipIdMeta,
+        clipId.isAcceptableOrUnknown(data['clip_id']!, _clipIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_clipIdMeta);
+    }
+    if (data.containsKey('drive_file_id')) {
+      context.handle(
+        _driveFileIdMeta,
+        driveFileId.isAcceptableOrUnknown(
+          data['drive_file_id']!,
+          _driveFileIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('size_bytes')) {
+      context.handle(
+        _sizeBytesMeta,
+        sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sizeBytesMeta);
+    }
+    if (data.containsKey('state')) {
+      context.handle(
+        _stateMeta,
+        state.isAcceptableOrUnknown(data['state']!, _stateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stateMeta);
+    }
+    if (data.containsKey('error')) {
+      context.handle(
+        _errorMeta,
+        error.isAcceptableOrUnknown(data['error']!, _errorMeta),
+      );
+    }
+    if (data.containsKey('uploaded_at')) {
+      context.handle(
+        _uploadedAtMeta,
+        uploadedAt.isAcceptableOrUnknown(data['uploaded_at']!, _uploadedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {clipId};
+  @override
+  MediaAssetRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MediaAssetRow(
+      clipId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}clip_id'],
+      )!,
+      driveFileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}drive_file_id'],
+      ),
+      sizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size_bytes'],
+      )!,
+      state: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state'],
+      )!,
+      error: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}error'],
+      ),
+      uploadedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}uploaded_at'],
+      ),
+    );
+  }
+
+  @override
+  $MediaAssetsTable createAlias(String alias) {
+    return $MediaAssetsTable(attachedDatabase, alias);
+  }
+}
+
+class MediaAssetRow extends DataClass implements Insertable<MediaAssetRow> {
+  final String clipId;
+  final String? driveFileId;
+  final int sizeBytes;
+  final String state;
+  final String? error;
+  final DateTime? uploadedAt;
+  const MediaAssetRow({
+    required this.clipId,
+    this.driveFileId,
+    required this.sizeBytes,
+    required this.state,
+    this.error,
+    this.uploadedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['clip_id'] = Variable<String>(clipId);
+    if (!nullToAbsent || driveFileId != null) {
+      map['drive_file_id'] = Variable<String>(driveFileId);
+    }
+    map['size_bytes'] = Variable<int>(sizeBytes);
+    map['state'] = Variable<String>(state);
+    if (!nullToAbsent || error != null) {
+      map['error'] = Variable<String>(error);
+    }
+    if (!nullToAbsent || uploadedAt != null) {
+      map['uploaded_at'] = Variable<DateTime>(uploadedAt);
+    }
+    return map;
+  }
+
+  MediaAssetsCompanion toCompanion(bool nullToAbsent) {
+    return MediaAssetsCompanion(
+      clipId: Value(clipId),
+      driveFileId: driveFileId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(driveFileId),
+      sizeBytes: Value(sizeBytes),
+      state: Value(state),
+      error: error == null && nullToAbsent
+          ? const Value.absent()
+          : Value(error),
+      uploadedAt: uploadedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(uploadedAt),
+    );
+  }
+
+  factory MediaAssetRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MediaAssetRow(
+      clipId: serializer.fromJson<String>(json['clipId']),
+      driveFileId: serializer.fromJson<String?>(json['driveFileId']),
+      sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
+      state: serializer.fromJson<String>(json['state']),
+      error: serializer.fromJson<String?>(json['error']),
+      uploadedAt: serializer.fromJson<DateTime?>(json['uploadedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'clipId': serializer.toJson<String>(clipId),
+      'driveFileId': serializer.toJson<String?>(driveFileId),
+      'sizeBytes': serializer.toJson<int>(sizeBytes),
+      'state': serializer.toJson<String>(state),
+      'error': serializer.toJson<String?>(error),
+      'uploadedAt': serializer.toJson<DateTime?>(uploadedAt),
+    };
+  }
+
+  MediaAssetRow copyWith({
+    String? clipId,
+    Value<String?> driveFileId = const Value.absent(),
+    int? sizeBytes,
+    String? state,
+    Value<String?> error = const Value.absent(),
+    Value<DateTime?> uploadedAt = const Value.absent(),
+  }) => MediaAssetRow(
+    clipId: clipId ?? this.clipId,
+    driveFileId: driveFileId.present ? driveFileId.value : this.driveFileId,
+    sizeBytes: sizeBytes ?? this.sizeBytes,
+    state: state ?? this.state,
+    error: error.present ? error.value : this.error,
+    uploadedAt: uploadedAt.present ? uploadedAt.value : this.uploadedAt,
+  );
+  MediaAssetRow copyWithCompanion(MediaAssetsCompanion data) {
+    return MediaAssetRow(
+      clipId: data.clipId.present ? data.clipId.value : this.clipId,
+      driveFileId: data.driveFileId.present
+          ? data.driveFileId.value
+          : this.driveFileId,
+      sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
+      state: data.state.present ? data.state.value : this.state,
+      error: data.error.present ? data.error.value : this.error,
+      uploadedAt: data.uploadedAt.present
+          ? data.uploadedAt.value
+          : this.uploadedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MediaAssetRow(')
+          ..write('clipId: $clipId, ')
+          ..write('driveFileId: $driveFileId, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('state: $state, ')
+          ..write('error: $error, ')
+          ..write('uploadedAt: $uploadedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(clipId, driveFileId, sizeBytes, state, error, uploadedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MediaAssetRow &&
+          other.clipId == this.clipId &&
+          other.driveFileId == this.driveFileId &&
+          other.sizeBytes == this.sizeBytes &&
+          other.state == this.state &&
+          other.error == this.error &&
+          other.uploadedAt == this.uploadedAt);
+}
+
+class MediaAssetsCompanion extends UpdateCompanion<MediaAssetRow> {
+  final Value<String> clipId;
+  final Value<String?> driveFileId;
+  final Value<int> sizeBytes;
+  final Value<String> state;
+  final Value<String?> error;
+  final Value<DateTime?> uploadedAt;
+  final Value<int> rowid;
+  const MediaAssetsCompanion({
+    this.clipId = const Value.absent(),
+    this.driveFileId = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    this.state = const Value.absent(),
+    this.error = const Value.absent(),
+    this.uploadedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MediaAssetsCompanion.insert({
+    required String clipId,
+    this.driveFileId = const Value.absent(),
+    required int sizeBytes,
+    required String state,
+    this.error = const Value.absent(),
+    this.uploadedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : clipId = Value(clipId),
+       sizeBytes = Value(sizeBytes),
+       state = Value(state);
+  static Insertable<MediaAssetRow> custom({
+    Expression<String>? clipId,
+    Expression<String>? driveFileId,
+    Expression<int>? sizeBytes,
+    Expression<String>? state,
+    Expression<String>? error,
+    Expression<DateTime>? uploadedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (clipId != null) 'clip_id': clipId,
+      if (driveFileId != null) 'drive_file_id': driveFileId,
+      if (sizeBytes != null) 'size_bytes': sizeBytes,
+      if (state != null) 'state': state,
+      if (error != null) 'error': error,
+      if (uploadedAt != null) 'uploaded_at': uploadedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MediaAssetsCompanion copyWith({
+    Value<String>? clipId,
+    Value<String?>? driveFileId,
+    Value<int>? sizeBytes,
+    Value<String>? state,
+    Value<String?>? error,
+    Value<DateTime?>? uploadedAt,
+    Value<int>? rowid,
+  }) {
+    return MediaAssetsCompanion(
+      clipId: clipId ?? this.clipId,
+      driveFileId: driveFileId ?? this.driveFileId,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      state: state ?? this.state,
+      error: error ?? this.error,
+      uploadedAt: uploadedAt ?? this.uploadedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (clipId.present) {
+      map['clip_id'] = Variable<String>(clipId.value);
+    }
+    if (driveFileId.present) {
+      map['drive_file_id'] = Variable<String>(driveFileId.value);
+    }
+    if (sizeBytes.present) {
+      map['size_bytes'] = Variable<int>(sizeBytes.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(state.value);
+    }
+    if (error.present) {
+      map['error'] = Variable<String>(error.value);
+    }
+    if (uploadedAt.present) {
+      map['uploaded_at'] = Variable<DateTime>(uploadedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MediaAssetsCompanion(')
+          ..write('clipId: $clipId, ')
+          ..write('driveFileId: $driveFileId, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('state: $state, ')
+          ..write('error: $error, ')
+          ..write('uploadedAt: $uploadedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LinkedMomentsTable extends LinkedMoments
+    with TableInfo<$LinkedMomentsTable, LinkedMomentRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LinkedMomentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
+    'session_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceTypeMeta = const VerificationMeta(
+    'sourceType',
+  );
+  @override
+  late final GeneratedColumn<String> sourceType = GeneratedColumn<String>(
+    'source_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceRefMeta = const VerificationMeta(
+    'sourceRef',
+  );
+  @override
+  late final GeneratedColumn<String> sourceRef = GeneratedColumn<String>(
+    'source_ref',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startMsMeta = const VerificationMeta(
+    'startMs',
+  );
+  @override
+  late final GeneratedColumn<int> startMs = GeneratedColumn<int>(
+    'start_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endMsMeta = const VerificationMeta('endMs');
+  @override
+  late final GeneratedColumn<int> endMs = GeneratedColumn<int>(
+    'end_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tagIdsJsonMeta = const VerificationMeta(
+    'tagIdsJson',
+  );
+  @override
+  late final GeneratedColumn<String> tagIdsJson = GeneratedColumn<String>(
+    'tag_ids_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _authorNameMeta = const VerificationMeta(
+    'authorName',
+  );
+  @override
+  late final GeneratedColumn<String> authorName = GeneratedColumn<String>(
+    'author_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    sessionId,
+    sourceType,
+    sourceRef,
+    startMs,
+    endMs,
+    title,
+    tagIdsJson,
+    authorName,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'linked_moments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LinkedMomentRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('source_type')) {
+      context.handle(
+        _sourceTypeMeta,
+        sourceType.isAcceptableOrUnknown(data['source_type']!, _sourceTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceTypeMeta);
+    }
+    if (data.containsKey('source_ref')) {
+      context.handle(
+        _sourceRefMeta,
+        sourceRef.isAcceptableOrUnknown(data['source_ref']!, _sourceRefMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceRefMeta);
+    }
+    if (data.containsKey('start_ms')) {
+      context.handle(
+        _startMsMeta,
+        startMs.isAcceptableOrUnknown(data['start_ms']!, _startMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startMsMeta);
+    }
+    if (data.containsKey('end_ms')) {
+      context.handle(
+        _endMsMeta,
+        endMs.isAcceptableOrUnknown(data['end_ms']!, _endMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endMsMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    }
+    if (data.containsKey('tag_ids_json')) {
+      context.handle(
+        _tagIdsJsonMeta,
+        tagIdsJson.isAcceptableOrUnknown(
+          data['tag_ids_json']!,
+          _tagIdsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('author_name')) {
+      context.handle(
+        _authorNameMeta,
+        authorName.isAcceptableOrUnknown(data['author_name']!, _authorNameMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LinkedMomentRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LinkedMomentRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_id'],
+      )!,
+      sourceType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_type'],
+      )!,
+      sourceRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_ref'],
+      )!,
+      startMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_ms'],
+      )!,
+      endMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}end_ms'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      ),
+      tagIdsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tag_ids_json'],
+      )!,
+      authorName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}author_name'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LinkedMomentsTable createAlias(String alias) {
+    return $LinkedMomentsTable(attachedDatabase, alias);
+  }
+}
+
+class LinkedMomentRow extends DataClass implements Insertable<LinkedMomentRow> {
+  final String id;
+  final String sessionId;
+
+  /// Only 'youtube' for now.
+  final String sourceType;
+
+  /// The video id.
+  final String sourceRef;
+  final int startMs;
+  final int endMs;
+  final String? title;
+
+  /// JSON list of tag ids.
+  final String tagIdsJson;
+  final String? authorName;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const LinkedMomentRow({
+    required this.id,
+    required this.sessionId,
+    required this.sourceType,
+    required this.sourceRef,
+    required this.startMs,
+    required this.endMs,
+    this.title,
+    required this.tagIdsJson,
+    this.authorName,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['session_id'] = Variable<String>(sessionId);
+    map['source_type'] = Variable<String>(sourceType);
+    map['source_ref'] = Variable<String>(sourceRef);
+    map['start_ms'] = Variable<int>(startMs);
+    map['end_ms'] = Variable<int>(endMs);
+    if (!nullToAbsent || title != null) {
+      map['title'] = Variable<String>(title);
+    }
+    map['tag_ids_json'] = Variable<String>(tagIdsJson);
+    if (!nullToAbsent || authorName != null) {
+      map['author_name'] = Variable<String>(authorName);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  LinkedMomentsCompanion toCompanion(bool nullToAbsent) {
+    return LinkedMomentsCompanion(
+      id: Value(id),
+      sessionId: Value(sessionId),
+      sourceType: Value(sourceType),
+      sourceRef: Value(sourceRef),
+      startMs: Value(startMs),
+      endMs: Value(endMs),
+      title: title == null && nullToAbsent
+          ? const Value.absent()
+          : Value(title),
+      tagIdsJson: Value(tagIdsJson),
+      authorName: authorName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(authorName),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory LinkedMomentRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LinkedMomentRow(
+      id: serializer.fromJson<String>(json['id']),
+      sessionId: serializer.fromJson<String>(json['sessionId']),
+      sourceType: serializer.fromJson<String>(json['sourceType']),
+      sourceRef: serializer.fromJson<String>(json['sourceRef']),
+      startMs: serializer.fromJson<int>(json['startMs']),
+      endMs: serializer.fromJson<int>(json['endMs']),
+      title: serializer.fromJson<String?>(json['title']),
+      tagIdsJson: serializer.fromJson<String>(json['tagIdsJson']),
+      authorName: serializer.fromJson<String?>(json['authorName']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'sessionId': serializer.toJson<String>(sessionId),
+      'sourceType': serializer.toJson<String>(sourceType),
+      'sourceRef': serializer.toJson<String>(sourceRef),
+      'startMs': serializer.toJson<int>(startMs),
+      'endMs': serializer.toJson<int>(endMs),
+      'title': serializer.toJson<String?>(title),
+      'tagIdsJson': serializer.toJson<String>(tagIdsJson),
+      'authorName': serializer.toJson<String?>(authorName),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  LinkedMomentRow copyWith({
+    String? id,
+    String? sessionId,
+    String? sourceType,
+    String? sourceRef,
+    int? startMs,
+    int? endMs,
+    Value<String?> title = const Value.absent(),
+    String? tagIdsJson,
+    Value<String?> authorName = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => LinkedMomentRow(
+    id: id ?? this.id,
+    sessionId: sessionId ?? this.sessionId,
+    sourceType: sourceType ?? this.sourceType,
+    sourceRef: sourceRef ?? this.sourceRef,
+    startMs: startMs ?? this.startMs,
+    endMs: endMs ?? this.endMs,
+    title: title.present ? title.value : this.title,
+    tagIdsJson: tagIdsJson ?? this.tagIdsJson,
+    authorName: authorName.present ? authorName.value : this.authorName,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  LinkedMomentRow copyWithCompanion(LinkedMomentsCompanion data) {
+    return LinkedMomentRow(
+      id: data.id.present ? data.id.value : this.id,
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      sourceType: data.sourceType.present
+          ? data.sourceType.value
+          : this.sourceType,
+      sourceRef: data.sourceRef.present ? data.sourceRef.value : this.sourceRef,
+      startMs: data.startMs.present ? data.startMs.value : this.startMs,
+      endMs: data.endMs.present ? data.endMs.value : this.endMs,
+      title: data.title.present ? data.title.value : this.title,
+      tagIdsJson: data.tagIdsJson.present
+          ? data.tagIdsJson.value
+          : this.tagIdsJson,
+      authorName: data.authorName.present
+          ? data.authorName.value
+          : this.authorName,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LinkedMomentRow(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('sourceType: $sourceType, ')
+          ..write('sourceRef: $sourceRef, ')
+          ..write('startMs: $startMs, ')
+          ..write('endMs: $endMs, ')
+          ..write('title: $title, ')
+          ..write('tagIdsJson: $tagIdsJson, ')
+          ..write('authorName: $authorName, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    sessionId,
+    sourceType,
+    sourceRef,
+    startMs,
+    endMs,
+    title,
+    tagIdsJson,
+    authorName,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LinkedMomentRow &&
+          other.id == this.id &&
+          other.sessionId == this.sessionId &&
+          other.sourceType == this.sourceType &&
+          other.sourceRef == this.sourceRef &&
+          other.startMs == this.startMs &&
+          other.endMs == this.endMs &&
+          other.title == this.title &&
+          other.tagIdsJson == this.tagIdsJson &&
+          other.authorName == this.authorName &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class LinkedMomentsCompanion extends UpdateCompanion<LinkedMomentRow> {
+  final Value<String> id;
+  final Value<String> sessionId;
+  final Value<String> sourceType;
+  final Value<String> sourceRef;
+  final Value<int> startMs;
+  final Value<int> endMs;
+  final Value<String?> title;
+  final Value<String> tagIdsJson;
+  final Value<String?> authorName;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const LinkedMomentsCompanion({
+    this.id = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.sourceType = const Value.absent(),
+    this.sourceRef = const Value.absent(),
+    this.startMs = const Value.absent(),
+    this.endMs = const Value.absent(),
+    this.title = const Value.absent(),
+    this.tagIdsJson = const Value.absent(),
+    this.authorName = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LinkedMomentsCompanion.insert({
+    required String id,
+    required String sessionId,
+    required String sourceType,
+    required String sourceRef,
+    required int startMs,
+    required int endMs,
+    this.title = const Value.absent(),
+    this.tagIdsJson = const Value.absent(),
+    this.authorName = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       sessionId = Value(sessionId),
+       sourceType = Value(sourceType),
+       sourceRef = Value(sourceRef),
+       startMs = Value(startMs),
+       endMs = Value(endMs),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<LinkedMomentRow> custom({
+    Expression<String>? id,
+    Expression<String>? sessionId,
+    Expression<String>? sourceType,
+    Expression<String>? sourceRef,
+    Expression<int>? startMs,
+    Expression<int>? endMs,
+    Expression<String>? title,
+    Expression<String>? tagIdsJson,
+    Expression<String>? authorName,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sessionId != null) 'session_id': sessionId,
+      if (sourceType != null) 'source_type': sourceType,
+      if (sourceRef != null) 'source_ref': sourceRef,
+      if (startMs != null) 'start_ms': startMs,
+      if (endMs != null) 'end_ms': endMs,
+      if (title != null) 'title': title,
+      if (tagIdsJson != null) 'tag_ids_json': tagIdsJson,
+      if (authorName != null) 'author_name': authorName,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LinkedMomentsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? sessionId,
+    Value<String>? sourceType,
+    Value<String>? sourceRef,
+    Value<int>? startMs,
+    Value<int>? endMs,
+    Value<String?>? title,
+    Value<String>? tagIdsJson,
+    Value<String?>? authorName,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return LinkedMomentsCompanion(
+      id: id ?? this.id,
+      sessionId: sessionId ?? this.sessionId,
+      sourceType: sourceType ?? this.sourceType,
+      sourceRef: sourceRef ?? this.sourceRef,
+      startMs: startMs ?? this.startMs,
+      endMs: endMs ?? this.endMs,
+      title: title ?? this.title,
+      tagIdsJson: tagIdsJson ?? this.tagIdsJson,
+      authorName: authorName ?? this.authorName,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (sessionId.present) {
+      map['session_id'] = Variable<String>(sessionId.value);
+    }
+    if (sourceType.present) {
+      map['source_type'] = Variable<String>(sourceType.value);
+    }
+    if (sourceRef.present) {
+      map['source_ref'] = Variable<String>(sourceRef.value);
+    }
+    if (startMs.present) {
+      map['start_ms'] = Variable<int>(startMs.value);
+    }
+    if (endMs.present) {
+      map['end_ms'] = Variable<int>(endMs.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (tagIdsJson.present) {
+      map['tag_ids_json'] = Variable<String>(tagIdsJson.value);
+    }
+    if (authorName.present) {
+      map['author_name'] = Variable<String>(authorName.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LinkedMomentsCompanion(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('sourceType: $sourceType, ')
+          ..write('sourceRef: $sourceRef, ')
+          ..write('startMs: $startMs, ')
+          ..write('endMs: $endMs, ')
+          ..write('title: $title, ')
+          ..write('tagIdsJson: $tagIdsJson, ')
+          ..write('authorName: $authorName, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LibraryDatabase extends GeneratedDatabase {
   _$LibraryDatabase(QueryExecutor e) : super(e);
   $LibraryDatabaseManager get managers => $LibraryDatabaseManager(this);
@@ -7013,6 +9024,12 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
   late final $TeamsTable teams = $TeamsTable(this);
   late final $PublishedClipsTable publishedClips = $PublishedClipsTable(this);
   late final $ContentLinksTable contentLinks = $ContentLinksTable(this);
+  late final $SyncEntriesTable syncEntries = $SyncEntriesTable(this);
+  late final $SyncRemoteStateTable syncRemoteState = $SyncRemoteStateTable(
+    this,
+  );
+  late final $MediaAssetsTable mediaAssets = $MediaAssetsTable(this);
+  late final $LinkedMomentsTable linkedMoments = $LinkedMomentsTable(this);
   late final Index clipTagsEventId = Index(
     'clip_tags_event_id',
     'CREATE UNIQUE INDEX clip_tags_event_id ON clip_tags (event_id)',
@@ -7033,6 +9050,10 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     'content_links_to',
     'CREATE INDEX content_links_to ON content_links (to_id)',
   );
+  late final Index linkedMomentsSource = Index(
+    'linked_moments_source',
+    'CREATE INDEX linked_moments_source ON linked_moments (source_ref)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7049,11 +9070,16 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     teams,
     publishedClips,
     contentLinks,
+    syncEntries,
+    syncRemoteState,
+    mediaAssets,
+    linkedMoments,
     clipTagsEventId,
     publishedClipsScopeTeam,
     publishedClipsKind,
     contentLinksFrom,
     contentLinksTo,
+    linkedMomentsSource,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -11286,6 +13312,1034 @@ typedef $$ContentLinksTableProcessedTableManager =
       ContentLinkRow,
       PrefetchHooks Function()
     >;
+typedef $$SyncEntriesTableCreateCompanionBuilder =
+    SyncEntriesCompanion Function({
+      required String collection,
+      required String syncId,
+      required String contentHash,
+      required int updatedAt,
+      Value<int?> deletedAt,
+      required String deviceId,
+      Value<int?> baseUpdatedAt,
+      Value<String?> baseDeviceId,
+      Value<int> rowid,
+    });
+typedef $$SyncEntriesTableUpdateCompanionBuilder =
+    SyncEntriesCompanion Function({
+      Value<String> collection,
+      Value<String> syncId,
+      Value<String> contentHash,
+      Value<int> updatedAt,
+      Value<int?> deletedAt,
+      Value<String> deviceId,
+      Value<int?> baseUpdatedAt,
+      Value<String?> baseDeviceId,
+      Value<int> rowid,
+    });
+
+class $$SyncEntriesTableFilterComposer
+    extends Composer<_$LibraryDatabase, $SyncEntriesTable> {
+  $$SyncEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncId => $composableBuilder(
+    column: $table.syncId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contentHash => $composableBuilder(
+    column: $table.contentHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get baseUpdatedAt => $composableBuilder(
+    column: $table.baseUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get baseDeviceId => $composableBuilder(
+    column: $table.baseDeviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncEntriesTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $SyncEntriesTable> {
+  $$SyncEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncId => $composableBuilder(
+    column: $table.syncId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contentHash => $composableBuilder(
+    column: $table.contentHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get baseUpdatedAt => $composableBuilder(
+    column: $table.baseUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get baseDeviceId => $composableBuilder(
+    column: $table.baseDeviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncEntriesTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $SyncEntriesTable> {
+  $$SyncEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get syncId =>
+      $composableBuilder(column: $table.syncId, builder: (column) => column);
+
+  GeneratedColumn<String> get contentHash => $composableBuilder(
+    column: $table.contentHash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get deviceId =>
+      $composableBuilder(column: $table.deviceId, builder: (column) => column);
+
+  GeneratedColumn<int> get baseUpdatedAt => $composableBuilder(
+    column: $table.baseUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get baseDeviceId => $composableBuilder(
+    column: $table.baseDeviceId,
+    builder: (column) => column,
+  );
+}
+
+class $$SyncEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $SyncEntriesTable,
+          SyncEntryRow,
+          $$SyncEntriesTableFilterComposer,
+          $$SyncEntriesTableOrderingComposer,
+          $$SyncEntriesTableAnnotationComposer,
+          $$SyncEntriesTableCreateCompanionBuilder,
+          $$SyncEntriesTableUpdateCompanionBuilder,
+          (
+            SyncEntryRow,
+            BaseReferences<_$LibraryDatabase, $SyncEntriesTable, SyncEntryRow>,
+          ),
+          SyncEntryRow,
+          PrefetchHooks Function()
+        > {
+  $$SyncEntriesTableTableManager(_$LibraryDatabase db, $SyncEntriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> collection = const Value.absent(),
+                Value<String> syncId = const Value.absent(),
+                Value<String> contentHash = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int?> deletedAt = const Value.absent(),
+                Value<String> deviceId = const Value.absent(),
+                Value<int?> baseUpdatedAt = const Value.absent(),
+                Value<String?> baseDeviceId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncEntriesCompanion(
+                collection: collection,
+                syncId: syncId,
+                contentHash: contentHash,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                deviceId: deviceId,
+                baseUpdatedAt: baseUpdatedAt,
+                baseDeviceId: baseDeviceId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String collection,
+                required String syncId,
+                required String contentHash,
+                required int updatedAt,
+                Value<int?> deletedAt = const Value.absent(),
+                required String deviceId,
+                Value<int?> baseUpdatedAt = const Value.absent(),
+                Value<String?> baseDeviceId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncEntriesCompanion.insert(
+                collection: collection,
+                syncId: syncId,
+                contentHash: contentHash,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                deviceId: deviceId,
+                baseUpdatedAt: baseUpdatedAt,
+                baseDeviceId: baseDeviceId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $SyncEntriesTable,
+      SyncEntryRow,
+      $$SyncEntriesTableFilterComposer,
+      $$SyncEntriesTableOrderingComposer,
+      $$SyncEntriesTableAnnotationComposer,
+      $$SyncEntriesTableCreateCompanionBuilder,
+      $$SyncEntriesTableUpdateCompanionBuilder,
+      (
+        SyncEntryRow,
+        BaseReferences<_$LibraryDatabase, $SyncEntriesTable, SyncEntryRow>,
+      ),
+      SyncEntryRow,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncRemoteStateTableCreateCompanionBuilder =
+    SyncRemoteStateCompanion Function({
+      required String accountId,
+      required String fileName,
+      required String fileId,
+      Value<String?> headRevisionId,
+      Value<DateTime?> lastSyncAt,
+      Value<int> rowid,
+    });
+typedef $$SyncRemoteStateTableUpdateCompanionBuilder =
+    SyncRemoteStateCompanion Function({
+      Value<String> accountId,
+      Value<String> fileName,
+      Value<String> fileId,
+      Value<String?> headRevisionId,
+      Value<DateTime?> lastSyncAt,
+      Value<int> rowid,
+    });
+
+class $$SyncRemoteStateTableFilterComposer
+    extends Composer<_$LibraryDatabase, $SyncRemoteStateTable> {
+  $$SyncRemoteStateTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileId => $composableBuilder(
+    column: $table.fileId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get headRevisionId => $composableBuilder(
+    column: $table.headRevisionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastSyncAt => $composableBuilder(
+    column: $table.lastSyncAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncRemoteStateTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $SyncRemoteStateTable> {
+  $$SyncRemoteStateTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileId => $composableBuilder(
+    column: $table.fileId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get headRevisionId => $composableBuilder(
+    column: $table.headRevisionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastSyncAt => $composableBuilder(
+    column: $table.lastSyncAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncRemoteStateTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $SyncRemoteStateTable> {
+  $$SyncRemoteStateTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<String> get fileId =>
+      $composableBuilder(column: $table.fileId, builder: (column) => column);
+
+  GeneratedColumn<String> get headRevisionId => $composableBuilder(
+    column: $table.headRevisionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastSyncAt => $composableBuilder(
+    column: $table.lastSyncAt,
+    builder: (column) => column,
+  );
+}
+
+class $$SyncRemoteStateTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $SyncRemoteStateTable,
+          SyncRemoteStateRow,
+          $$SyncRemoteStateTableFilterComposer,
+          $$SyncRemoteStateTableOrderingComposer,
+          $$SyncRemoteStateTableAnnotationComposer,
+          $$SyncRemoteStateTableCreateCompanionBuilder,
+          $$SyncRemoteStateTableUpdateCompanionBuilder,
+          (
+            SyncRemoteStateRow,
+            BaseReferences<
+              _$LibraryDatabase,
+              $SyncRemoteStateTable,
+              SyncRemoteStateRow
+            >,
+          ),
+          SyncRemoteStateRow,
+          PrefetchHooks Function()
+        > {
+  $$SyncRemoteStateTableTableManager(
+    _$LibraryDatabase db,
+    $SyncRemoteStateTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncRemoteStateTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncRemoteStateTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncRemoteStateTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> accountId = const Value.absent(),
+                Value<String> fileName = const Value.absent(),
+                Value<String> fileId = const Value.absent(),
+                Value<String?> headRevisionId = const Value.absent(),
+                Value<DateTime?> lastSyncAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncRemoteStateCompanion(
+                accountId: accountId,
+                fileName: fileName,
+                fileId: fileId,
+                headRevisionId: headRevisionId,
+                lastSyncAt: lastSyncAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String accountId,
+                required String fileName,
+                required String fileId,
+                Value<String?> headRevisionId = const Value.absent(),
+                Value<DateTime?> lastSyncAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncRemoteStateCompanion.insert(
+                accountId: accountId,
+                fileName: fileName,
+                fileId: fileId,
+                headRevisionId: headRevisionId,
+                lastSyncAt: lastSyncAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncRemoteStateTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $SyncRemoteStateTable,
+      SyncRemoteStateRow,
+      $$SyncRemoteStateTableFilterComposer,
+      $$SyncRemoteStateTableOrderingComposer,
+      $$SyncRemoteStateTableAnnotationComposer,
+      $$SyncRemoteStateTableCreateCompanionBuilder,
+      $$SyncRemoteStateTableUpdateCompanionBuilder,
+      (
+        SyncRemoteStateRow,
+        BaseReferences<
+          _$LibraryDatabase,
+          $SyncRemoteStateTable,
+          SyncRemoteStateRow
+        >,
+      ),
+      SyncRemoteStateRow,
+      PrefetchHooks Function()
+    >;
+typedef $$MediaAssetsTableCreateCompanionBuilder =
+    MediaAssetsCompanion Function({
+      required String clipId,
+      Value<String?> driveFileId,
+      required int sizeBytes,
+      required String state,
+      Value<String?> error,
+      Value<DateTime?> uploadedAt,
+      Value<int> rowid,
+    });
+typedef $$MediaAssetsTableUpdateCompanionBuilder =
+    MediaAssetsCompanion Function({
+      Value<String> clipId,
+      Value<String?> driveFileId,
+      Value<int> sizeBytes,
+      Value<String> state,
+      Value<String?> error,
+      Value<DateTime?> uploadedAt,
+      Value<int> rowid,
+    });
+
+class $$MediaAssetsTableFilterComposer
+    extends Composer<_$LibraryDatabase, $MediaAssetsTable> {
+  $$MediaAssetsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get clipId => $composableBuilder(
+    column: $table.clipId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get driveFileId => $composableBuilder(
+    column: $table.driveFileId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get error => $composableBuilder(
+    column: $table.error,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get uploadedAt => $composableBuilder(
+    column: $table.uploadedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MediaAssetsTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $MediaAssetsTable> {
+  $$MediaAssetsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get clipId => $composableBuilder(
+    column: $table.clipId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get driveFileId => $composableBuilder(
+    column: $table.driveFileId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get error => $composableBuilder(
+    column: $table.error,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get uploadedAt => $composableBuilder(
+    column: $table.uploadedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MediaAssetsTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $MediaAssetsTable> {
+  $$MediaAssetsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get clipId =>
+      $composableBuilder(column: $table.clipId, builder: (column) => column);
+
+  GeneratedColumn<String> get driveFileId => $composableBuilder(
+    column: $table.driveFileId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sizeBytes =>
+      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
+
+  GeneratedColumn<String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<String> get error =>
+      $composableBuilder(column: $table.error, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get uploadedAt => $composableBuilder(
+    column: $table.uploadedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$MediaAssetsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $MediaAssetsTable,
+          MediaAssetRow,
+          $$MediaAssetsTableFilterComposer,
+          $$MediaAssetsTableOrderingComposer,
+          $$MediaAssetsTableAnnotationComposer,
+          $$MediaAssetsTableCreateCompanionBuilder,
+          $$MediaAssetsTableUpdateCompanionBuilder,
+          (
+            MediaAssetRow,
+            BaseReferences<_$LibraryDatabase, $MediaAssetsTable, MediaAssetRow>,
+          ),
+          MediaAssetRow,
+          PrefetchHooks Function()
+        > {
+  $$MediaAssetsTableTableManager(_$LibraryDatabase db, $MediaAssetsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MediaAssetsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MediaAssetsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MediaAssetsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> clipId = const Value.absent(),
+                Value<String?> driveFileId = const Value.absent(),
+                Value<int> sizeBytes = const Value.absent(),
+                Value<String> state = const Value.absent(),
+                Value<String?> error = const Value.absent(),
+                Value<DateTime?> uploadedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MediaAssetsCompanion(
+                clipId: clipId,
+                driveFileId: driveFileId,
+                sizeBytes: sizeBytes,
+                state: state,
+                error: error,
+                uploadedAt: uploadedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String clipId,
+                Value<String?> driveFileId = const Value.absent(),
+                required int sizeBytes,
+                required String state,
+                Value<String?> error = const Value.absent(),
+                Value<DateTime?> uploadedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MediaAssetsCompanion.insert(
+                clipId: clipId,
+                driveFileId: driveFileId,
+                sizeBytes: sizeBytes,
+                state: state,
+                error: error,
+                uploadedAt: uploadedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MediaAssetsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $MediaAssetsTable,
+      MediaAssetRow,
+      $$MediaAssetsTableFilterComposer,
+      $$MediaAssetsTableOrderingComposer,
+      $$MediaAssetsTableAnnotationComposer,
+      $$MediaAssetsTableCreateCompanionBuilder,
+      $$MediaAssetsTableUpdateCompanionBuilder,
+      (
+        MediaAssetRow,
+        BaseReferences<_$LibraryDatabase, $MediaAssetsTable, MediaAssetRow>,
+      ),
+      MediaAssetRow,
+      PrefetchHooks Function()
+    >;
+typedef $$LinkedMomentsTableCreateCompanionBuilder =
+    LinkedMomentsCompanion Function({
+      required String id,
+      required String sessionId,
+      required String sourceType,
+      required String sourceRef,
+      required int startMs,
+      required int endMs,
+      Value<String?> title,
+      Value<String> tagIdsJson,
+      Value<String?> authorName,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$LinkedMomentsTableUpdateCompanionBuilder =
+    LinkedMomentsCompanion Function({
+      Value<String> id,
+      Value<String> sessionId,
+      Value<String> sourceType,
+      Value<String> sourceRef,
+      Value<int> startMs,
+      Value<int> endMs,
+      Value<String?> title,
+      Value<String> tagIdsJson,
+      Value<String?> authorName,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$LinkedMomentsTableFilterComposer
+    extends Composer<_$LibraryDatabase, $LinkedMomentsTable> {
+  $$LinkedMomentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sessionId => $composableBuilder(
+    column: $table.sessionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceType => $composableBuilder(
+    column: $table.sourceType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceRef => $composableBuilder(
+    column: $table.sourceRef,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startMs => $composableBuilder(
+    column: $table.startMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get endMs => $composableBuilder(
+    column: $table.endMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tagIdsJson => $composableBuilder(
+    column: $table.tagIdsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get authorName => $composableBuilder(
+    column: $table.authorName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LinkedMomentsTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $LinkedMomentsTable> {
+  $$LinkedMomentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sessionId => $composableBuilder(
+    column: $table.sessionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceType => $composableBuilder(
+    column: $table.sourceType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceRef => $composableBuilder(
+    column: $table.sourceRef,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startMs => $composableBuilder(
+    column: $table.startMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get endMs => $composableBuilder(
+    column: $table.endMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tagIdsJson => $composableBuilder(
+    column: $table.tagIdsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get authorName => $composableBuilder(
+    column: $table.authorName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LinkedMomentsTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $LinkedMomentsTable> {
+  $$LinkedMomentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get sessionId =>
+      $composableBuilder(column: $table.sessionId, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceType => $composableBuilder(
+    column: $table.sourceType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceRef =>
+      $composableBuilder(column: $table.sourceRef, builder: (column) => column);
+
+  GeneratedColumn<int> get startMs =>
+      $composableBuilder(column: $table.startMs, builder: (column) => column);
+
+  GeneratedColumn<int> get endMs =>
+      $composableBuilder(column: $table.endMs, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get tagIdsJson => $composableBuilder(
+    column: $table.tagIdsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get authorName => $composableBuilder(
+    column: $table.authorName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$LinkedMomentsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $LinkedMomentsTable,
+          LinkedMomentRow,
+          $$LinkedMomentsTableFilterComposer,
+          $$LinkedMomentsTableOrderingComposer,
+          $$LinkedMomentsTableAnnotationComposer,
+          $$LinkedMomentsTableCreateCompanionBuilder,
+          $$LinkedMomentsTableUpdateCompanionBuilder,
+          (
+            LinkedMomentRow,
+            BaseReferences<
+              _$LibraryDatabase,
+              $LinkedMomentsTable,
+              LinkedMomentRow
+            >,
+          ),
+          LinkedMomentRow,
+          PrefetchHooks Function()
+        > {
+  $$LinkedMomentsTableTableManager(
+    _$LibraryDatabase db,
+    $LinkedMomentsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LinkedMomentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LinkedMomentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LinkedMomentsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> sessionId = const Value.absent(),
+                Value<String> sourceType = const Value.absent(),
+                Value<String> sourceRef = const Value.absent(),
+                Value<int> startMs = const Value.absent(),
+                Value<int> endMs = const Value.absent(),
+                Value<String?> title = const Value.absent(),
+                Value<String> tagIdsJson = const Value.absent(),
+                Value<String?> authorName = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LinkedMomentsCompanion(
+                id: id,
+                sessionId: sessionId,
+                sourceType: sourceType,
+                sourceRef: sourceRef,
+                startMs: startMs,
+                endMs: endMs,
+                title: title,
+                tagIdsJson: tagIdsJson,
+                authorName: authorName,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String sessionId,
+                required String sourceType,
+                required String sourceRef,
+                required int startMs,
+                required int endMs,
+                Value<String?> title = const Value.absent(),
+                Value<String> tagIdsJson = const Value.absent(),
+                Value<String?> authorName = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => LinkedMomentsCompanion.insert(
+                id: id,
+                sessionId: sessionId,
+                sourceType: sourceType,
+                sourceRef: sourceRef,
+                startMs: startMs,
+                endMs: endMs,
+                title: title,
+                tagIdsJson: tagIdsJson,
+                authorName: authorName,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LinkedMomentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $LinkedMomentsTable,
+      LinkedMomentRow,
+      $$LinkedMomentsTableFilterComposer,
+      $$LinkedMomentsTableOrderingComposer,
+      $$LinkedMomentsTableAnnotationComposer,
+      $$LinkedMomentsTableCreateCompanionBuilder,
+      $$LinkedMomentsTableUpdateCompanionBuilder,
+      (
+        LinkedMomentRow,
+        BaseReferences<_$LibraryDatabase, $LinkedMomentsTable, LinkedMomentRow>,
+      ),
+      LinkedMomentRow,
+      PrefetchHooks Function()
+    >;
 
 class $LibraryDatabaseManager {
   final _$LibraryDatabase _db;
@@ -11311,4 +14365,12 @@ class $LibraryDatabaseManager {
       $$PublishedClipsTableTableManager(_db, _db.publishedClips);
   $$ContentLinksTableTableManager get contentLinks =>
       $$ContentLinksTableTableManager(_db, _db.contentLinks);
+  $$SyncEntriesTableTableManager get syncEntries =>
+      $$SyncEntriesTableTableManager(_db, _db.syncEntries);
+  $$SyncRemoteStateTableTableManager get syncRemoteState =>
+      $$SyncRemoteStateTableTableManager(_db, _db.syncRemoteState);
+  $$MediaAssetsTableTableManager get mediaAssets =>
+      $$MediaAssetsTableTableManager(_db, _db.mediaAssets);
+  $$LinkedMomentsTableTableManager get linkedMoments =>
+      $$LinkedMomentsTableTableManager(_db, _db.linkedMoments);
 }

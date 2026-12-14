@@ -14,12 +14,11 @@ import '../domain/club_publish_repository.dart';
 /// the public library and keeps its authorship (the author stays who published it).
 class PublicClipImporter {
   PublicClipImporter({
-    required LibraryDatabase db,
+    required this._db,
     required ClubPublishRepository repository,
     required Future<String> Function() libraryRoot,
     String Function()? newId,
-  })  : _db = db,
-        _repo = repository,
+  })  : _repo = repository,
         _root = libraryRoot,
         _newId = newId ?? const Uuid().v4;
 

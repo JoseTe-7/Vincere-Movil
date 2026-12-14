@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/cloud_sync/sync_providers.dart';
 import '../features/settings/settings_providers.dart';
 import '../l10n/app_localizations.dart';
 import 'router.dart';
@@ -11,6 +12,8 @@ class VincereHandballApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Keeps the sync engine alive from startup, whatever screen is shown; never rebuilds the app.
+    ref.listen(syncStatusProvider, (_, _) {});
     final appearance = ref.watch(appearanceProvider);
     final accent = appearance.accentColor;
     return MaterialApp.router(
@@ -18,7 +21,7 @@ class VincereHandballApp extends ConsumerWidget {
       builder: (context, child) => Stack(
         children: [
           const Positioned.fill(child: _AppGradientBackground()),
-          if (child != null) child,
+          ?child,
         ],
       ),
       theme: AppTheme.light(accent: accent),

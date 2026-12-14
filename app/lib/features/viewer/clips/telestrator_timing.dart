@@ -218,9 +218,7 @@ bool _isTextStroke(Map<String, Object?> stroke) {
 List<TextOverlay> textOverlaysOf(Iterable<Map<String, Object?>> strokes) => [
       for (final s in strokes)
         if (_isTextStroke(s))
-          if (TextOverlay.fromShape(s['shape'], fallbackColor: s['color'] is num ? (s['color'] as num).toInt() : null)
-              case final t?)
-            t,
+          ?TextOverlay.fromShape(s['shape'], fallbackColor: s['color'] is num ? (s['color'] as num).toInt() : null),
     ];
 
 /// Layers that carry at least one text (they need the bitmap export).

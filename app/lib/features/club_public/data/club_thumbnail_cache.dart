@@ -9,8 +9,7 @@ import 'package:path/path.dart' as p;
 /// recently used files first (reading a file touches its `lastModified`). It is derived data: the
 /// OS may delete it at any time and it is downloaded again on demand.
 class ClubThumbnailCache {
-  ClubThumbnailCache({required Future<Directory> Function() tempRoot, this.maxBytes = defaultMaxBytes})
-      : _tempRoot = tempRoot;
+  ClubThumbnailCache({required this._tempRoot, this.maxBytes = defaultMaxBytes});
 
   static const defaultMaxBytes = 50 * 1024 * 1024;
   static const folderName = 'club_thumbs';

@@ -285,7 +285,94 @@ class TeamAssignments extends Table {
       ];
 }
 
+/// v11: change journal of the Drive sync, one row per synced record. It is kept beside the data
+/// (also while signed out), so no synced table needs sync columns. See `features/cloud_sync`.
+@DataClassName('SyncEntryRow')
+class SyncEntries extends Table {
+  TextColumn get collection => text()();
+  TextColumn get syncId => text()();
+  TextColumn get contentHash => text()();
+
+  /// Epoch milliseconds UTC. 0 for untouched built-in rows.
+  IntColumn get updatedAt => integer()();
+
+  /// Non-null: the record was deleted on some device (tombstone).
+  IntColumn get deletedAt => integer().nullable()();
+  TextColumn get deviceId => text()();
+
+  /// Stamp of the version the account held at the last sync (null: never synced). An entry whose
+  /// stamp differs from it was changed here since.
+  IntColumn get baseUpdatedAt => integer().nullable()();
+  TextColumn get baseDeviceId => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {collection, syncId};
+}
+
+/// v11: the Drive file behind each sync file, per account.
+@DataClassName('SyncRemoteStateRow')
+class SyncRemoteState extends Table {
+  TextColumn get accountId => text()();
+  TextColumn get fileName => text()();
+  TextColumn get fileId => text()();
+  TextColumn get headRevisionId => text().nullable()();
+  DateTimeColumn get lastSyncAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {accountId, fileName};
+}
+
+/// v11: where the video of a clip is. [state]: `local|queued|uploading|uploaded|remoteOnly|error`;
+/// a `remoteOnly` clip was received by sync and has an empty `Clips.filePath`. No foreign key:
+/// rows of clips that no longer exist are ignored.
+@DataClassName('MediaAssetRow')
+class MediaAssets extends Table {
+  TextColumn get clipId => text()();
+  TextColumn get driveFileId => text().nullable()();
+  IntColumn get sizeBytes => integer()();
+  TextColumn get state => text()();
+  TextColumn get error => text().nullable()();
+  DateTimeColumn get uploadedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {clipId};
+}
+
+/// v11: a moment marked on a video that is not stored here (YouTube). [sessionId] is
+/// `yt:<videoId>` and has no foreign key.
+@DataClassName('LinkedMomentRow')
+@TableIndex(name: 'linked_moments_source', columns: {#sourceRef})
+class LinkedMoments extends Table {
+  TextColumn get id => text()();
+  TextColumn get sessionId => text()();
+
+  /// Only 'youtube' for now.
+  TextColumn get sourceType => text()();
+
+  /// The video id.
+  TextColumn get sourceRef => text()();
+  IntColumn get startMs => integer()();
+  IntColumn get endMs => integer()();
+  TextColumn get title => text().nullable()();
+
+  /// JSON list of tag ids.
+  TextColumn get tagIdsJson => text().withDefault(const Constant('[]'))();
+  TextColumn get authorName => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 // endregion
+
+/// Id of the club an install creates by itself, the same everywhere so two installs do not end up
+/// with two clubs. The `seed` prefix makes the sync treat it as older than any edit.
+const kDefaultClubId = 'seed.club';
+
+/// Name stored in a club nobody has named yet; the UI shows it translated.
+const kDefaultClubName = 'Mi club';
 
 /// Data from outside the database that the v6 migration (and a fresh install) uses to create the
 /// default club: the device profile and the team of each session kept in the team catalogue.
@@ -336,7 +423,23 @@ class ClipEntry {
 /// The Viewer's clip library (SPEC §5.3), Android only. Clip files live next to it; this only
 /// records their paths.
 @DriftDatabase(
-  tables: [TagTemplates, Sessions, Tags, Clips, ClipTags, Clubs, CoachProfiles, TeamAssignments, Teams, PublishedClips, ContentLinks],
+  tables: [
+    TagTemplates,
+    Sessions,
+    Tags,
+    Clips,
+    ClipTags,
+    Clubs,
+    CoachProfiles,
+    TeamAssignments,
+    Teams,
+    PublishedClips,
+    ContentLinks,
+    SyncEntries,
+    SyncRemoteState,
+    MediaAssets,
+    LinkedMoments,
+  ],
 )
 class LibraryDatabase extends _$LibraryDatabase {
   /// [legacyTagsJson] is the tag set the Viewer kept in shared_preferences (`viewer.tags`); on
@@ -364,8 +467,9 @@ class LibraryDatabase extends _$LibraryDatabase {
   /// 8: the club's public library: [publishedClips] cache and the linked shared folder on [clubs].
   /// 9: published clips cache the thumbnail file id and the stable collection id.
   /// 10: club at scale: team gender/Drive folder, published scope/kind, [contentLinks], clip provenance.
+  /// 11: Drive sync journal and remote state, media assets and linked (YouTube) moments.
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -392,6 +496,7 @@ class LibraryDatabase extends _$LibraryDatabase {
           if (from < 8 && to >= 8) await _migratePublicLibrary(m);
           if (from < 9 && to >= 9) await _migrateCloudIndex(m);
           if (from < 10 && to >= 10) await _migrateClubScale(m);
+          if (from < 11 && to >= 11) await _migrateSync(m);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -1070,6 +1175,30 @@ class LibraryDatabase extends _$LibraryDatabase {
     await customStatement('CREATE INDEX IF NOT EXISTS content_links_to ON content_links (to_id)');
   }
 
+  /// v10 to v11: four new tables and an index, nothing existing changes. Idempotent: Drift creates
+  /// tables with IF NOT EXISTS.
+  Future<void> _migrateSync(Migrator m) async {
+    await m.createTable(syncEntries);
+    await m.createTable(syncRemoteState);
+    await m.createTable(mediaAssets);
+    await m.createTable(linkedMoments);
+    await customStatement('CREATE INDEX IF NOT EXISTS linked_moments_source ON linked_moments (source_ref)');
+  }
+
+  // region Linked moments
+
+  /// Moments of the video [sourceRef], in playing order.
+  Stream<List<LinkedMomentRow>> watchLinkedMoments(String sourceRef) => (select(linkedMoments)
+        ..where((m) => m.sourceRef.equals(sourceRef))
+        ..orderBy([(m) => OrderingTerm.asc(m.startMs), (m) => OrderingTerm.asc(m.id)]))
+      .watch();
+
+  Future<void> upsertLinkedMoment(LinkedMomentRow row) => into(linkedMoments).insertOnConflictUpdate(row);
+
+  Future<void> deleteLinkedMoment(String id) => (delete(linkedMoments)..where((m) => m.id.equals(id))).go();
+
+  // endregion
+
   // region Content links
 
   /// Links touching [id] in either direction.
@@ -1218,11 +1347,63 @@ class LibraryDatabase extends _$LibraryDatabase {
     }
   }
 
+  /// Folds default clubs (see [kDefaultClubName]) into one, after a sync brought the club another
+  /// install had created. Teams, coaches, assignments and sessions move to the canonical club.
+  /// Clubs with names of their own are never merged. Idempotent; true when something changed.
+  Future<bool> consolidateDefaultClubs() => transaction(() async {
+        final all = await (select(clubs)
+              ..orderBy([(c) => OrderingTerm.asc(c.createdAt), (c) => OrderingTerm.asc(c.id)]))
+            .get();
+        if (all.isEmpty) return false;
+        String key(ClubRow c) => c.name.trim().toLowerCase();
+        bool isDefault(ClubRow c) => key(c) == kDefaultClubName.toLowerCase();
+        // The same choice on every device: a club with its own name, else the stable default id.
+        final canonical = all.where((c) => !isDefault(c)).firstOrNull ??
+            all.where((c) => c.id == kDefaultClubId).firstOrNull ??
+            all.first;
+        final losers = [
+          for (final c in all)
+            if (c.id != canonical.id && (isDefault(c) || key(c) == key(canonical))) c,
+        ];
+        var changed = false;
+        final kept = {
+          for (final c in all)
+            if (!losers.any((l) => l.id == c.id)) c.id,
+        };
+        final gone = [for (final c in losers) c.id];
+        // Also rows still pointing at a club that no longer exists (merged earlier elsewhere).
+        Expression<bool> stray(GeneratedColumn<String> club) => club.isIn(gone) | club.isNotIn(kept);
+        changed |= await (update(teams)..where((t) => stray(t.clubId)))
+                .write(TeamsCompanion(clubId: Value(canonical.id))) >
+            0;
+        changed |= await (update(coachProfiles)..where((t) => stray(t.clubId)))
+                .write(CoachProfilesCompanion(clubId: Value(canonical.id))) >
+            0;
+        changed |= await (update(teamAssignments)..where((t) => stray(t.clubId)))
+                .write(TeamAssignmentsCompanion(clubId: Value(canonical.id))) >
+            0;
+        changed |= await (update(sessions)..where((t) => stray(t.clubId)))
+                .write(SessionsCompanion(clubId: Value(canonical.id))) >
+            0;
+        if (losers.isEmpty) return changed;
+        await (update(publishedClips)..where((t) => t.clubId.isIn(gone)))
+            .write(PublishedClipsCompanion(clubId: Value(canonical.id)));
+        final folder = losers.where((c) => c.publicFolderId != null).firstOrNull;
+        if (canonical.publicFolderId == null && folder != null) {
+          await (update(clubs)..where((c) => c.id.equals(canonical.id))).write(ClubsCompanion(
+            publicFolderId: Value(folder.publicFolderId),
+            publicFolderName: Value(folder.publicFolderName),
+          ));
+        }
+        await (delete(clubs)..where((c) => c.id.isIn(gone))).go();
+        return true;
+      });
+
   /// Creates the default club with its owner as administrator; returns the club.
   Future<ClubRow> seedDefaultClub(ClubSeed? seed) async {
     final now = DateTime.now();
     final name = seed?.clubName.trim() ?? '';
-    final club = ClubRow(id: _newId(), name: name.isEmpty ? 'Mi club' : name, createdAt: now);
+    final club = ClubRow(id: kDefaultClubId, name: name.isEmpty ? kDefaultClubName : name, createdAt: now);
     final coach = CoachProfileRow(
       id: _newId(),
       clubId: club.id,

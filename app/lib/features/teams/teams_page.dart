@@ -10,6 +10,7 @@ import '../club/club_providers.dart';
 import '../club/club_role.dart';
 import '../club/club_labels.dart';
 import '../club/team_directory.dart';
+import '../cloud_sync/sync_providers.dart';
 import '../../l10n/app_localizations.dart';
 import 'active_team_provider.dart';
 import 'team_catalog.dart';
@@ -132,6 +133,7 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_storageKey, jsonEncode(_teams.map((e) => e.toJson()).toList()));
+    if (mounted) ref.read(localDataRevisionProvider.notifier).bump();
   }
 
   /// The teams the active coach may see (see [visibleTeamIdsProvider]); `_teams` keeps all of them
@@ -656,6 +658,8 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     ref.watch(visibleTeamIdsProvider); // rebuild when the active profile (and so its teams) changes
+    // A sync changed the teams or their players: read them again, or the next save would undo it.
+    ref.listen(syncAppliedProvider, (_, _) => _load());
     // The scope is closed while the club loads: pick again once teams become visible.
     if (!_loading && _selected == null) {
       final active = ref.read(activeTeamIdProvider);

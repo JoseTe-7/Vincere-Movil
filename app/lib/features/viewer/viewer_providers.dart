@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:replay_protocol/replay_protocol.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/capabilities.dart';
 import '../../core/preferences.dart';
 import '../library/library_providers.dart';
 import '../remote/relay_client.dart';
@@ -50,8 +51,8 @@ final clipStoreProvider = Provider<ClipStore>(
 /// Where a clip download keeps its bytes between attempts, to resume with a Range request.
 final partialDownloadFactoryProvider = Provider<PartialDownload Function(String clipId)>((_) => PartialDownload.platform);
 
-/// The page address on web (the Camera serves the bundle, so its origin is the Camera); null on Android.
-final pageUriProvider = Provider<Uri?>((_) => kIsWeb ? Uri.base : null);
+/// The page address when the Camera serves the bundle (its origin is the Camera); null otherwise.
+final pageUriProvider = Provider<Uri?>((ref) => kIsWeb && ref.watch(capabilitiesProvider).originIsCamera ? Uri.base : null);
 
 // endregion
 
@@ -154,7 +155,8 @@ class ViewerSetupNotifier extends Notifier<ViewerSetup> {
       final remoteBase = remoteCameraBase(remote.room);
       // Token valid on both routes: the QR is the same Camera run either way.
       if (link.token case final token?) await prefs.setString(_tokenKey(remoteBase), token);
-      if (!await _answersLocally(link.base)) base = remoteBase;
+      // A browser on HTTPS cannot reach a LAN address: the Web App goes straight to the relay.
+      if (ref.read(capabilitiesProvider).connectsByRelayOnly || !await _answersLocally(link.base)) base = remoteBase;
     }
     await prefs.setString(_lastCameraKey, cameraKey(base));
     if (taggerSecret != null) {
@@ -204,7 +206,7 @@ class ViewerSetupNotifier extends Notifier<ViewerSetup> {
           await rememberRelayForRoom(ref, room, relay);
           final base = remoteCameraBase(room);
           try {
-            final token = await ViewerApi(client: client, base: base).pair(code.trim());
+            final token = await ViewerApi(client: client, base: base).pair(code.trim()).timeout(const Duration(seconds: 20));
             final prefs = ref.read(sharedPreferencesProvider);
             await prefs.setString(_lastCameraKey, cameraKey(base));
             await prefs.setString(_tokenKey(base), token);

@@ -34,13 +34,12 @@ class PrepareStructureResult {
 /// folder; the app only decides what to show.
 class ClubFolderLayout {
   ClubFolderLayout({
-    required LibraryDatabase db,
-    required PublicStorage storage,
+    required this._db,
+    required this._storage,
     required this.rootFolderId,
     this.retries = 2,
     this.retryDelay = const Duration(milliseconds: 600),
-  })  : _db = db,
-        _storage = storage;
+  });
 
   static const teamsFolder = 'Equipos';
   static const clubFolder = 'Compartido_Club';

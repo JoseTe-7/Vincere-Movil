@@ -82,7 +82,7 @@ jobs:
           path: app/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
 
-  # Release web build of the viewer (same offline flags as the APK bundle), published as an artifact.
+  # Release web builds of both flavors, published as artifacts.
   web:
     runs-on: ubuntu-latest
     steps:
@@ -97,12 +97,27 @@ jobs:
       - name: Get dependencies (workspace root)
         run: flutter pub get
 
-      - name: Build web
+      # Offline Viewer the Camera serves on the LAN: must reference no external host.
+      - name: Build web (lan flavor)
         working-directory: app
-        run: flutter build web --release --no-web-resources-cdn
+        run: |
+          flutter build web --release --no-web-resources-cdn --dart-define=VINCERE_WEB_FLAVOR=lan
+          bash ../tool/strip_lan_bundle.sh build/web
+          bash ../tool/check_web_bundle.sh build/web
 
       - uses: actions/upload-artifact@v4
         with:
           name: web-viewer
+          path: app/build/web
+          if-no-files-found: error
+
+      # Full Web App (talks to Google, so no host check).
+      - name: Build web (app flavor)
+        working-directory: app
+        run: flutter build web --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-app
           path: app/build/web
           if-no-files-found: error

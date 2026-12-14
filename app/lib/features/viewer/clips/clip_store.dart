@@ -19,6 +19,12 @@ abstract class ClipStore {
   Future<StoredClip> store(String clipId, Uint8List bytes);
 }
 
+/// A [StoredClip] that must resolve its video address before [StoredClip.createPlayer] (web library
+/// clips). Await it before opening a player.
+abstract interface class PreparableClip {
+  Future<void> prepare();
+}
+
 /// One clip held by a [ClipStore].
 abstract class StoredClip {
   String get clipId;

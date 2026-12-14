@@ -335,7 +335,11 @@ class ClipTile extends ConsumerWidget {
         return InkWell(
           onTap: stored == null
               ? null
-              : () => Navigator.of(context).push(ReviewPage.route(
+              : stored.filePath == ''
+                  // Synced from another device: there is no file to play.
+                  ? () => ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).webLibUnavailableHere)))
+                  : () => Navigator.of(context).push(ReviewPage.route(
                     clip,
                     siblingClips: siblingClips,
                     onEditMetadata: !ref.read(libraryEnabledProvider)

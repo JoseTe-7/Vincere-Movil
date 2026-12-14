@@ -38,7 +38,7 @@ class RoleGatePage extends ConsumerWidget {
     final profile = ref.watch(analystProfileProvider);
     final teams = ref.watch(teamCatalogProvider).value ?? const <TeamSummary>[];
     final activeId = ref.watch(activeTeamProvider)?.id;
-    final sessions = caps.hasPersistentLibrary
+    final sessions = ref.watch(libraryEnabledProvider)
         ? (ref.watch(librarySessionsProvider).value ?? const <SessionSummary>[])
         : const <SessionSummary>[];
     final dossiers = [...ref.watch(dossiersProvider)]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -110,11 +110,20 @@ class RoleGatePage extends ConsumerWidget {
       if (caps.canCapture)
         (d) => tool(const Key('home-tool-camera'), Icons.videocam_rounded, l10n.roleCamera, l10n.roleCameraDescription,
             () => choose(AppRole.camera), divider: d),
-      (d) => tool(const Key('home-tool-viewer'), Icons.sensors_rounded, l10n.roleViewer, l10n.roleViewerDescription,
+      (d) => tool(
+          const Key('home-tool-viewer'),
+          Icons.sensors_rounded,
+          caps.connectsByRelayOnly ? l10n.webConnectTitle : l10n.roleViewer,
+          caps.connectsByRelayOnly ? l10n.webConnectDescription : l10n.roleViewerDescription,
           () => choose(AppRole.viewer), divider: d),
-      if (caps.canUseYoutube)
-        (d) => tool(const Key('home-tool-youtube'), Icons.smart_display_rounded, 'YouTube Live',
-            l10n.homeYoutubeDescription, () => context.push('/youtube'), divider: d),
+      if (caps.canUseYoutubeSection)
+        (d) => tool(
+            const Key('home-tool-youtube'),
+            Icons.smart_display_rounded,
+            caps.canCaptureYoutube ? 'YouTube Live' : 'YouTube',
+            caps.canCaptureYoutube ? l10n.homeYoutubeDescription : l10n.webShellYoutubeDescription,
+            () => context.push('/youtube'),
+            divider: d),
     ]));
 
     final analysisBlock = block(l10n.homeSectionAnalysis, withDividers([

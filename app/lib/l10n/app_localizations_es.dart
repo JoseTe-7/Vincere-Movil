@@ -4261,4 +4261,428 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get clubLayoutPermissionsNote =>
       'Los permisos de la app solo ordenan la interfaz. Para aislar equipos, comparte cada carpeta en Drive solo con quien deba verla.';
+
+  @override
+  String get webShellPendingTitle => 'Aún no disponible en la web';
+
+  @override
+  String get webShellLibraryPending =>
+      'La biblioteca y las recopilaciones llegarán pronto al navegador. Mientras tanto, úsalas en la app del móvil.';
+
+  @override
+  String get webShellYoutubePending =>
+      'El marcado de vídeos de YouTube en el navegador llegará pronto.';
+
+  @override
+  String get webShellYoutubeDescription =>
+      'Marca momentos de vídeos de YouTube.';
+
+  @override
+  String get webShellCloudPending =>
+      'El inicio de sesión con Google llegará pronto a la web.';
+
+  @override
+  String get webShellBackHome => 'Volver al inicio';
+
+  @override
+  String get webConnectNav => 'Conectar';
+
+  @override
+  String get webConnectTitle => 'Conectar a cámara o sesión';
+
+  @override
+  String get webConnectDescription =>
+      'Conéctate por internet con el código o el enlace de la cámara.';
+
+  @override
+  String get webConnectIntro =>
+      'El navegador se conecta por internet. Activa el acceso remoto en la cámara y escribe su código.';
+
+  @override
+  String get webConnectCodeSubmit => 'Conectar';
+
+  @override
+  String get webConnectOrLink => 'O pega su enlace';
+
+  @override
+  String get webConnectLinkLabel => 'Enlace de la cámara';
+
+  @override
+  String get webConnectLinkHint => 'Pega el enlace del código QR de la cámara';
+
+  @override
+  String get webConnectLinkSubmit => 'Abrir enlace';
+
+  @override
+  String get webConnectLinkInvalid => 'Ese texto no es un enlace de cámara.';
+
+  @override
+  String get webConnectLinkNoRemote =>
+      'Ese enlace no tiene acceso remoto. Actívalo en la cámara y vuelve a copiar el enlace.';
+
+  @override
+  String get webConnectNoRelay =>
+      'Esta versión web no tiene servidor relay configurado, así que no se puede conectar solo con el código. Pega el enlace completo de la cámara (con acceso remoto activado).';
+
+  @override
+  String get cloudAccountNotConfigured =>
+      'Esta compilación no incluye el acceso con Google.';
+
+  @override
+  String get cloudAccountDriveAppFiles =>
+      'Acceso a los archivos que crea VincereHandball';
+
+  @override
+  String get cloudAccountDriveFull =>
+      'Acceso completo a Drive (club e importación)';
+
+  @override
+  String get cloudAccountNeedsPermission => 'Falta permitir Google Drive';
+
+  @override
+  String get cloudAccountNeedsPermissionDetail =>
+      'La app solo verá los archivos que ella misma cree.';
+
+  @override
+  String get cloudAccountPaused => 'Sincronización en pausa';
+
+  @override
+  String get cloudAccountPausedDetail =>
+      'Google pide que confirmes de nuevo el permiso.';
+
+  @override
+  String get cloudAuthAllowDrive => 'Permitir Drive';
+
+  @override
+  String get cloudAuthResume => 'Reanudar sincronización';
+
+  @override
+  String get cloudAuthAllowFullDrive => 'Permitir acceso completo a Drive';
+
+  @override
+  String get cloudAuthFullDriveExplain =>
+      'Para explorar tus carpetas hace falta acceso completo a Drive.';
+
+  @override
+  String get cloudAuthSignOut => 'Cerrar sesión';
+
+  @override
+  String get cloudAuthSignedOutDone => 'Sesión de Google cerrada.';
+
+  @override
+  String get cloudErrCanceled =>
+      'Has cerrado la ventana de Google antes de terminar.';
+
+  @override
+  String get cloudErrPopupBlocked =>
+      'El navegador ha bloqueado la ventana de Google. Permite las ventanas emergentes de esta página y reintenta.';
+
+  @override
+  String get cloudErrAccessDenied =>
+      'Google ha denegado el acceso. Comprueba que tu cuenta está autorizada para probar la app.';
+
+  @override
+  String cloudErrAccountMismatch(String email) {
+    return 'Has elegido $email. Para cambiar de cuenta, cierra sesión primero.';
+  }
+
+  @override
+  String get cloudErrUnavailable =>
+      'No se pudo cargar Google. Comprueba la conexión a internet.';
+
+  @override
+  String get cloudErrNotConfigured =>
+      'Esta compilación no tiene configurado el acceso con Google.';
+
+  @override
+  String cloudErrFailed(String detail) {
+    return 'No se pudo completar con Google. $detail';
+  }
+
+  @override
+  String get webYtLinkLabel => 'Enlace de YouTube';
+
+  @override
+  String get webYtLoad => 'Abrir';
+
+  @override
+  String get webYtInvalidLink => 'No es un enlace de vídeo de YouTube.';
+
+  @override
+  String get webYtIntroTitle => 'Marca momentos de un vídeo';
+
+  @override
+  String get webYtIntroBody =>
+      'Pega el enlace de un partido o entrenamiento. Se guardan las marcas, no el vídeo: no se descarga ni se recorta.';
+
+  @override
+  String get webYtBefore => 'Antes';
+
+  @override
+  String get webYtAfter => 'Después';
+
+  @override
+  String webYtSeconds(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get webYtTagSet => 'Carpeta de etiquetas';
+
+  @override
+  String get webYtMark => 'Marca';
+
+  @override
+  String get webYtMarksTitle => 'Marcas';
+
+  @override
+  String get webYtNoMarks => 'Aún no hay marcas en este vídeo.';
+
+  @override
+  String get webYtDelete => 'Borrar marca';
+
+  @override
+  String get webYtDeleted => 'Marca borrada';
+
+  @override
+  String get webYtUndo => 'Deshacer';
+
+  @override
+  String webYtSaved(String range) {
+    return 'Marca guardada $range';
+  }
+
+  @override
+  String get webYtSaveFailed => 'No se pudo guardar la marca.';
+
+  @override
+  String get webYtEmbedBlocked =>
+      'El propietario no permite ver este vídeo fuera de YouTube.';
+
+  @override
+  String get webYtNotFound => 'El vídeo no existe o es privado.';
+
+  @override
+  String get webYtPlayerError =>
+      'No se pudo cargar el reproductor de YouTube. Comprueba la conexión.';
+
+  @override
+  String get webYtOpenOnYoutube => 'Abrir en YouTube';
+
+  @override
+  String get webYtUnavailable =>
+      'El reproductor de YouTube no está disponible aquí.';
+
+  @override
+  String get webYtLibraryUnavailable =>
+      'Las marcas necesitan la biblioteca, que no está disponible en este navegador.';
+
+  @override
+  String webYtExportName(String videoId) {
+    return 'YouTube $videoId';
+  }
+
+  @override
+  String get webLibImportVideos => 'Importar MP4';
+
+  @override
+  String get webLibImportOnlyMp4 => 'Elige archivos MP4.';
+
+  @override
+  String webLibImporting(int current, int total) {
+    return 'Importando vídeo $current de $total…';
+  }
+
+  @override
+  String webLibImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count vídeos importados',
+      one: '1 vídeo importado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String webLibImportSessionName(String date) {
+    return 'Importados $date';
+  }
+
+  @override
+  String get webLibImportFailed => 'No se pudo importar el vídeo.';
+
+  @override
+  String get webLibNoSpace =>
+      'No queda espacio en el navegador para este vídeo. Borra clips y vuelve a intentarlo.';
+
+  @override
+  String webLibSpaceLow(int percent) {
+    return 'Importado. El espacio del navegador está al $percent %.';
+  }
+
+  @override
+  String get webLibUnavailableHere => 'No disponible en este dispositivo';
+
+  @override
+  String get webLibEditorUnavailable =>
+      'El editor solo está disponible en la app.';
+
+  @override
+  String get webLibExportUnavailable =>
+      'La exportación de vídeo solo está disponible en la app.';
+
+  @override
+  String get cloudSyncSynced => 'Sincronizado';
+
+  @override
+  String get cloudSyncReady => 'Listo para sincronizar';
+
+  @override
+  String get cloudSyncSyncing => 'Sincronizando…';
+
+  @override
+  String cloudSyncLast(String time) {
+    return 'Última vez $time';
+  }
+
+  @override
+  String cloudSyncPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cambios pendientes',
+      one: '1 cambio pendiente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cloudSyncNow => 'Sincronizar ahora';
+
+  @override
+  String get cloudSyncOffline => 'Sin conexión';
+
+  @override
+  String get cloudSyncOfflineHint =>
+      'Tus cambios se guardan aquí hasta que vuelva la red.';
+
+  @override
+  String get cloudSyncResume => 'Reanudar sincronización';
+
+  @override
+  String get cloudSyncResumeHint => 'Google necesita tu permiso otra vez.';
+
+  @override
+  String get cloudSyncResumeFailed =>
+      'Google no concedió el permiso. Vuelve a intentarlo.';
+
+  @override
+  String get cloudSyncAccountTitle => 'Has cambiado de cuenta';
+
+  @override
+  String get cloudSyncAccountHint => 'Elige qué hacer con tus datos.';
+
+  @override
+  String get cloudSyncAccountBody =>
+      'Los datos de este dispositivo se sincronizaron con otra cuenta de Google.';
+
+  @override
+  String get cloudSyncAccountUpload => 'Subir mis datos a esta cuenta';
+
+  @override
+  String get cloudSyncAccountReplace =>
+      'Sustituir por los de la cuenta (se guarda una copia)';
+
+  @override
+  String get cloudSyncAccountCancel => 'Cancelar y cerrar sesión';
+
+  @override
+  String get cloudSyncFirstTitle => 'Revisar primera sincronización';
+
+  @override
+  String cloudSyncFirstHint(int local, int remote) {
+    return '$local aquí · $remote en tu cuenta';
+  }
+
+  @override
+  String cloudSyncFirstBody(int local, int remote) {
+    return 'Este dispositivo tiene $local elementos y tu cuenta $remote. Se unirán sin borrar nada, después de guardar una copia de lo que hay aquí.';
+  }
+
+  @override
+  String get cloudSyncFirstConfirm => 'Unir y sincronizar';
+
+  @override
+  String get cloudSyncFirstLater => 'Ahora no';
+
+  @override
+  String get cloudSyncError => 'No se pudo sincronizar';
+
+  @override
+  String get cloudSyncErrorRetry => 'Toca para volver a intentarlo.';
+
+  @override
+  String get cloudSyncErrorDriveFull =>
+      'Tu Google Drive está lleno. Libera espacio y toca para reintentar.';
+
+  @override
+  String get cloudSyncErrorThrottled =>
+      'Google está ocupado. Se reintentará en breve.';
+
+  @override
+  String get cloudSyncErrorUpdateApp =>
+      'Tus datos se guardaron con una versión más nueva. Actualiza la app.';
+
+  @override
+  String get cloudSyncErrorCorrupt =>
+      'Un archivo de sincronización de Drive está dañado. No se ha cambiado nada.';
+
+  @override
+  String get cloudSyncConnect => 'Conectar';
+
+  @override
+  String get cloudSyncConnectHint =>
+      'Vuelve a conectar Google Drive para sincronizar.';
+
+  @override
+  String get cloudSyncReplaceTitle => 'Sustituir los datos de aquí';
+
+  @override
+  String cloudSyncReplaceBody(int sessions, int clips, int teams, int others) {
+    return 'Se eliminarán de este dispositivo: sesiones $sessions, clips $clips, equipos $teams y otros elementos $others. Los vídeos no se borran. Antes se guarda una copia que puedes restaurar desde Perfil.';
+  }
+
+  @override
+  String get cloudSyncReplaceIncomplete =>
+      'La cuenta está vacía o le falta algún archivo de sincronización, así que no se borrará nada de aquí: se añadirá lo que haya en la cuenta.';
+
+  @override
+  String get cloudSyncReplaceNothing =>
+      'No se borrará nada de este dispositivo: solo se añadirá y actualizará lo de la cuenta.';
+
+  @override
+  String get cloudSyncReplaceConfirm => 'Sustituir';
+
+  @override
+  String cloudSyncRestore(String time) {
+    return 'Restaurar última copia ($time)';
+  }
+
+  @override
+  String get cloudSyncRestoreTitle => 'Restaurar copia';
+
+  @override
+  String cloudSyncRestoreBody(String time) {
+    return 'Se recuperarán los datos de la copia del $time: lo eliminado vuelve y lo cambiado desde entonces recupera su valor anterior. No se borra nada y se sincronizará con la cuenta actual.';
+  }
+
+  @override
+  String get cloudSyncRestoreConfirm => 'Restaurar';
+
+  @override
+  String get cloudSyncRestoreDone => 'Copia restaurada';
+
+  @override
+  String get cloudSyncRestoreFailed => 'No se pudo restaurar la copia';
 }

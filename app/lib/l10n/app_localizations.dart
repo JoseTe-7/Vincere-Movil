@@ -7110,6 +7110,690 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'App permissions only shape the interface. To isolate teams, share each Drive folder only with the people who should see it.'**
   String get clubLayoutPermissionsNote;
+
+  /// No description provided for @webShellPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available on the web yet'**
+  String get webShellPendingTitle;
+
+  /// No description provided for @webShellLibraryPending.
+  ///
+  /// In en, this message translates to:
+  /// **'The library and collections are coming to the browser soon. For now, use them in the mobile app.'**
+  String get webShellLibraryPending;
+
+  /// No description provided for @webShellYoutubePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Marking YouTube videos in the browser is coming soon.'**
+  String get webShellYoutubePending;
+
+  /// No description provided for @webShellYoutubeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark moments of YouTube videos.'**
+  String get webShellYoutubeDescription;
+
+  /// No description provided for @webShellCloudPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in is coming to the web soon.'**
+  String get webShellCloudPending;
+
+  /// No description provided for @webShellBackHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to home'**
+  String get webShellBackHome;
+
+  /// No description provided for @webConnectNav.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get webConnectNav;
+
+  /// No description provided for @webConnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to a camera or session'**
+  String get webConnectTitle;
+
+  /// No description provided for @webConnectDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect over the internet with the camera\'s code or link.'**
+  String get webConnectDescription;
+
+  /// No description provided for @webConnectIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser connects over the internet. Turn on remote access on the camera, then enter its code.'**
+  String get webConnectIntro;
+
+  /// No description provided for @webConnectCodeSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get webConnectCodeSubmit;
+
+  /// No description provided for @webConnectOrLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Or paste its link'**
+  String get webConnectOrLink;
+
+  /// No description provided for @webConnectLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera link'**
+  String get webConnectLinkLabel;
+
+  /// No description provided for @webConnectLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the link of the camera\'s QR code'**
+  String get webConnectLinkHint;
+
+  /// No description provided for @webConnectLinkSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Open link'**
+  String get webConnectLinkSubmit;
+
+  /// No description provided for @webConnectLinkInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That text is not a camera link.'**
+  String get webConnectLinkInvalid;
+
+  /// No description provided for @webConnectLinkNoRemote.
+  ///
+  /// In en, this message translates to:
+  /// **'That link has no remote access. Turn it on in the camera and copy the link again.'**
+  String get webConnectLinkNoRemote;
+
+  /// No description provided for @webConnectNoRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'This web version has no relay server configured, so the code alone cannot connect. Paste the camera\'s full link (with remote access on).'**
+  String get webConnectNoRelay;
+
+  /// No description provided for @cloudAccountNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'This build does not include Google sign-in.'**
+  String get cloudAccountNotConfigured;
+
+  /// No description provided for @cloudAccountDriveAppFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Access to the files VincereHandball creates'**
+  String get cloudAccountDriveAppFiles;
+
+  /// No description provided for @cloudAccountDriveFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Drive access (club and import)'**
+  String get cloudAccountDriveFull;
+
+  /// No description provided for @cloudAccountNeedsPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive is not allowed yet'**
+  String get cloudAccountNeedsPermission;
+
+  /// No description provided for @cloudAccountNeedsPermissionDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'The app will only see the files it creates.'**
+  String get cloudAccountNeedsPermissionDetail;
+
+  /// No description provided for @cloudAccountPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync paused'**
+  String get cloudAccountPaused;
+
+  /// No description provided for @cloudAccountPausedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Google needs you to confirm the permission again.'**
+  String get cloudAccountPausedDetail;
+
+  /// No description provided for @cloudAuthAllowDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Drive'**
+  String get cloudAuthAllowDrive;
+
+  /// No description provided for @cloudAuthResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume sync'**
+  String get cloudAuthResume;
+
+  /// No description provided for @cloudAuthAllowFullDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow full Drive access'**
+  String get cloudAuthAllowFullDrive;
+
+  /// No description provided for @cloudAuthFullDriveExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Browsing your folders needs full Drive access.'**
+  String get cloudAuthFullDriveExplain;
+
+  /// No description provided for @cloudAuthSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get cloudAuthSignOut;
+
+  /// No description provided for @cloudAuthSignedOutDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out of Google.'**
+  String get cloudAuthSignedOutDone;
+
+  /// No description provided for @cloudErrCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'You closed the Google window before finishing.'**
+  String get cloudErrCanceled;
+
+  /// No description provided for @cloudErrPopupBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser blocked the Google window. Allow pop-ups for this page and try again.'**
+  String get cloudErrPopupBlocked;
+
+  /// No description provided for @cloudErrAccessDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Google denied access. Check that your account is allowed to test the app.'**
+  String get cloudErrAccessDenied;
+
+  /// No description provided for @cloudErrAccountMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'You picked {email}. To switch accounts, sign out first.'**
+  String cloudErrAccountMismatch(String email);
+
+  /// No description provided for @cloudErrUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Google could not be loaded. Check your internet connection.'**
+  String get cloudErrUnavailable;
+
+  /// No description provided for @cloudErrNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in is not configured in this build.'**
+  String get cloudErrNotConfigured;
+
+  /// No description provided for @cloudErrFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Google could not complete this. {detail}'**
+  String cloudErrFailed(String detail);
+
+  /// No description provided for @webYtLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube link'**
+  String get webYtLinkLabel;
+
+  /// No description provided for @webYtLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get webYtLoad;
+
+  /// No description provided for @webYtInvalidLink.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a YouTube video link.'**
+  String get webYtInvalidLink;
+
+  /// No description provided for @webYtIntroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark moments of a video'**
+  String get webYtIntroTitle;
+
+  /// No description provided for @webYtIntroBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the link of a match or training session. Only the marks are saved: the video is not downloaded or cut.'**
+  String get webYtIntroBody;
+
+  /// No description provided for @webYtBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get webYtBefore;
+
+  /// No description provided for @webYtAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get webYtAfter;
+
+  /// No description provided for @webYtSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String webYtSeconds(int seconds);
+
+  /// No description provided for @webYtTagSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag folder'**
+  String get webYtTagSet;
+
+  /// No description provided for @webYtMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark'**
+  String get webYtMark;
+
+  /// No description provided for @webYtMarksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks'**
+  String get webYtMarksTitle;
+
+  /// No description provided for @webYtNoMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'No marks on this video yet.'**
+  String get webYtNoMarks;
+
+  /// No description provided for @webYtDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete mark'**
+  String get webYtDelete;
+
+  /// No description provided for @webYtDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark deleted'**
+  String get webYtDeleted;
+
+  /// No description provided for @webYtUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get webYtUndo;
+
+  /// No description provided for @webYtSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark saved {range}'**
+  String webYtSaved(String range);
+
+  /// No description provided for @webYtSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The mark could not be saved.'**
+  String get webYtSaveFailed;
+
+  /// No description provided for @webYtEmbedBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner does not allow this video to play outside YouTube.'**
+  String get webYtEmbedBlocked;
+
+  /// No description provided for @webYtNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The video does not exist or is private.'**
+  String get webYtNotFound;
+
+  /// No description provided for @webYtPlayerError.
+  ///
+  /// In en, this message translates to:
+  /// **'The YouTube player could not be loaded. Check your connection.'**
+  String get webYtPlayerError;
+
+  /// No description provided for @webYtOpenOnYoutube.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on YouTube'**
+  String get webYtOpenOnYoutube;
+
+  /// No description provided for @webYtUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The YouTube player is not available here.'**
+  String get webYtUnavailable;
+
+  /// No description provided for @webYtLibraryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks need the library, which is not available in this browser.'**
+  String get webYtLibraryUnavailable;
+
+  /// No description provided for @webYtExportName.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube {videoId}'**
+  String webYtExportName(String videoId);
+
+  /// No description provided for @webLibImportVideos.
+  ///
+  /// In en, this message translates to:
+  /// **'Import MP4'**
+  String get webLibImportVideos;
+
+  /// No description provided for @webLibImportOnlyMp4.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose MP4 files.'**
+  String get webLibImportOnlyMp4;
+
+  /// No description provided for @webLibImporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing video {current} of {total}…'**
+  String webLibImporting(int current, int total);
+
+  /// No description provided for @webLibImported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 video imported} other{{count} videos imported}}'**
+  String webLibImported(int count);
+
+  /// No description provided for @webLibImportSessionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {date}'**
+  String webLibImportSessionName(String date);
+
+  /// No description provided for @webLibImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The video could not be imported.'**
+  String get webLibImportFailed;
+
+  /// No description provided for @webLibNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser has no room left for this video. Delete clips and try again.'**
+  String get webLibNoSpace;
+
+  /// No description provided for @webLibSpaceLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported. Browser storage is {percent}% full.'**
+  String webLibSpaceLow(int percent);
+
+  /// No description provided for @webLibUnavailableHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available on this device'**
+  String get webLibUnavailableHere;
+
+  /// No description provided for @webLibEditorUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The editor is only available in the app.'**
+  String get webLibEditorUnavailable;
+
+  /// No description provided for @webLibExportUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Video export is only available in the app.'**
+  String get webLibExportUnavailable;
+
+  /// No description provided for @cloudSyncSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get cloudSyncSynced;
+
+  /// No description provided for @cloudSyncReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to sync'**
+  String get cloudSyncReady;
+
+  /// No description provided for @cloudSyncSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get cloudSyncSyncing;
+
+  /// No description provided for @cloudSyncLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync {time}'**
+  String cloudSyncLast(String time);
+
+  /// No description provided for @cloudSyncPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 pending change} other{{count} pending changes}}'**
+  String cloudSyncPending(int count);
+
+  /// No description provided for @cloudSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get cloudSyncNow;
+
+  /// No description provided for @cloudSyncOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get cloudSyncOffline;
+
+  /// No description provided for @cloudSyncOfflineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes are kept here until the connection is back.'**
+  String get cloudSyncOfflineHint;
+
+  /// No description provided for @cloudSyncResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume sync'**
+  String get cloudSyncResume;
+
+  /// No description provided for @cloudSyncResumeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Google needs your permission again.'**
+  String get cloudSyncResumeHint;
+
+  /// No description provided for @cloudSyncResumeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Google did not give the permission. Try again.'**
+  String get cloudSyncResumeFailed;
+
+  /// No description provided for @cloudSyncAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You changed accounts'**
+  String get cloudSyncAccountTitle;
+
+  /// No description provided for @cloudSyncAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what to do with your data.'**
+  String get cloudSyncAccountHint;
+
+  /// No description provided for @cloudSyncAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The data on this device was synced with another Google account.'**
+  String get cloudSyncAccountBody;
+
+  /// No description provided for @cloudSyncAccountUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload my data to this account'**
+  String get cloudSyncAccountUpload;
+
+  /// No description provided for @cloudSyncAccountReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace with the account\'s data (a copy is kept)'**
+  String get cloudSyncAccountReplace;
+
+  /// No description provided for @cloudSyncAccountCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel and sign out'**
+  String get cloudSyncAccountCancel;
+
+  /// No description provided for @cloudSyncFirstTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review first sync'**
+  String get cloudSyncFirstTitle;
+
+  /// No description provided for @cloudSyncFirstHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{local} here · {remote} in your account'**
+  String cloudSyncFirstHint(int local, int remote);
+
+  /// No description provided for @cloudSyncFirstBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has {local} items and your account has {remote}. They will be combined without deleting anything, after saving a copy of what is here.'**
+  String cloudSyncFirstBody(int local, int remote);
+
+  /// No description provided for @cloudSyncFirstConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Combine and sync'**
+  String get cloudSyncFirstConfirm;
+
+  /// No description provided for @cloudSyncFirstLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get cloudSyncFirstLater;
+
+  /// No description provided for @cloudSyncError.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed'**
+  String get cloudSyncError;
+
+  /// No description provided for @cloudSyncErrorRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to try again.'**
+  String get cloudSyncErrorRetry;
+
+  /// No description provided for @cloudSyncErrorDriveFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Google Drive is full. Free some space and tap to try again.'**
+  String get cloudSyncErrorDriveFull;
+
+  /// No description provided for @cloudSyncErrorThrottled.
+  ///
+  /// In en, this message translates to:
+  /// **'Google is busy. It will retry shortly.'**
+  String get cloudSyncErrorThrottled;
+
+  /// No description provided for @cloudSyncErrorUpdateApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data was saved by a newer version. Update the app.'**
+  String get cloudSyncErrorUpdateApp;
+
+  /// No description provided for @cloudSyncErrorCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'A sync file in Drive is damaged. Nothing was changed.'**
+  String get cloudSyncErrorCorrupt;
+
+  /// No description provided for @cloudSyncConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get cloudSyncConnect;
+
+  /// No description provided for @cloudSyncConnectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Google Drive again to sync.'**
+  String get cloudSyncConnectHint;
+
+  /// No description provided for @cloudSyncReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace what is here'**
+  String get cloudSyncReplaceTitle;
+
+  /// No description provided for @cloudSyncReplaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This device will lose: sessions {sessions}, clips {clips}, teams {teams} and other items {others}. Videos are not deleted. A copy is saved first, and you can restore it from Profile.'**
+  String cloudSyncReplaceBody(int sessions, int clips, int teams, int others);
+
+  /// No description provided for @cloudSyncReplaceIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'The account is empty or is missing a sync file, so nothing here will be deleted: what the account holds is added.'**
+  String get cloudSyncReplaceIncomplete;
+
+  /// No description provided for @cloudSyncReplaceNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on this device will be deleted: the account data is only added and updated.'**
+  String get cloudSyncReplaceNothing;
+
+  /// No description provided for @cloudSyncReplaceConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get cloudSyncReplaceConfirm;
+
+  /// No description provided for @cloudSyncRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore last copy ({time})'**
+  String cloudSyncRestore(String time);
+
+  /// No description provided for @cloudSyncRestoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore copy'**
+  String get cloudSyncRestoreTitle;
+
+  /// No description provided for @cloudSyncRestoreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The data of the copy from {time} comes back: deleted items return and later changes revert to their earlier value. Nothing is deleted, and it will sync to the current account.'**
+  String cloudSyncRestoreBody(String time);
+
+  /// No description provided for @cloudSyncRestoreConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get cloudSyncRestoreConfirm;
+
+  /// No description provided for @cloudSyncRestoreDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy restored'**
+  String get cloudSyncRestoreDone;
+
+  /// No description provided for @cloudSyncRestoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The copy could not be restored'**
+  String get cloudSyncRestoreFailed;
 }
 
 class _AppLocalizationsDelegate

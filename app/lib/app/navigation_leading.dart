@@ -46,13 +46,17 @@ class VincereNavigationLeading extends StatelessWidget {
 
   /// Destinations (path, label, icon) this platform can run; shared with the wide-screen sidebar.
   static List<(String, String, IconData)> destinationsFor(Capabilities caps, AppLocalizations l10n) =>
-      [for (final item in allDestinations) if (_available(item.$1, caps)) (item.$1, _labelFor(item.$1, l10n), item.$2)];
+      [
+        for (final item in allDestinations)
+          if (_available(item.$1, caps))
+            (item.$1, item.$1 == '/viewer' && caps.connectsByRelayOnly ? l10n.webConnectNav : _labelFor(item.$1, l10n), item.$2),
+      ];
 
-  /// Entries this platform cannot run (Camera and YouTube are Android-only) are not offered.
+  /// Entries this platform cannot run (e.g. Camera is Android-only) are not offered.
   static bool _available(String path, Capabilities caps) {
     return switch (path) {
       '/camera' => caps.canCapture,
-      '/youtube' => caps.canUseYoutube,
+      '/youtube' => caps.canUseYoutubeSection,
       '/library' => caps.hasPersistentLibrary,
       _ => true,
     };

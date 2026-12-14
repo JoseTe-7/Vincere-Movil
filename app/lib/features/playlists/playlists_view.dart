@@ -6,6 +6,7 @@ import '../../app/navigation_leading.dart';
 import '../../app/ui_kit.dart';
 import '../../core/gallery_permissions.dart';
 import '../../core/widgets/text_input_dialog.dart';
+import '../../core/capabilities.dart';
 import '../../l10n/app_localizations.dart';
 import '../club_public/club_public_providers.dart';
 import '../club_public/presentation/publish_actions.dart';
@@ -232,7 +233,7 @@ class _DossierPageState extends ConsumerState<DossierPage> {
           LibraryToolbar(
             moreLabel: l10n.toolbarMore,
             actions: [
-              if (ref.watch(clubPublicAvailableProvider))
+              if (ref.watch(capabilitiesProvider).canRenderClips && ref.watch(clubPublicAvailableProvider))
                 ToolbarAction(
                   key: const ValueKey('dossier-publish'),
                   tooltip: l10n.clubPublicPublishAction,
@@ -396,6 +397,11 @@ class _DossierPageState extends ConsumerState<DossierPage> {
                     },
                   ),
           ),
+          if (!ref.watch(capabilitiesProvider).canRenderClips)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: Text(l10n.webLibExportUnavailable, style: theme.textTheme.bodySmall),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: Align(
@@ -406,7 +412,9 @@ class _DossierPageState extends ConsumerState<DossierPage> {
                   minimumSize: const Size(0, 44),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kControlRadius)),
                 ),
-                onPressed: _exporting || dossier.items.isEmpty ? null : () => _export(dossier, byId),
+                onPressed: !ref.watch(capabilitiesProvider).canRenderClips || _exporting || dossier.items.isEmpty
+                    ? null
+                    : () => _export(dossier, byId),
                 icon: _exporting
                     ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.movie_creation_outlined),

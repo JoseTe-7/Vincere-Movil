@@ -1,16 +1,14 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../playlists/clip_filter.dart';
 import '../teams/team_catalog.dart';
 import 'csv_writer.dart';
 import 'export_rows.dart';
+import 'file_delivery.dart';
 import 'sportscode_xml_writer.dart';
 
 enum DataExportFormat { csv, xml }
@@ -52,7 +50,7 @@ List<ExportRow> exportRowsFromClips(
   ];
 }
 
-/// Builds the file for [clips], writes it to the temp directory and opens the share sheet.
+/// Builds the file for [clips] and hands it over ([fileDeliveryProvider]).
 /// Shows a progress SnackBar meanwhile and an error SnackBar when it fails.
 Future<void> exportClipData(
   BuildContext context,
@@ -62,9 +60,34 @@ Future<void> exportClipData(
   required DataExportFormat format,
   String collection = '',
 }) async {
+  final repository = ref.read(teamRepositoryProvider);
+  await _export(context, ref, name: name, format: format, rows: () async {
+    final teams = {for (final t in await TeamCatalog.load(repo: repository)) t.id: t.name};
+    return exportRowsFromClips(clips, teamNames: teams, collection: collection);
+  });
+}
+
+/// Like [exportClipData] for rows that do not come from library clips.
+Future<void> exportRows(
+  BuildContext context,
+  WidgetRef ref, {
+  required String name,
+  required List<ExportRow> rows,
+  required DataExportFormat format,
+}) =>
+    _export(context, ref, name: name, format: format, rows: () async => rows);
+
+Future<void> _export(
+  BuildContext context,
+  WidgetRef ref, {
+  required String name,
+  required DataExportFormat format,
+  required Future<List<ExportRow>> Function() rows,
+}) async {
   final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context);
   final language = Localizations.localeOf(context).languageCode;
+  final deliver = ref.read(fileDeliveryProvider);
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
@@ -76,15 +99,13 @@ Future<void> exportClipData(
       ]),
     ));
   try {
-    final teams = {for (final t in await TeamCatalog.load(repo: ref.read(teamRepositoryProvider))) t.id: t.name};
-    final rows = exportRowsFromClips(clips, teamNames: teams, collection: collection);
-    final now = DateTime.now();
+    final list = await rows();
     final isCsv = format == DataExportFormat.csv;
-    final fileName = exportFileName(name, now, isCsv ? 'csv' : 'xml');
+    final fileName = exportFileName(name, DateTime.now(), isCsv ? 'csv' : 'xml');
     final bytes = isCsv
-        ? csvBytes(buildCsv(rows, separator: csvSeparatorFor(language)))
+        ? csvBytes(buildCsv(list, separator: csvSeparatorFor(language)))
         : utf8.encode(buildSportscodeXml(
-            rows,
+            list,
             untaggedCode: l10n.dataExportUntagged,
             groupPlayer: l10n.dataExportGroupPlayer,
             groupRating: l10n.dataExportGroupRating,
@@ -92,19 +113,8 @@ Future<void> exportClipData(
             groupSession: l10n.dataExportGroupSession,
             groupTeam: l10n.dataExportGroupTeam,
           ));
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/$fileName');
-    try {
-      await file.writeAsBytes(bytes, flush: true);
-      messenger.hideCurrentSnackBar();
-      await SharePlus.instance.share(ShareParams(
-        files: [XFile(file.path, mimeType: isCsv ? 'text/csv' : 'application/xml')],
-      ));
-    } finally {
-      try {
-        if (await file.exists()) await file.delete();
-      } catch (_) {}
-    }
+    messenger.hideCurrentSnackBar();
+    await deliver(fileName, bytes, isCsv ? 'text/csv' : 'application/xml');
   } catch (e) {
     debugPrint('Data export failed: $e');
     messenger

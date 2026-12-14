@@ -1,14 +1,19 @@
+import '../../../core/media/media_store_web.dart';
+import 'clip_drawings_sidecar.dart';
 import 'telestrator_timing.dart';
 
-/// No-op implementation for browser builds, where clips are managed by object URLs/IndexedDB.
+/// Browser builds: layers live in the media store beside library clips; clips held only in memory
+/// (live session) keep none.
 abstract final class ClipDrawingsStorePlatform {
-  static String sidecarPath(String clipPath) => '$clipPath.drawings.json';
+  static final _drawings = SidecarDrawings(createMediaStore());
 
-  static Future<List<Map<String, dynamic>>> load(String clipPath) async => <Map<String, dynamic>>[];
+  static String sidecarPath(String clipPath) => '$clipPath${SidecarDrawings.suffix}';
 
-  static Future<List<TelestratorElement>> loadElements(String clipPath) async => <TelestratorElement>[];
+  static Future<List<Map<String, dynamic>>> load(String clipPath) => _drawings.load(clipPath);
 
-  static Future<bool> isUnreadable(String clipPath) async => false;
+  static Future<List<TelestratorElement>> loadElements(String clipPath) => _drawings.loadElements(clipPath);
+
+  static Future<bool> isUnreadable(String clipPath) => _drawings.isUnreadable(clipPath);
 
   static Future<void> append(
     String clipPath, {
@@ -17,7 +22,8 @@ abstract final class ClipDrawingsStorePlatform {
     required List<Map<String, Object>> strokes,
     String? id,
     TelestratorTiming? timing,
-  }) async {}
+  }) =>
+      _drawings.append(clipPath, atMs: atMs, endMs: endMs, strokes: strokes, id: id, timing: timing);
 
   static Future<void> replaceAt(
     String clipPath, {
@@ -26,15 +32,18 @@ abstract final class ClipDrawingsStorePlatform {
     required List<Map<String, Object>> strokes,
     String? id,
     TelestratorTiming? timing,
-  }) async {}
+  }) =>
+      _drawings.replaceAt(clipPath, atMs: atMs, endMs: endMs, strokes: strokes, id: id, timing: timing);
 
-  static Future<void> upsertLayer(String clipPath, TelestratorElement layer) async {}
+  static Future<void> upsertLayer(String clipPath, TelestratorElement layer) => _drawings.upsertLayer(clipPath, layer);
 
-  static Future<void> removeLayer(String clipPath, String id) async {}
+  static Future<void> removeLayer(String clipPath, String id) => _drawings.removeLayer(clipPath, id);
 
-  static Future<void> saveLayers(String clipPath, List<TelestratorElement> layers) async {}
+  static Future<void> saveLayers(String clipPath, List<TelestratorElement> layers) =>
+      _drawings.saveLayers(clipPath, layers);
 
-  static Future<void> removeAt(String clipPath, {required int atMs, int? endMs, String? id}) async {}
+  static Future<void> removeAt(String clipPath, {required int atMs, int? endMs, String? id}) =>
+      _drawings.removeAt(clipPath, atMs: atMs, endMs: endMs, id: id);
 
-  static Future<void> delete(String clipPath) async {}
+  static Future<void> delete(String clipPath) => _drawings.delete(clipPath);
 }

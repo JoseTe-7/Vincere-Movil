@@ -87,7 +87,7 @@ class _ClipExportActionsState extends ConsumerState<ClipExportActions> {
 
     // Browser clips live as Blob URLs rather than filesystem paths. Keep their existing
     // direct-download behavior behind the same single Export button.
-    if (widget.stored.filePath == null && widget.stored.canDownload) {
+    if (widget.stored.canDownload) {
       if (destination != 0) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Google Drive requiere un archivo local del dispositivo.')),
@@ -257,7 +257,9 @@ class _ClipExportActionsState extends ConsumerState<ClipExportActions> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.stored.filePath == null && !widget.stored.canDownload) return const SizedBox.shrink();
+    final path = widget.stored.filePath;
+    // Empty: the file is on another device.
+    if ((path == null && !widget.stored.canDownload) || path == '') return const SizedBox.shrink();
     return IconButton(
       key: const ValueKey('review-export'),
       tooltip: 'Exportar',

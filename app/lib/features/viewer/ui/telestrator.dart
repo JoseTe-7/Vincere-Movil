@@ -797,7 +797,7 @@ class TelestratorController extends ChangeNotifier {
         if (stroke.width != null) 'width': stroke.width!,
         'opacity': stroke.opacity,
         if (stroke.style != null) 'style': stroke.style!,
-        if (group != null) 'group': group,
+        'group': ?group,
         if (moving) 'role': stroke.track != null ? 'master' : 'child',
         if (moving) 'anchor': <double>[anchors[group]!.dx, anchors[group]!.dy],
         if (stroke.track != null) 'track': stroke.track!.toJson(),
@@ -1324,7 +1324,7 @@ class _TelestratorCanvasState extends State<TelestratorCanvas> {
 
 class _DrawingPainter extends CustomPainter {
   _DrawingPainter(this.controller, this.preview, this.clock, {required this.showHandles})
-      : super(repaint: Listenable.merge([controller, preview, if (clock != null) clock]));
+      : super(repaint: Listenable.merge([controller, preview, ?clock]));
 
   final TelestratorController controller;
   final ValueNotifier<ShapeResult?> preview;

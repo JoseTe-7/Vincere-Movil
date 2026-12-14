@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/widgets/text_input_dialog.dart';
+import '../../l10n/app_localizations.dart';
+import 'cloud_auth.dart';
 import 'google_drive_service.dart';
 
 /// Folder selection is restricted to the account connected from the app's Profile page.
@@ -45,6 +47,16 @@ class _DriveFolderPickerState extends State<_DriveFolderPicker> {
       _path.removeLast();
       _folders = widget.service.listFolders(_currentId);
     });
+  }
+
+  /// The web only opens Google's permission popup from a tap, so the picker offers one.
+  Future<void> _allowFullDrive() async {
+    try {
+      await widget.service.requestAccess(DriveAccess.fullDrive);
+      if (mounted) setState(() => _folders = widget.service.listFolders(_currentId));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
+    }
   }
 
   Future<void> _newFolder() async {
@@ -98,6 +110,19 @@ class _DriveFolderPickerState extends State<_DriveFolderPicker> {
                 child: FutureBuilder<List<DriveFolder>>(
                   future: _folders,
                   builder: (context, snapshot) {
+                    final error = snapshot.error;
+                    if (error is CloudAuthException && error.needsGesture && snapshot.connectionState == ConnectionState.done) {
+                      final l = AppLocalizations.of(context);
+                      return Center(
+                        child: SingleChildScrollView(
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            Text(l.cloudAuthFullDriveExplain, textAlign: TextAlign.center),
+                            const SizedBox(height: 16),
+                            FilledButton(onPressed: _allowFullDrive, child: Text(l.cloudAuthAllowFullDrive)),
+                          ]),
+                        ),
+                      );
+                    }
                     if (snapshot.hasError) return Center(child: Text('No se pudieron cargar las carpetas: ${snapshot.error}'));
                     if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
                     final folders = snapshot.data!;

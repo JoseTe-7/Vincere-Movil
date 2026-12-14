@@ -212,9 +212,8 @@ class MotionTrack {
 /// The element starts at [origin] (its position when the finger went down) and then follows the
 /// finger by the same displacement, so the user can grab anywhere on the picture.
 class MotionRecorder {
-  MotionRecorder({required int startMs, required Offset origin, required Offset fingerStart, List<MotionKey> prefix = const []})
+  MotionRecorder({required int startMs, required Offset origin, required this._fingerStart, List<MotionKey> prefix = const []})
       : _origin = origin,
-        _fingerStart = fingerStart,
         _prefix = List<MotionKey>.of(prefix),
         _raw = [MotionKey(startMs, origin.dx, origin.dy)];
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vincere_handball/app/navigation_leading.dart';
 import 'package:vincere_handball/app/responsive_scaffold.dart';
 
+import '../../core/capabilities.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/library_providers.dart';
 import '../library/presentation/session_picker_view.dart';
@@ -11,6 +12,7 @@ import 'tags/tag_editor_page.dart';
 import 'ui/camera_status.dart';
 import 'ui/connect_view.dart';
 import 'ui/live_control_view.dart';
+import 'ui/web_connect_form.dart';
 import 'viewer_keep_alive.dart';
 import 'viewer_providers.dart';
 
@@ -76,6 +78,7 @@ class ViewerPage extends ConsumerWidget {
       ),
       body: SafeArea(
         child: switch (setup) {
+          ViewerSetup(base: null) when ref.watch(capabilitiesProvider).connectsByRelayOnly => const WebConnectForm(),
           ViewerSetup(base: null) => const AddressForm(),
           ViewerSetup(token: null) => const PairForm(),
           _ => const _Session(),

@@ -88,7 +88,7 @@ void main() {
   });
 
   testWidgets('web hides storage usage', (tester) async {
-    await _pumpViewer(tester, caps: Capabilities.web);
+    await _pumpViewer(tester, caps: Capabilities.lanViewer);
     expect(find.text('Settings'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const ValueKey('settings-section-recording')));
     await tester.tap(find.byKey(const ValueKey('settings-section-recording')));

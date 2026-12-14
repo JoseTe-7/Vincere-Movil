@@ -105,7 +105,7 @@ void main() {
   });
 
   testWidgets('no list or browsing where NSD is unavailable (web)', (tester) async {
-    await pump(tester, capabilities: Capabilities.web);
+    await pump(tester, capabilities: Capabilities.lanViewer);
     expect(listening, isFalse);
     expect(find.text('Cameras on this network'), findsNothing);
     expect(find.byType(TextField), findsOneWidget);

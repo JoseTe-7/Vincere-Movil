@@ -29,7 +29,7 @@ import '../profile/analyst_profile.dart';
 
 // region Injection points (overridden in tests)
 
-/// Android only: the web Viewer keeps the current session in memory (D15).
+/// Not available on web yet (see [libraryStorageAvailableProvider]).
 final libraryDatabaseProvider = Provider<LibraryDatabase>((ref) {
   final prefs = ref.read(sharedPreferencesProvider);
   final db = LibraryDatabase(
@@ -71,7 +71,8 @@ ClubSeed _clubSeedFrom(SharedPreferences prefs) {
 
 /// `<app files>`: the library keeps clips under `clips/<sessionId>/<clipId>.mp4` there.
 final libraryRootProvider = Provider<Future<String> Function()>(
-  (_) => () async => (await getApplicationSupportDirectory()).path,
+  // The browser has no app folder: clips go to the media store under the `clips/...` key.
+  (_) => () async => kIsWeb ? '' : (await getApplicationSupportDirectory()).path,
 );
 
 /// Removes clip files; tests swap it for a recorder.
@@ -79,8 +80,13 @@ final clipFileDeleterProvider = Provider<Future<void> Function(Iterable<String>)
 
 // endregion
 
-/// Whether this Viewer keeps a library: native Android.
-final libraryEnabledProvider = Provider<bool>((ref) => ref.watch(capabilitiesProvider).hasPersistentLibrary);
+/// Whether the library database can be opened on this build (false on the LAN Viewer).
+final libraryStorageAvailableProvider = Provider<bool>((_) => isLibraryStorageSupported);
+
+/// Whether this Viewer keeps a library: the platform offers one and its storage works.
+final libraryEnabledProvider = Provider<bool>(
+  (ref) => ref.watch(capabilitiesProvider).hasPersistentLibrary && ref.watch(libraryStorageAvailableProvider),
+);
 
 // region Active session
 

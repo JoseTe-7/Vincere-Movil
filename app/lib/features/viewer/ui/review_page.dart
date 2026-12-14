@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 import 'package:vincere_handball/app/navigation_leading.dart';
 import 'package:vincere_handball/app/theme.dart';
 
+import '../../../core/capabilities.dart';
 import '../../../l10n/app_localizations.dart';
 import '../clips/clip_transfers.dart';
 import '../clips/clip_drawings.dart';
@@ -114,7 +115,7 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
     super.initState();
     _navigableClips = [
       for (final c in widget.siblingClips)
-        if (c.phase == SessionClipPhase.ready && c.stored != null) c,
+        if (c.phase == SessionClipPhase.ready && c.stored != null && c.stored!.filePath != '') c,
     ];
     if (!_navigableClips.any((c) => c.requestId == widget.clip.requestId)) {
       _navigableClips.insert(0, widget.clip);
@@ -665,7 +666,7 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
                                   await widget.onSaveTags!(requestId, tagIds);
                                   if (mounted) setState(() => _titleOverride = null);
                                 } catch (error) {
-                                  if (!mounted) return;
+                                  if (!context.mounted) return;
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(content: Text('No se pudieron guardar las etiquetas: $error')),
                                   );
@@ -694,7 +695,20 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
                           itemBuilder: (context) => [
                             PopupMenuItem(value: 'tag', child: ListTile(leading: Icon(tag == null ? Icons.sell_outlined : Icons.sell, color: tag?.colour), title: Text(l10n.viewerClipChangeTag), contentPadding: EdgeInsets.zero)),
                             if (widget.onEditMetadata != null) const PopupMenuItem(value: 'edit', child: ListTile(leading: Icon(Icons.edit_note_outlined), title: Text('Editar datos del clip'), contentPadding: EdgeInsets.zero)),
-                            if (stored.filePath != null) const PopupMenuItem(value: 'trim', child: ListTile(leading: Icon(Icons.content_cut), title: Text('Recortar y anotar'), contentPadding: EdgeInsets.zero)),
+                            if (stored.filePath != null)
+                              PopupMenuItem(
+                                key: const ValueKey('review-trim'),
+                                value: 'trim',
+                                // The editor renders with the native pipeline: say why it is off.
+                                enabled: ref.read(capabilitiesProvider).canRenderClips,
+                                child: ListTile(
+                                  enabled: ref.read(capabilitiesProvider).canRenderClips,
+                                  leading: const Icon(Icons.content_cut),
+                                  title: const Text('Recortar y anotar'),
+                                  subtitle: ref.read(capabilitiesProvider).canRenderClips ? null : Text(l10n.webLibEditorUnavailable),
+                                  contentPadding: EdgeInsets.zero,
+                                ),
+                              ),
                           ],
                         ),
                         ClipExportActions(

@@ -37,7 +37,7 @@ class ClubProfileSection extends ConsumerWidget {
           key: const ValueKey('club-name-tile'),
           icon: Icons.shield_outlined,
           title: l10n.clubNameLabel,
-          subtitle: club.name,
+          subtitle: club.name == kDefaultClubName ? l10n.clubNameDefault : club.name,
           chevron: scope.isClubAdmin,
           onTap: scope.isClubAdmin ? () => _rename(context, ref, club) : null,
         ),

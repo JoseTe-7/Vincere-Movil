@@ -253,7 +253,7 @@ class QuickTagState {
     final all = {for (final p in allPads) p.id: p};
     final chosen = <QuickTagPadData>[
       for (final id in activePads.toSet())
-        if (all[id] case final pad?) pad,
+        ?all[id],
     ];
     return chosen.isEmpty ? [all[mainPadId]!] : chosen;
   }

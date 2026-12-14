@@ -49,7 +49,7 @@ void main() {
   });
 
   testWidgets('web keeps the menu and offers only the supported Viewer role', (tester) async {
-    await _pumpApp(tester, caps: Capabilities.web);
+    await _pumpApp(tester, caps: Capabilities.lanViewer);
     expect(find.byKey(const Key('home-greeting')), findsOneWidget);
     expect(find.text('Add camera'), findsNothing);
     expect(find.text('Connect to camera'), findsOneWidget);
@@ -121,7 +121,7 @@ void main() {
   });
 
   testWidgets('a saved Camera role is not shown where capture is unavailable', (tester) async {
-    await _pumpApp(tester, caps: Capabilities.web, saved: {'role': 'camera'});
+    await _pumpApp(tester, caps: Capabilities.lanViewer, saved: {'role': 'camera'});
     expect(find.byKey(const Key('home-greeting')), findsOneWidget);
     expect(find.text('Add camera'), findsNothing);
     expect(find.text('Connect to camera'), findsOneWidget);

@@ -36,13 +36,13 @@ final clubProvider = StreamProvider<ClubRow?>((ref) async* {
 final clubCoachesProvider = StreamProvider<List<CoachProfileRow>>((ref) {
   final club = ref.watch(clubProvider).value;
   if (club == null) return Stream.value(const []);
-  return ref.watch(clubRepositoryProvider).watchCoaches(club.id);
+  return ref.watch(clubRepositoryProvider).watchCoaches();
 });
 
 final clubAssignmentsProvider = StreamProvider<List<TeamAssignmentRow>>((ref) {
   final club = ref.watch(clubProvider).value;
   if (club == null) return Stream.value(const []);
-  return ref.watch(clubRepositoryProvider).watchAssignments(club.id);
+  return ref.watch(clubRepositoryProvider).watchAssignments();
 });
 
 /// The coach profile the app is used as. Null: the owner of this device's profile.

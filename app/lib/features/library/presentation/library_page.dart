@@ -17,9 +17,12 @@ import 'package:vincere_handball/app/theme.dart';
 import 'package:vincere_handball/app/ui_kit.dart';
 import '../../../core/widgets/text_input_dialog.dart';
 
+import '../../../core/capabilities.dart';
 import '../../../core/gallery_permissions.dart';
+import '../../../core/media/media_store.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../viewer/clips/clip_batch_export.dart';
+import '../../viewer/clips/clip_store.dart' show PreparableClip;
 import '../../viewer/clips/clip_drawings.dart';
 import '../../viewer/clips/clip_intro_config.dart';
 import '../../viewer/clips/export_preferences.dart';
@@ -58,6 +61,8 @@ import '../../quicktag/quick_tag_pad.dart' show ratingColor, ratingIcon;
 import '../labels.dart';
 import 'session_picker_view.dart';
 import 'session_stats.dart';
+import 'clip_availability.dart';
+import 'video_import.dart';
 import 'templates_page.dart';
 
 /// Imports a Drive training folder as a new local session. The originals in Drive are never changed.
@@ -234,6 +239,85 @@ Future<void> _importTrainingFromDrive(BuildContext context, WidgetRef ref) async
   }
 }
 
+/// Web: copies MP4 files of this computer into session [sessionId], or into a new one.
+Future<void> _importLocalVideos(BuildContext context, WidgetRef ref, {String? sessionId}) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final store = ref.read(mediaStoreProvider);
+  final db = ref.read(libraryDatabaseProvider);
+  final probe = ref.read(videoDurationProbeProvider);
+  final author = ref.read(authorStampProvider);
+  final profile = ref.read(analystProfileProvider);
+  final activeTeamId = ref.read(activeTeamIdProvider);
+  SessionRow? created;
+  var done = 0;
+  var total = 0;
+  try {
+    final picked = await ref.read(videoFilePickerProvider)();
+    if (picked.isEmpty) return;
+    final files = picked.where(isImportableVideo).toList();
+    if (files.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.webLibImportOnlyMp4)));
+      return;
+    }
+    total = files.length;
+    var target = sessionId;
+    if (target == null) {
+      created = await db.createSession(
+        name: l10n.webLibImportSessionName(DateFormat.yMMMd(l10n.localeName).add_Hm().format(DateTime.now())),
+        type: SessionType.other,
+        author: profile.authorLabel,
+        authorId: profile.analystId,
+        teamId: activeTeamId,
+      );
+      target = created.id;
+      // The team filter reads the assignments, not only the session row.
+      if (activeTeamId != null) {
+        await TeamCatalog.setSessionTeam(target, activeTeamId, db: db);
+        ref.invalidate(sessionTeamAssignmentsProvider);
+      }
+    }
+    await importVideos(
+      db: db,
+      store: store,
+      sessionId: target,
+      files: files,
+      durationOf: probe,
+      author: author,
+      onProgress: (index) {
+        done = index;
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            duration: const Duration(minutes: 10),
+            content: Text(l10n.webLibImporting(index + 1, files.length)),
+          ));
+      },
+    );
+    final used = await mediaSpaceUsed(store);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(used != null && used >= mediaSpaceWarning
+            ? l10n.webLibSpaceLow((used * 100).round())
+            : l10n.webLibImported(files.length)),
+      ));
+  } catch (e) {
+    debugPrint('Video import failed: $e');
+    // A new session with nothing in it is of no use.
+    if (created != null && done == 0 && total > 0) {
+      try {
+        await db.deleteSession(created.id);
+      } catch (_) {}
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(e is MediaQuotaExceededException ? l10n.webLibNoSpace : l10n.webLibImportFailed),
+      ));
+  }
+}
+
 /// Library (SPEC §5.1.6), Android: sessions, newest first, with team filtering and direct management.
 class LibraryPage extends ConsumerStatefulWidget {
   const LibraryPage({super.key, this.initialTab = 0});
@@ -291,9 +375,11 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         rawFilter != null && rawFilter != _unassignedFilter && !teamById.containsKey(rawFilter) ? null : rawFilter;
     final assignments = ref.watch(sessionTeamAssignmentsProvider).value ?? const <String, String>{};
     // The club's public library tab exists only for a club with a linked shared folder.
-    final publicAvailable = ref.watch(clubPublicAvailableProvider);
+    // Publishing, the club library and the Drive import need the native file pipeline.
+    final native = ref.watch(capabilitiesProvider).canRenderClips;
+    final publicAvailable = native && ref.watch(clubPublicAvailableProvider);
     final canLinkPublic =
-        !publicAvailable && ref.watch(libraryEnabledProvider) && ref.watch(clubProvider.select((c) => c.value != null));
+        native && !publicAvailable && ref.watch(libraryEnabledProvider) && ref.watch(clubProvider.select((c) => c.value != null));
     final tabCount = publicAvailable ? 3 : 2;
 
     return ResponsiveScaffold(
@@ -337,12 +423,20 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                     icon: Icons.groups_outlined,
                     onPressed: () => showClubPublicFolderSheet(context),
                   ),
-                ToolbarAction(
-                  key: const ValueKey('library-import-drive'),
-                  tooltip: l10n.libraryImportTooltip,
-                  icon: Icons.cloud_download_outlined,
-                  onPressed: () => _importTrainingFromDrive(context, ref),
-                ),
+                if (native)
+                  ToolbarAction(
+                    key: const ValueKey('library-import-drive'),
+                    tooltip: l10n.libraryImportTooltip,
+                    icon: Icons.cloud_download_outlined,
+                    onPressed: () => _importTrainingFromDrive(context, ref),
+                  )
+                else
+                  ToolbarAction(
+                    key: const ValueKey('library-import-video'),
+                    tooltip: l10n.webLibImportVideos,
+                    icon: Icons.upload_file_outlined,
+                    onPressed: () => _importLocalVideos(context, ref),
+                  ),
                 ToolbarAction(
                   tooltip: l10n.libraryTemplatesTitle,
                   icon: Icons.sell_outlined,
@@ -691,7 +785,8 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
   }
 
   /// Uploads the current session to Drive as original clips or as one concatenated MP4.
-  Future<void> _uploadToDrive(List<ClipEntry> clips, Map<String, ViewerTag> labels) async {
+  Future<void> _uploadToDrive(List<ClipEntry> all, Map<String, ViewerTag> labels) async {
+    final clips = _available(all);
     if (clips.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).libraryNoVideosYet)));
       return;
@@ -714,10 +809,20 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
     );
   }
 
+  /// The clips whose file is on this device: the only ones that can be exported or published.
+  List<ClipEntry> _available(List<ClipEntry> clips) =>
+      [for (final e in clips) if (clipFileAvailable(e.clip.filePath)) e];
+
   Future<void> _chooseSelectedExportDestination(
-    List<ClipEntry> clips,
+    List<ClipEntry> all,
     Map<String, ViewerTag> labels,
   ) async {
+    final clips = _available(all);
+    if (!clips.any((e) => _selected.contains(e.clip.id))) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).webLibUnavailableHere)));
+      return;
+    }
     // Step 1: destination.
     final destination = await showActionSheet<int>(
       context,
@@ -1004,7 +1109,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
   /// Publishes the selected clips for the club's staff (team and category are asked first).
   Future<void> _publishSelected(List<ClipEntry> clips) async {
     final ids = [
-      for (final e in clips)
+      for (final e in _available(clips))
         if (_selected.contains(e.clip.id)) e.clip.id,
     ];
     if (ids.isEmpty) return;
@@ -1023,7 +1128,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
         ref,
         subject: AppLocalizations.of(context).clubPublicSubjectSession(_sessionName),
         clipIds: [
-          for (final e in [...clips]..sort((a, b) => a.clip.requestedAt.compareTo(b.clip.requestedAt))) e.clip.id,
+          for (final e in _available(clips)..sort((a, b) => a.clip.requestedAt.compareTo(b.clip.requestedAt))) e.clip.id,
         ],
         collectionName: _sessionName,
         collectionKind: publishKindSession,
@@ -1445,6 +1550,26 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
     if (message != null) messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
+  void _showUnavailable() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).webLibUnavailableHere)));
+  }
+
+  /// Resolves the video address where that is asynchronous; false when the file is gone.
+  Future<bool> _prepare(SessionClip clip) async {
+    if (clip.stored case final PreparableClip stored) {
+      try {
+        await stored.prepare();
+      } catch (e) {
+        debugPrint('Clip ${clip.clipId} is not readable: $e');
+        return false;
+      }
+    }
+    return true;
+  }
+
   /// Opens the review with the clip's tag seeded, so it shows and changes are saved back. Its tag
   /// picker offers the tags of this session's template.
   Future<void> _open(ClipEntry e, Map<String, ViewerTag> labels, {required List<ClipEntry> siblings}) async {
@@ -1454,13 +1579,17 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
       ...labels,
       for (final l in [...?choices?.tags]) l.id: l,
     });
+    if (!clipFileAvailable(e.clip.filePath)) return _showUnavailable();
     final clip = sessionClipFromEntry(e);
+    if (!await _prepare(clip)) return _showUnavailable();
     final siblingClips = <SessionClip>[];
-    for (final entry in siblings) {
-      final sibling = sessionClipFromEntry(entry);
+    for (final entry in _available(siblings)) {
+      final sibling = entry.clip.id == e.clip.id ? clip : sessionClipFromEntry(entry);
+      if (!identical(sibling, clip) && !await _prepare(sibling)) continue;
       siblingClips.add(sibling);
       ref.read(clipTagsProvider.notifier).setMany(sibling.requestId, entry.tagIds);
     }
+    if (!mounted) return;
     await Navigator.of(context).push(ReviewPage.route(
       clip,
       sessionId: widget.session.id,
@@ -1487,7 +1616,8 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
     ref.watch(clipLabelWriterProvider);
     final clips = ref.watch(sessionClipsProvider(widget.session.id)).value ?? const <ClipEntry>[];
     final labels = ref.watch(libraryLabelsProvider).value ?? const <String, ViewerTag>{};
-    final publicAvailable = ref.watch(clubPublicAvailableProvider);
+    final native = ref.watch(capabilitiesProvider).canRenderClips;
+    final publicAvailable = native && ref.watch(clubPublicAvailableProvider);
     final isGrid = ref.watch(libraryGridViewProvider);
     final sortOrder = ref.watch(libraryClipSortProvider);
     final players = ref.watch(playerDirectoryProvider);
@@ -1568,10 +1698,10 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                         actions: [
                           ToolbarAction(
                             key: const ValueKey('library-export-selected-unified'),
-                            tooltip: l10n.libraryExport,
+                            tooltip: native ? l10n.libraryExport : l10n.webLibExportUnavailable,
                             icon: Icons.ios_share_rounded,
                             busy: _exporting,
-                            onPressed: () => _chooseSelectedExportDestination(clips, labels),
+                            onPressed: native ? () => _chooseSelectedExportDestination(clips, labels) : null,
                           ),
                           ToolbarAction(
                             key: const ValueKey('library-delete-selected'),
@@ -1610,12 +1740,20 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                           ..clear()
                           ..addAll([for (final e in shown) e.clip.id])),
                   ),
-                  ToolbarAction(
-                    key: const ValueKey('library-configure-intros'),
-                    tooltip: l10n.libraryExportSettings,
-                    icon: Icons.tune_rounded,
-                    onPressed: _exporting ? null : () => _configureIntros(labels),
-                  ),
+                  if (native)
+                    ToolbarAction(
+                      key: const ValueKey('library-configure-intros'),
+                      tooltip: l10n.libraryExportSettings,
+                      icon: Icons.tune_rounded,
+                      onPressed: _exporting ? null : () => _configureIntros(labels),
+                    )
+                  else
+                    ToolbarAction(
+                      key: const ValueKey('library-import-video'),
+                      tooltip: l10n.webLibImportVideos,
+                      icon: Icons.upload_file_outlined,
+                      onPressed: () => _importLocalVideos(context, ref, sessionId: widget.session.id),
+                    ),
                   if (publicAvailable)
                     ToolbarAction(
                       key: const ValueKey('library-publish-session'),
@@ -1623,13 +1761,14 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                       icon: Icons.groups_outlined,
                       onPressed: _exporting || clips.isEmpty ? null : () => _publishSession(clips),
                     ),
-                  ToolbarAction(
-                    key: const ValueKey('library-upload-drive'),
-                    tooltip: l10n.libraryUploadSession,
-                    icon: Icons.cloud_upload_outlined,
-                    busy: _exporting,
-                    onPressed: clips.isEmpty ? null : () => _uploadToDrive(clips, labels),
-                  ),
+                  if (native)
+                    ToolbarAction(
+                      key: const ValueKey('library-upload-drive'),
+                      tooltip: l10n.libraryUploadSession,
+                      icon: Icons.cloud_upload_outlined,
+                      busy: _exporting,
+                      onPressed: clips.isEmpty ? null : () => _uploadToDrive(clips, labels),
+                    ),
                   dataExportToolbarAction(
                     context,
                     ref,
@@ -1711,6 +1850,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                                       filePath: c.filePath,
                                       title: c.title ?? clipName(l10n, tag, c.requestedAt),
                                       subtitle: [
+                                        if (!clipFileAvailable(c.filePath)) l10n.webLibUnavailableHere,
                                         l10n.viewerClipDuration(seconds),
                                         DateFormat.yMMMd(l10n.localeName).format(c.requestedAt),
                                         ?playerOf(e),
@@ -1766,6 +1906,7 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
                                       children: [
                                         Text(
                                           [
+                                            if (!clipFileAvailable(c.filePath)) l10n.webLibUnavailableHere,
                                             l10n.viewerClipDuration(seconds),
                                             DateFormat.yMMMd(l10n.localeName).add_Hm().format(c.requestedAt),
                                             if (clipTags.isNotEmpty) clipTags.map((t) => t.label(l10n)).join(', '),
@@ -1981,7 +2122,18 @@ class _ClipArtwork extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        ClipThumbnail(filePath: filePath),
+        if (clipFileAvailable(filePath))
+          ClipThumbnail(filePath: filePath)
+        else
+          ColoredBox(
+            key: const ValueKey('library-clip-unavailable'),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            child: Center(
+              child: Icon(Icons.cloud_off_outlined,
+                  semanticLabel: AppLocalizations.of(context).webLibUnavailableHere,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
+          ),
         Positioned(
           top: compact ? 3 : 6,
           left: compact ? 3 : 6,

@@ -8,9 +8,7 @@ import 'public_storage.dart';
 /// folder and shares it in Drive with the other coaches' Google accounts; the folder link (or its id,
 /// shown as the "club code") is what the other coaches paste to link the same folder on their device.
 class PublicFolderService {
-  PublicFolderService({required LibraryDatabase db, required PublicStorage storage})
-      : _db = db,
-        _storage = storage;
+  PublicFolderService({required this._db, required this._storage});
 
   final LibraryDatabase _db;
   final PublicStorage _storage;

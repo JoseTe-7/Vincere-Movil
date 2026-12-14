@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../../profile/cloud_auth.dart';
 import '../../profile/google_drive_service.dart';
 import '../domain/club_publish_repository.dart';
 import 'public_storage.dart';
@@ -133,6 +134,7 @@ class DrivePublicStorage implements PublicStorage {
 /// Turns anything the Drive stack throws into a [ClubPublicException] of the right kind.
 ClubPublicException mapDriveError(Object error) {
   if (error is ClubPublicException) return error;
+  if (error is CloudAuthException) return ClubPublicException(ClubPublicErrorKind.notConnected, error.message);
   if (error is GoogleDriveException) {
     final status = error.statusCode;
     // Drive answers 403 also for "too many requests": that is a retry, not a missing permission.

@@ -41,6 +41,8 @@ class ViewerKeepAliveNotifier extends Notifier<bool> with WidgetsBindingObserver
   }
 
   @override
+  // Calling it `state` would shadow the notifier's state.
+  // ignore: avoid_renaming_method_parameters
   void didChangeAppLifecycleState(AppLifecycleState lifecycle) {
     if (!ref.mounted) return;
     if (lifecycle == AppLifecycleState.resumed) {

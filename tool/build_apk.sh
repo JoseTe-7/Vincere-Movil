@@ -5,10 +5,10 @@
 #   tool/build_apk.sh --release  # release APK
 #   tool/build_apk.sh --release --split-per-abi  # one release APK per CPU architecture
 #
-# 1. `flutter build web --release --no-web-resources-cdn`: CanvasKit and the other engine
+# 1. `flutter build web --release --no-web-resources-cdn` (lan flavor): CanvasKit and the other engine
 #    resources are copied into build/web instead of being loaded from Google's CDN, because
 #    the Camera has no Internet and browsers fetch everything from it.
-# 2. Check the bundle references no external host (see check below).
+# 2. Check the bundle references no external host (tool/check_web_bundle.sh).
 # 3. Copy app/build/web to app/android/app/src/main/assets/web_viewer/ (Android native
 #    assets, git-ignored), minus debug symbols. Not Flutter assets: the web build would then
 #    contain the previous bundle recursively.
@@ -46,29 +46,13 @@ if [ "${#dart_defines[@]}" -eq 0 ]; then
   echo "WARNING: no GOOGLE_SERVER_CLIENT_ID / dart_defines.json: Google Drive sign-in will not work in this APK." >&2
 fi
 
-echo "==> flutter build web --release --no-web-resources-cdn"
-flutter build web --release --no-web-resources-cdn
+# The bundle the Camera serves is the offline `lan` flavor: no Google defines, no drift web files.
+echo "==> flutter build web --release --no-web-resources-cdn (lan flavor)"
+flutter build web --release --no-web-resources-cdn --dart-define=VINCERE_WEB_FLAVOR=lan
+bash "$repo_root/tool/strip_lan_bundle.sh" "$web_out"
 
-# The bundle must not reach out to the Internet. Two Google URLs are compiled in as defaults and
-# are neutralized, so they are removed before the search:
-# - www.gstatic.com/flutter-canvaskit in flutter.js: only used when useLocalCanvasKit is false.
-# - fonts.gstatic.com/s/ in main.dart.js: default fontFallbackBaseUrl, overridden in
-#   web/flutter_bootstrap.js.
-echo "==> Checking the web bundle for external hosts"
-external='gstatic\.com|googleapis\.com|fonts\.google|unpkg\.com|jsdelivr\.net'
-neutralized='https://www\.gstatic\.com/flutter-canvaskit|https://fonts\.gstatic\.com/s/'
-grep -q '"useLocalCanvasKit":true' "$web_out/flutter_bootstrap.js" \
-  || { echo "ERROR: flutter_bootstrap.js does not use local CanvasKit." >&2; exit 1; }
-grep -q 'fontFallbackBaseUrl' "$web_out/flutter_bootstrap.js" \
-  || { echo "ERROR: flutter_bootstrap.js does not override fontFallbackBaseUrl." >&2; exit 1; }
-hits="$(find "$web_out" -type f ! -name '*.symbols' -print0 \
-  | xargs -0 sed -E "s#${neutralized}##g" | grep -aoE ".{0,60}(${external}).{0,60}" || true)"
-if [ -n "$hits" ]; then
-  echo "$hits" >&2
-  echo "ERROR: the web bundle references an external host." >&2
-  exit 1
-fi
-echo "    clean"
+# The bundle must not reach out to the Internet.
+bash "$repo_root/tool/check_web_bundle.sh" "$web_out"
 
 echo "==> Copying $web_out -> $assets_dir"
 rm -rf "$assets_dir"

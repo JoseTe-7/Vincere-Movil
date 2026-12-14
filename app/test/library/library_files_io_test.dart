@@ -18,7 +18,7 @@ void main() {
     final drawingsBackup = File('${video.path}.drawings.json.bak');
     await video.writeAsBytes([1, 2, 3]);
     await thumbnail.writeAsBytes([4, 5, 6]);
-    await drawings.writeAsString('{\"version\":1,\"drawings\":[]}');
+    await drawings.writeAsString('{"version":1,"drawings":[]}');
     await drawingsTemp.writeAsString('partial');
     await drawingsBackup.writeAsString('backup');
 
