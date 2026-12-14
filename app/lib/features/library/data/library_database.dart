@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../analysis/domain/analysis_kind.dart';
 import '../../club/club_role.dart';
 import 'author_stamp.dart';
 import 'clip_meta.dart';
@@ -338,18 +339,61 @@ class MediaAssets extends Table {
   Set<Column<Object>> get primaryKey => {clipId};
 }
 
-/// v11: a moment marked on a video that is not stored here (YouTube). [sessionId] is
-/// `yt:<videoId>` and has no foreign key.
+/// v12: an analysis project: a YouTube video being marked, or a match tagged live without video.
+/// [id] is `yt:<videoId>` or `live:<uuid>`. Its marks are the [LinkedMoments] with that
+/// `sessionId`; no foreign keys (projects and marks arrive by sync in any order).
+@DataClassName('AnalysisProjectRow')
+class AnalysisProjects extends Table {
+  TextColumn get id => text()();
+  TextColumn get kind => textEnum<AnalysisKind>()();
+  TextColumn get title => text()();
+
+  /// The video; a live project has none until it is linked to one.
+  TextColumn get videoId => text().nullable()();
+  TextColumn get url => text().nullable()();
+
+  /// Opaque id of the team (see [Teams]).
+  TextColumn get teamId => text().nullable()();
+  TextColumn get opponent => text().nullable()();
+  TextColumn get clubId => text().nullable()();
+  TextColumn get authorName => text().nullable()();
+
+  /// Install that runs the live clock (only it may resume the match).
+  TextColumn get ownerDeviceId => text().nullable()();
+
+  /// Live match clock: wall-clock milliseconds since epoch.
+  IntColumn get kickoffEpochMs => integer().nullable()();
+  IntColumn get firstHalfEndEpochMs => integer().nullable()();
+  IntColumn get secondHalfKickoffEpochMs => integer().nullable()();
+  IntColumn get matchEndEpochMs => integer().nullable()();
+  IntColumn get halfDurationMs => integer().nullable()();
+
+  /// Video position of each kickoff, set when synchronizing a live project with its video.
+  IntColumn get anchorFirstMs => integer().nullable()();
+  IntColumn get anchorSecondMs => integer().nullable()();
+
+  /// Where the player was left on this device (never synced).
+  IntColumn get lastPositionMs => integer().nullable()();
+  BoolColumn get isMatchActive => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// v11: a moment marked on a video that is not stored here (YouTube) or, since v12, during a live
+/// match. [sessionId] is the id of its [AnalysisProjects] row and has no foreign key.
 @DataClassName('LinkedMomentRow')
 @TableIndex(name: 'linked_moments_source', columns: {#sourceRef})
 class LinkedMoments extends Table {
   TextColumn get id => text()();
   TextColumn get sessionId => text()();
 
-  /// Only 'youtube' for now.
+  /// 'youtube' or 'live' (see [youtubeSourceType] and [liveSourceType]).
   TextColumn get sourceType => text()();
 
-  /// The video id.
+  /// The video id; for a live mark, the project id.
   TextColumn get sourceRef => text()();
   IntColumn get startMs => integer()();
   IntColumn get endMs => integer()();
@@ -360,6 +404,30 @@ class LinkedMoments extends Table {
   TextColumn get authorName => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
+
+  // v12, all null in older marks (instant = startMs, pre = 0, post = endMs - startMs).
+
+  /// The marked instant (video position, or time since the kickoff): [startMs] and [endMs] are
+  /// derived from it.
+  IntColumn get instantMs => integer().nullable()();
+  IntColumn get preMs => integer().nullable()();
+  IntColumn get postMs => integer().nullable()();
+
+  /// Fine tuning on the video, kept when synchronizing again.
+  IntColumn get adjustMs => integer().nullable()();
+
+  /// Half of the match, 1 or 2.
+  IntColumn get period => integer().nullable()();
+
+  /// JSON list of player ids; a clip takes the first one.
+  TextColumn get playerIdsJson => text().nullable()();
+
+  /// A `ClipRating` name.
+  TextColumn get rating => text().nullable()();
+  TextColumn get note => text().nullable()();
+
+  /// Wall-clock time of the tap, milliseconds since epoch.
+  IntColumn get taggedAtEpochMs => integer().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -439,6 +507,7 @@ class ClipEntry {
     SyncRemoteState,
     MediaAssets,
     LinkedMoments,
+    AnalysisProjects,
   ],
 )
 class LibraryDatabase extends _$LibraryDatabase {
@@ -468,8 +537,9 @@ class LibraryDatabase extends _$LibraryDatabase {
   /// 9: published clips cache the thumbnail file id and the stable collection id.
   /// 10: club at scale: team gender/Drive folder, published scope/kind, [contentLinks], clip provenance.
   /// 11: Drive sync journal and remote state, media assets and linked (YouTube) moments.
+  /// 12: analysis projects (YouTube and live matches) and the v12 columns of the moments.
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -497,6 +567,7 @@ class LibraryDatabase extends _$LibraryDatabase {
           if (from < 9 && to >= 9) await _migrateCloudIndex(m);
           if (from < 10 && to >= 10) await _migrateClubScale(m);
           if (from < 11 && to >= 11) await _migrateSync(m);
+          if (from < 12 && to >= 12) await _migrateAnalysis(m);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -1184,6 +1255,46 @@ class LibraryDatabase extends _$LibraryDatabase {
     await m.createTable(linkedMoments);
     await customStatement('CREATE INDEX IF NOT EXISTS linked_moments_source ON linked_moments (source_ref)');
   }
+
+  /// v11 to v12: [analysisProjects], new nullable columns of the moments and one project per
+  /// already marked video. No mark is rewritten or removed. Idempotent (PRAGMA table_info): the
+  /// v11 step of this same upgrade already creates the moments with the new columns.
+  Future<void> _migrateAnalysis(Migrator m) async {
+    await m.createTable(analysisProjects);
+    final columns = {
+      for (final r in await customSelect('PRAGMA table_info(linked_moments)').get()) r.read<String>('name'),
+    };
+    for (final column in <GeneratedColumn<Object>>[
+      linkedMoments.instantMs,
+      linkedMoments.preMs,
+      linkedMoments.postMs,
+      linkedMoments.adjustMs,
+      linkedMoments.period,
+      linkedMoments.playerIdsJson,
+      linkedMoments.rating,
+      linkedMoments.note,
+      linkedMoments.taggedAtEpochMs,
+    ]) {
+      if (!columns.contains(column.name)) await m.addColumn(linkedMoments, column);
+    }
+    await insertMissingAnalysisProjects();
+  }
+
+  /// Creates the project of every mark that has none (older data, or marks received by sync from
+  /// an older app). Returns how many were created.
+  Future<int> insertMissingAnalysisProjects() => customUpdate(
+        'INSERT OR IGNORE INTO analysis_projects '
+        '(id, kind, title, video_id, url, is_match_active, created_at, updated_at) '
+        "SELECT session_id, CASE WHEN live THEN 'live' ELSE 'youtube' END, "
+        'CASE WHEN live THEN session_id ELSE video END, '
+        'CASE WHEN live THEN NULL ELSE video END, '
+        "CASE WHEN live THEN NULL ELSE 'https://youtu.be/' || video END, "
+        '0, created, updated FROM ('
+        "SELECT session_id, MAX(source_type = 'live') AS live, MIN(source_ref) AS video, "
+        'MIN(created_at) AS created, MAX(updated_at) AS updated FROM linked_moments GROUP BY session_id)',
+        updates: {analysisProjects},
+        updateKind: UpdateKind.insert,
+      );
 
   // region Linked moments
 

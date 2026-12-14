@@ -26,6 +26,7 @@ class VincereNavigationLeading extends StatelessWidget {
     ('/camera', Icons.videocam_outlined),
     ('/viewer', Icons.replay),
     ('/youtube', Icons.smart_display_outlined),
+    ('/live-tag', Icons.timer_outlined),
     ('/library', Icons.video_library_outlined),
     ('/teams', Icons.groups_outlined),
     ('/profile', Icons.account_circle_outlined),
@@ -37,6 +38,7 @@ class VincereNavigationLeading extends StatelessWidget {
         '/camera' => l10n.navCamera,
         '/viewer' => l10n.navViewer,
         '/youtube' => l10n.navYoutube,
+        '/live-tag' => l10n.livetagNav,
         '/library' => l10n.navLibrary,
         '/teams' => l10n.navTeams,
         '/profile' => l10n.navProfile,
@@ -57,6 +59,7 @@ class VincereNavigationLeading extends StatelessWidget {
     return switch (path) {
       '/camera' => caps.canCapture,
       '/youtube' => caps.canUseYoutubeSection,
+      '/live-tag' => caps.canTagLive,
       '/library' => caps.hasPersistentLibrary,
       _ => true,
     };

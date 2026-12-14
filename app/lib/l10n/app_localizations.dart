@@ -7794,6 +7794,1386 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The copy could not be restored'**
   String get cloudSyncRestoreFailed;
+
+  /// No description provided for @ytpContinueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue a saved project'**
+  String get ytpContinueTitle;
+
+  /// No description provided for @ytpAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved projects'**
+  String get ytpAllTitle;
+
+  /// No description provided for @ytpSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get ytpSeeAll;
+
+  /// No description provided for @ytpSeeLess.
+  ///
+  /// In en, this message translates to:
+  /// **'See fewer'**
+  String get ytpSeeLess;
+
+  /// No description provided for @ytpNoProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved projects yet.'**
+  String get ytpNoProjects;
+
+  /// No description provided for @ytpOpenProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Open project'**
+  String get ytpOpenProject;
+
+  /// No description provided for @ytpMarkCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No marks} =1{1 mark} other{{count} marks}}'**
+  String ytpMarkCount(int count);
+
+  /// No description provided for @ytpNoTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'No team'**
+  String get ytpNoTeam;
+
+  /// No description provided for @ytpKindYoutube.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube'**
+  String get ytpKindYoutube;
+
+  /// No description provided for @ytpKindLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live match'**
+  String get ytpKindLive;
+
+  /// No description provided for @ytpSectionMarkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark a video'**
+  String get ytpSectionMarkTitle;
+
+  /// No description provided for @ytpSectionMarkDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch the video here and save marks in a project.'**
+  String get ytpSectionMarkDesc;
+
+  /// No description provided for @ytpSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save project'**
+  String get ytpSave;
+
+  /// No description provided for @ytpSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Project saved'**
+  String get ytpSaved;
+
+  /// No description provided for @ytpAutosaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved automatically'**
+  String get ytpAutosaved;
+
+  /// No description provided for @ytpSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The project could not be saved.'**
+  String get ytpSaveFailed;
+
+  /// No description provided for @ytpAlreadyExists.
+  ///
+  /// In en, this message translates to:
+  /// **'This video already had a project: it has been opened.'**
+  String get ytpAlreadyExists;
+
+  /// No description provided for @ytpNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Project title'**
+  String get ytpNameLabel;
+
+  /// No description provided for @ytpDefaultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube {videoId}'**
+  String ytpDefaultTitle(String videoId);
+
+  /// No description provided for @ytpRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get ytpRename;
+
+  /// No description provided for @ytpTeamLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get ytpTeamLabel;
+
+  /// No description provided for @ytpOpponentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Opponent'**
+  String get ytpOpponentLabel;
+
+  /// No description provided for @ytpDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Project details'**
+  String get ytpDetails;
+
+  /// No description provided for @ytpDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete project'**
+  String get ytpDelete;
+
+  /// No description provided for @ytpDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this project?'**
+  String get ytpDeleteTitle;
+
+  /// No description provided for @ytpDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{The project will be deleted.} =1{The project and its mark will be deleted. Clips already exported are kept.} other{The project and its {count} marks will be deleted. Clips already exported are kept.}}'**
+  String ytpDeleteBody(int count);
+
+  /// No description provided for @ytpDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get ytpDeleteConfirm;
+
+  /// No description provided for @ytpCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get ytpCancel;
+
+  /// No description provided for @ytpDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Project deleted'**
+  String get ytpDeleted;
+
+  /// No description provided for @ytpNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This project no longer exists.'**
+  String get ytpNotFound;
+
+  /// No description provided for @ytpVideoUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This video is private or cannot be played here. Your marks are still available to review and export.'**
+  String get ytpVideoUnavailable;
+
+  /// No description provided for @ytpNoVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'No video linked yet.'**
+  String get ytpNoVideo;
+
+  /// No description provided for @ytpResumedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Resumed at {time}'**
+  String ytpResumedAt(String time);
+
+  /// No description provided for @ytpPlayerUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'The embedded player is not available on this device.'**
+  String get ytpPlayerUnsupported;
+
+  /// No description provided for @ytpOpenOnYoutube.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on YouTube'**
+  String get ytpOpenOnYoutube;
+
+  /// No description provided for @ytpExportData.
+  ///
+  /// In en, this message translates to:
+  /// **'Export data'**
+  String get ytpExportData;
+
+  /// No description provided for @ytpLibraryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects need the library, which is not available here.'**
+  String get ytpLibraryUnavailable;
+
+  /// No description provided for @ytxButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Export clips to Library'**
+  String get ytxButton;
+
+  /// No description provided for @ytxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export clips'**
+  String get ytxTitle;
+
+  /// No description provided for @ytxOwnVideosWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Only use your own videos or videos you have permission to use.'**
+  String get ytxOwnVideosWarning;
+
+  /// No description provided for @ytxSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get ytxSelectAll;
+
+  /// No description provided for @ytxSelectNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Select none'**
+  String get ytxSelectNone;
+
+  /// No description provided for @ytxSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} selected'**
+  String ytxSelected(int count, int total);
+
+  /// No description provided for @ytxFilterTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get ytxFilterTags;
+
+  /// No description provided for @ytxFilterPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Players'**
+  String get ytxFilterPlayers;
+
+  /// No description provided for @ytxFilterRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get ytxFilterRating;
+
+  /// No description provided for @ytxFilterPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Half'**
+  String get ytxFilterPeriod;
+
+  /// No description provided for @ytxFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get ytxFilterAll;
+
+  /// No description provided for @ytxNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No mark matches these filters.'**
+  String get ytxNoMatches;
+
+  /// No description provided for @ytxNoMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no marks to export.'**
+  String get ytxNoMarks;
+
+  /// No description provided for @ytxNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get ytxNext;
+
+  /// No description provided for @ytxBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get ytxBack;
+
+  /// No description provided for @ytxNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Session name'**
+  String get ytxNameLabel;
+
+  /// No description provided for @ytxNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the session a name.'**
+  String get ytxNameRequired;
+
+  /// No description provided for @ytxTeamLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get ytxTeamLabel;
+
+  /// No description provided for @ytxTemplateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag folder'**
+  String get ytxTemplateLabel;
+
+  /// No description provided for @ytxStart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Export 1 clip} other{Export {count} clips}}'**
+  String ytxStart(int count);
+
+  /// No description provided for @ytxDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the video… {percent}%'**
+  String ytxDownloading(int percent);
+
+  /// No description provided for @ytxPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the download…'**
+  String get ytxPreparing;
+
+  /// No description provided for @ytxEta.
+  ///
+  /// In en, this message translates to:
+  /// **'About {time} left'**
+  String ytxEta(String time);
+
+  /// No description provided for @ytxCutting.
+  ///
+  /// In en, this message translates to:
+  /// **'Cutting {done} of {total}'**
+  String ytxCutting(int done, int total);
+
+  /// No description provided for @ytxKeepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the app open until it finishes.'**
+  String get ytxKeepOpen;
+
+  /// No description provided for @ytxCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get ytxCancel;
+
+  /// No description provided for @ytxCancelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the export?'**
+  String get ytxCancelTitle;
+
+  /// No description provided for @ytxCancelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Clips already created are kept.'**
+  String get ytxCancelBody;
+
+  /// No description provided for @ytxCancelKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep exporting'**
+  String get ytxCancelKeep;
+
+  /// No description provided for @ytxCancelConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel export'**
+  String get ytxCancelConfirm;
+
+  /// No description provided for @ytxCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Export cancelled'**
+  String get ytxCancelled;
+
+  /// No description provided for @ytxDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Export finished'**
+  String get ytxDone;
+
+  /// No description provided for @ytxDoneCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No clip was saved.} =1{1 clip saved in the Library.} other{{count} clips saved in the Library.}}'**
+  String ytxDoneCount(int count);
+
+  /// No description provided for @ytxFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 clip failed} other{{count} clips failed}}'**
+  String ytxFailedTitle(int count);
+
+  /// No description provided for @ytxSkippedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 mark left out} other{{count} marks left out}}'**
+  String ytxSkippedTitle(int count);
+
+  /// No description provided for @ytxSkippedOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside the video'**
+  String get ytxSkippedOutOfRange;
+
+  /// No description provided for @ytxSkippedTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorter than 0.3 s'**
+  String get ytxSkippedTooShort;
+
+  /// No description provided for @ytxOpenSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Open session'**
+  String get ytxOpenSession;
+
+  /// No description provided for @ytxRetryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry failed'**
+  String get ytxRetryFailed;
+
+  /// No description provided for @ytxRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get ytxRetry;
+
+  /// No description provided for @ytxClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get ytxClose;
+
+  /// No description provided for @ytxErrorInvalidUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'The video link is not valid.'**
+  String get ytxErrorInvalidUrl;
+
+  /// No description provided for @ytxErrorDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'The video could not be downloaded. Check the connection and that it is public.'**
+  String get ytxErrorDownload;
+
+  /// No description provided for @ytxErrorDiskFull.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no space left on the device. Free some and try again.'**
+  String get ytxErrorDiskFull;
+
+  /// No description provided for @ytxErrorCachePurged.
+  ///
+  /// In en, this message translates to:
+  /// **'The system removed the downloaded video. Try again.'**
+  String get ytxErrorCachePurged;
+
+  /// No description provided for @ytxErrorCut.
+  ///
+  /// In en, this message translates to:
+  /// **'This clip could not be cut.'**
+  String get ytxErrorCut;
+
+  /// No description provided for @ytxErrorSave.
+  ///
+  /// In en, this message translates to:
+  /// **'The clip could not be saved in the Library.'**
+  String get ytxErrorSave;
+
+  /// No description provided for @ytxErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The export could not be completed.'**
+  String get ytxErrorGeneric;
+
+  /// No description provided for @ytxBlockedCapture.
+  ///
+  /// In en, this message translates to:
+  /// **'A live stream or a capture is running. Finish it before exporting.'**
+  String get ytxBlockedCapture;
+
+  /// No description provided for @ytxBlockedBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Another download is already running.'**
+  String get ytxBlockedBusy;
+
+  /// No description provided for @ytxBlockedNotSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synchronize the project with its video first.'**
+  String get ytxBlockedNotSynced;
+
+  /// No description provided for @ytxAndroidOnlyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading and cutting clips is only available in the Android app. Here you can export the marks as CSV or XML.'**
+  String get ytxAndroidOnlyBody;
+
+  /// No description provided for @ytxNotesPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Players: {players}'**
+  String ytxNotesPlayers(String players);
+
+  /// No description provided for @ytsyncLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link video'**
+  String get ytsyncLink;
+
+  /// No description provided for @ytsyncLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the YouTube link of the match.'**
+  String get ytsyncLinkHint;
+
+  /// No description provided for @ytsyncLinkButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get ytsyncLinkButton;
+
+  /// No description provided for @ytsyncChangeVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Change video'**
+  String get ytsyncChangeVideo;
+
+  /// No description provided for @ytsyncChangeVideoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your marks are kept. You will have to set the opening whistle again.'**
+  String get ytsyncChangeVideoBody;
+
+  /// No description provided for @ytsyncSeekHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the video to the opening whistle.'**
+  String get ytsyncSeekHint;
+
+  /// No description provided for @ytsyncInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Find the opening whistle in the video and press Sync start here'**
+  String get ytsyncInstruction;
+
+  /// No description provided for @ytsyncStartHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync start here'**
+  String get ytsyncStartHere;
+
+  /// No description provided for @ytsyncSecondHalfHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync 2nd half here'**
+  String get ytsyncSecondHalfHere;
+
+  /// No description provided for @ytsyncSecondHalfHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: find the start of the 2nd half to line it up better.'**
+  String get ytsyncSecondHalfHint;
+
+  /// No description provided for @ytsyncSecondHalfMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No 2nd half point yet: the opening whistle is used and the marks may drift.'**
+  String get ytsyncSecondHalfMissing;
+
+  /// No description provided for @ytsyncDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks synchronized'**
+  String get ytsyncDone;
+
+  /// No description provided for @ytsyncPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synchronized'**
+  String get ytsyncPending;
+
+  /// No description provided for @ytsyncStartAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening whistle at {time}'**
+  String ytsyncStartAt(String time);
+
+  /// No description provided for @ytsyncSecondAt.
+  ///
+  /// In en, this message translates to:
+  /// **'2nd half at {time}'**
+  String ytsyncSecondAt(String time);
+
+  /// No description provided for @ytsyncResync.
+  ///
+  /// In en, this message translates to:
+  /// **'Synchronize again'**
+  String get ytsyncResync;
+
+  /// No description provided for @ytsyncResyncBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The marks are placed again from their instant. Keep your fine tuning?'**
+  String get ytsyncResyncBody;
+
+  /// No description provided for @ytsyncResyncKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep adjustments'**
+  String get ytsyncResyncKeep;
+
+  /// No description provided for @ytsyncResyncReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear adjustments'**
+  String get ytsyncResyncReset;
+
+  /// No description provided for @ytsyncHereIs.
+  ///
+  /// In en, this message translates to:
+  /// **'It is here'**
+  String get ytsyncHereIs;
+
+  /// No description provided for @ytsyncHereIsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The video is showing this mark: place every mark from here.'**
+  String get ytsyncHereIsHint;
+
+  /// No description provided for @ytsyncReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the marks'**
+  String get ytsyncReview;
+
+  /// No description provided for @ytsyncFineTune.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine tuning'**
+  String get ytsyncFineTune;
+
+  /// No description provided for @ytsyncBack.
+  ///
+  /// In en, this message translates to:
+  /// **'−{seconds} s'**
+  String ytsyncBack(int seconds);
+
+  /// No description provided for @ytsyncForward.
+  ///
+  /// In en, this message translates to:
+  /// **'+{seconds} s'**
+  String ytsyncForward(int seconds);
+
+  /// No description provided for @ytsyncUseCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Use current position'**
+  String get ytsyncUseCurrent;
+
+  /// No description provided for @ytsyncSetStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start here'**
+  String get ytsyncSetStart;
+
+  /// No description provided for @ytsyncSetEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End here'**
+  String get ytsyncSetEnd;
+
+  /// No description provided for @ytsyncClipRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip from {start} to {end}'**
+  String ytsyncClipRange(String start, String end);
+
+  /// No description provided for @ytsyncOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside the video: it will not be exported'**
+  String get ytsyncOutOfRange;
+
+  /// No description provided for @ytsyncOutOfRangeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 mark falls outside the video} other{{count} marks fall outside the video}}'**
+  String ytsyncOutOfRangeCount(int count);
+
+  /// No description provided for @ytsyncLiveStream.
+  ///
+  /// In en, this message translates to:
+  /// **'The video is still live: its length is not checked yet.'**
+  String get ytsyncLiveStream;
+
+  /// No description provided for @ytsyncPlayerNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for the video to load.'**
+  String get ytsyncPlayerNotReady;
+
+  /// No description provided for @livetagTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live match'**
+  String get livetagTitle;
+
+  /// No description provided for @livetagNav.
+  ///
+  /// In en, this message translates to:
+  /// **'Live tagging'**
+  String get livetagNav;
+
+  /// No description provided for @livetagNavDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark a match as it is played and link the video later.'**
+  String get livetagNavDescription;
+
+  /// No description provided for @livetagIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark the plays while the match is on, without video. You can link the YouTube one afterwards.'**
+  String get livetagIntro;
+
+  /// No description provided for @livetagNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New match'**
+  String get livetagNewTitle;
+
+  /// No description provided for @livetagNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get livetagNameLabel;
+
+  /// No description provided for @livetagDefaultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Match {date}'**
+  String livetagDefaultTitle(String date);
+
+  /// No description provided for @livetagTeamLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get livetagTeamLabel;
+
+  /// No description provided for @livetagNoTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'No team'**
+  String get livetagNoTeam;
+
+  /// No description provided for @livetagOpponentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Opponent'**
+  String get livetagOpponentLabel;
+
+  /// No description provided for @livetagHalfLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Length of each half'**
+  String get livetagHalfLabel;
+
+  /// No description provided for @livetagMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String livetagMinutes(int count);
+
+  /// No description provided for @livetagCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create match'**
+  String get livetagCreate;
+
+  /// No description provided for @livetagCreateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The match could not be created.'**
+  String get livetagCreateFailed;
+
+  /// No description provided for @livetagRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous matches'**
+  String get livetagRecent;
+
+  /// No description provided for @livetagNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches yet.'**
+  String get livetagNoMatches;
+
+  /// No description provided for @livetagMarkCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No marks} =1{1 mark} other{{count} marks}}'**
+  String livetagMarkCount(int count);
+
+  /// No description provided for @livetagDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete match'**
+  String get livetagDelete;
+
+  /// No description provided for @livetagDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this match?'**
+  String get livetagDeleteTitle;
+
+  /// No description provided for @livetagDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{The match will be deleted.} =1{The match and its mark will be deleted.} other{The match and its {count} marks will be deleted.}}'**
+  String livetagDeleteBody(int count);
+
+  /// No description provided for @livetagDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get livetagDeleteConfirm;
+
+  /// No description provided for @livetagCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get livetagCancel;
+
+  /// No description provided for @livetagNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This match no longer exists.'**
+  String get livetagNotFound;
+
+  /// No description provided for @livetagLibraryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Live tagging needs the library, which is not available here.'**
+  String get livetagLibraryUnavailable;
+
+  /// No description provided for @livetagKickoff.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening whistle'**
+  String get livetagKickoff;
+
+  /// No description provided for @livetagKickoffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press it exactly when the referee blows.'**
+  String get livetagKickoffHint;
+
+  /// No description provided for @livetagHalftime.
+  ///
+  /// In en, this message translates to:
+  /// **'Half-time'**
+  String get livetagHalftime;
+
+  /// No description provided for @livetagSecondHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Start 2nd half'**
+  String get livetagSecondHalf;
+
+  /// No description provided for @livetagFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'End match'**
+  String get livetagFinish;
+
+  /// No description provided for @livetagFinishTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End the match?'**
+  String get livetagFinishTitle;
+
+  /// No description provided for @livetagFinishBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No marks have been saved.} =1{1 mark has been saved.} other{{count} marks have been saved.}}'**
+  String livetagFinishBody(int count);
+
+  /// No description provided for @livetagFinishConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get livetagFinishConfirm;
+
+  /// No description provided for @livetagPhaseNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started'**
+  String get livetagPhaseNotStarted;
+
+  /// No description provided for @livetagPhaseFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'1st half'**
+  String get livetagPhaseFirst;
+
+  /// No description provided for @livetagPhaseHalftime.
+  ///
+  /// In en, this message translates to:
+  /// **'Half-time'**
+  String get livetagPhaseHalftime;
+
+  /// No description provided for @livetagPhaseSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'2nd half'**
+  String get livetagPhaseSecond;
+
+  /// No description provided for @livetagPhaseFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get livetagPhaseFinished;
+
+  /// No description provided for @livetagNoTimeouts.
+  ///
+  /// In en, this message translates to:
+  /// **'The clock does not stop for time-outs.'**
+  String get livetagNoTimeouts;
+
+  /// No description provided for @livetagMarkDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Opening whistle to start marking.'**
+  String get livetagMarkDisabled;
+
+  /// No description provided for @livetagMarkSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark saved at {time}'**
+  String livetagMarkSaved(String time);
+
+  /// No description provided for @livetagUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get livetagUndo;
+
+  /// No description provided for @livetagMarkDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark deleted'**
+  String get livetagMarkDeleted;
+
+  /// No description provided for @livetagSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be saved to the library. It stays in the safety copy.'**
+  String get livetagSaveFailed;
+
+  /// No description provided for @livetagJournalFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage is full: the safety copy of the marks could not be written.'**
+  String get livetagJournalFailed;
+
+  /// No description provided for @livetagStorageWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser may delete data when space runs out. Export the match when it ends.'**
+  String get livetagStorageWarning;
+
+  /// No description provided for @livetagSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Match summary'**
+  String get livetagSummaryTitle;
+
+  /// No description provided for @livetagSummaryByTag.
+  ///
+  /// In en, this message translates to:
+  /// **'By tag'**
+  String get livetagSummaryByTag;
+
+  /// No description provided for @livetagSyncYoutube.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync with YouTube'**
+  String get livetagSyncYoutube;
+
+  /// No description provided for @livetagSyncUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Synchronizing with YouTube is not available on this device.'**
+  String get livetagSyncUnavailable;
+
+  /// No description provided for @livetagExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export data'**
+  String get livetagExport;
+
+  /// No description provided for @livetagReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen match'**
+  String get livetagReopen;
+
+  /// No description provided for @livetagReopenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen the match?'**
+  String get livetagReopenTitle;
+
+  /// No description provided for @livetagReopenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The clock keeps counting from the opening whistle.'**
+  String get livetagReopenBody;
+
+  /// No description provided for @livetagResumeBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Match in progress: {title}'**
+  String livetagResumeBanner(String title);
+
+  /// No description provided for @livetagResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get livetagResume;
+
+  /// No description provided for @livetagRecovered.
+  ///
+  /// In en, this message translates to:
+  /// **'Your marks have been recovered.'**
+  String get livetagRecovered;
+
+  /// No description provided for @livetagOtherDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This match is being marked on another device: read only.'**
+  String get livetagOtherDevice;
+
+  /// No description provided for @livetagOneActive.
+  ///
+  /// In en, this message translates to:
+  /// **'There is already a match in progress. End it before starting another.'**
+  String get livetagOneActive;
+
+  /// No description provided for @livetagClockJumpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The device clock changed'**
+  String get livetagClockJumpTitle;
+
+  /// No description provided for @livetagClockJumpBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It moved {seconds} s away from the stopwatch. Correct the opening whistle?'**
+  String livetagClockJumpBody(int seconds);
+
+  /// No description provided for @livetagClockJumpFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct'**
+  String get livetagClockJumpFix;
+
+  /// No description provided for @livetagClockJumpIgnore.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it'**
+  String get livetagClockJumpIgnore;
+
+  /// No description provided for @livetagClockOddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the match clock'**
+  String get livetagClockOddTitle;
+
+  /// No description provided for @livetagClockLongBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The match has been running for {time}. Is it still on?'**
+  String livetagClockLongBody(String time);
+
+  /// No description provided for @livetagClockNegativeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The device clock is earlier than the opening whistle. Check the date and time.'**
+  String get livetagClockNegativeBody;
+
+  /// No description provided for @livetagKeepPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Still playing'**
+  String get livetagKeepPlaying;
+
+  /// No description provided for @livetagTakeControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Take control'**
+  String get livetagTakeControl;
+
+  /// No description provided for @livetagTakeControlTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take control of the match?'**
+  String get livetagTakeControlTitle;
+
+  /// No description provided for @livetagTakeControlBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This device will run the clock and be able to mark and end the match; the other one becomes read only once it syncs. Only do this if nobody is marking it there.'**
+  String get livetagTakeControlBody;
+
+  /// No description provided for @livetagOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get livetagOpen;
+
+  /// No description provided for @livetagOtherActiveBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress on another device: {title}'**
+  String livetagOtherActiveBanner(String title);
+
+  /// No description provided for @livetagOtherActiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A match is in progress on another device'**
+  String get livetagOtherActiveTitle;
+
+  /// No description provided for @livetagOtherActiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" is still in progress. Create another match anyway?'**
+  String livetagOtherActiveBody(String title);
+
+  /// No description provided for @livetagCreateAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Create anyway'**
+  String get livetagCreateAnyway;
+
+  /// No description provided for @livetagClockBackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The device time is {gap} behind the last one recorded. If you adjust the opening whistle, the clock carries on from {time}.'**
+  String livetagClockBackBody(String gap, String time);
+
+  /// No description provided for @livetagClockAwayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The match had not been updated for {gap}. If the device time changed, adjust the opening whistle to carry on from {time}.'**
+  String livetagClockAwayBody(String gap, String time);
+
+  /// No description provided for @livetagClockAdjust.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust whistle'**
+  String get livetagClockAdjust;
+
+  /// No description provided for @livetagPadMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark'**
+  String get livetagPadMark;
+
+  /// No description provided for @livetagPadTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get livetagPadTags;
+
+  /// No description provided for @livetagPadTagSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag folder'**
+  String get livetagPadTagSet;
+
+  /// No description provided for @livetagPadTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Button template'**
+  String get livetagPadTemplate;
+
+  /// No description provided for @livetagPadNoTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'No template'**
+  String get livetagPadNoTemplate;
+
+  /// No description provided for @livetagPadPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Players'**
+  String get livetagPadPlayers;
+
+  /// No description provided for @livetagPadNoTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a team to mark shirt numbers.'**
+  String get livetagPadNoTeam;
+
+  /// No description provided for @livetagPadNoPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'This team has no players.'**
+  String get livetagPadNoPlayers;
+
+  /// No description provided for @livetagPadClearPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear players'**
+  String get livetagPadClearPlayers;
+
+  /// No description provided for @livetagPadRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get livetagPadRating;
+
+  /// No description provided for @livetagRatingPositive.
+  ///
+  /// In en, this message translates to:
+  /// **'Positive'**
+  String get livetagRatingPositive;
+
+  /// No description provided for @livetagRatingNegative.
+  ///
+  /// In en, this message translates to:
+  /// **'Negative'**
+  String get livetagRatingNegative;
+
+  /// No description provided for @livetagRatingFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite'**
+  String get livetagRatingFavorite;
+
+  /// No description provided for @livetagRatingNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not rated'**
+  String get livetagRatingNone;
+
+  /// No description provided for @livetagPadMargins.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip margins'**
+  String get livetagPadMargins;
+
+  /// No description provided for @livetagPadMarginsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds each clip includes before and after the tap.'**
+  String get livetagPadMarginsHint;
+
+  /// No description provided for @livetagPadBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get livetagPadBefore;
+
+  /// No description provided for @livetagPadAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get livetagPadAfter;
+
+  /// No description provided for @livetagSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} s'**
+  String livetagSeconds(int count);
+
+  /// No description provided for @livetagPadShortcutsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On a keyboard, press the key of a button to mark.'**
+  String get livetagPadShortcutsHint;
+
+  /// No description provided for @livetagHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks'**
+  String get livetagHistoryTitle;
+
+  /// No description provided for @livetagHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No marks yet.'**
+  String get livetagHistoryEmpty;
+
+  /// No description provided for @livetagEditorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit mark'**
+  String get livetagEditorTitle;
+
+  /// No description provided for @livetagEditorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get livetagEditorName;
+
+  /// No description provided for @livetagEditorNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get livetagEditorNote;
+
+  /// No description provided for @livetagEditorInstant.
+  ///
+  /// In en, this message translates to:
+  /// **'Moment {time}'**
+  String livetagEditorInstant(String time);
+
+  /// No description provided for @livetagEditorExtraPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'The clip takes the first player; the others go in the notes.'**
+  String get livetagEditorExtraPlayers;
+
+  /// No description provided for @livetagEditorSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get livetagEditorSave;
+
+  /// No description provided for @livetagEditorDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete mark'**
+  String get livetagEditorDelete;
+
+  /// No description provided for @livetagEditorSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The mark could not be saved.'**
+  String get livetagEditorSaveFailed;
 }
 
 class _AppLocalizationsDelegate

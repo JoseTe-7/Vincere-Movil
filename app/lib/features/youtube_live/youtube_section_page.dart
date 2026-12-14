@@ -1,12 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vincere_handball/app/navigation_leading.dart';
 import 'package:vincere_handball/app/theme.dart';
+import 'package:vincere_handball/core/capabilities.dart';
 import 'package:vincere_handball/l10n/app_localizations.dart';
 
+import 'youtube_media_gateway.dart';
+import 'youtube_project_list.dart';
+import 'youtube_web_page.dart';
+
 /// Entry point for the two independent YouTube workflows.
-class YoutubeSectionPage extends StatelessWidget {
+class YoutubeSectionPage extends ConsumerStatefulWidget {
   const YoutubeSectionPage({super.key});
+
+  @override
+  ConsumerState<YoutubeSectionPage> createState() => _YoutubeSectionPageState();
+}
+
+class _YoutubeSectionPageState extends ConsumerState<YoutubeSectionPage> {
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(capabilitiesProvider).canCaptureYoutube && !YoutubeNativeUse.downloading) {
+      ref.read(youtubeMediaGatewayProvider).deleteStaleDownloads().catchError((Object e) {
+        debugPrint('Could not clean old downloads: $e');
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +62,18 @@ class YoutubeSectionPage extends StatelessWidget {
               accent: finishedAccent,
               onTap: () => context.push('/youtube/finished'),
             ),
+            const SizedBox(height: 16),
+            _YoutubeOption(
+              key: const ValueKey('ytp-mark-video'),
+              icon: Icons.bookmarks_rounded,
+              title: l10n.ytpSectionMarkTitle,
+              description: l10n.ytpSectionMarkDesc,
+              accent: finishedAccent,
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute<void>(builder: (_) => const YoutubeWebPage())),
+            ),
+            const SizedBox(height: 8),
+            const YoutubeProjectList(),
           ],
         ),
       );
@@ -49,6 +82,7 @@ class YoutubeSectionPage extends StatelessWidget {
 
 class _YoutubeOption extends StatelessWidget {
   const _YoutubeOption({
+    super.key,
     required this.icon,
     required this.title,
     required this.description,
@@ -79,7 +113,7 @@ class _YoutubeOption extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 116),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-              border: Border.all(color: accent.withValues(alpha: .48)),
+              border: Border.all(color: palette.onHeroMuted.withValues(alpha: .24)),
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,

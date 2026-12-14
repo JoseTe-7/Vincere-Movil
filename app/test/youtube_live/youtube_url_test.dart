@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vincere_handball/features/youtube_live/youtube_marks.dart';
+import 'package:vincere_handball/features/analysis/domain/mark_format.dart';
 import 'package:vincere_handball/features/youtube_live/youtube_url.dart';
 
 void main() {
@@ -41,11 +41,7 @@ void main() {
     }
   });
 
-  test('mark windows are clamped to the video and never empty', () {
-    expect(markWindow(20000, preSeconds: 5, postSeconds: 10), (startMs: 15000, endMs: 30000));
-    expect(markWindow(2000, preSeconds: 5, postSeconds: 3), (startMs: 0, endMs: 5000));
-    expect(markWindow(59000, preSeconds: 5, postSeconds: 10, durationMs: 60000), (startMs: 54000, endMs: 60000));
-    expect(markWindow(70000, preSeconds: 3, postSeconds: 3, durationMs: 60000), (startMs: 67000, endMs: 68000));
+  test('formats times and reads stored ids', () {
     expect(markTime(65000), '1:05');
     expect(markTime(3723000), '1:02:03');
     expect(markTagIds('["a","b"]'), ['a', 'b']);

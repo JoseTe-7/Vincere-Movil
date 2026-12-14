@@ -18,6 +18,7 @@ class TableSyncStore<T extends Table, R extends DataClass> extends LocalSyncStor
     this.idColumns = const ['id'],
     this.localColumns = const {},
     this.newRowDefaults = const {},
+    this.addedColumns = const {},
     this.stampOf,
     this.canDelete,
     this.beforeUpsert,
@@ -38,6 +39,18 @@ class TableSyncStore<T extends Table, R extends DataClass> extends LocalSyncStor
 
   /// Columns that only mean something on this device: never sent, never overwritten.
   final Set<String> localColumns;
+
+  /// Nullable columns added by a later schema: while null they do not count as a change, or every
+  /// row would be stamped anew by the upgrade and win over edits made on other devices.
+  final Set<String> addedColumns;
+
+  @override
+  Map<String, Object?> hashedData(Map<String, Object?> data) => addedColumns.isEmpty
+      ? data
+      : {
+          for (final e in data.entries)
+            if (e.value != null || !addedColumns.contains(e.key)) e.key: e.value,
+        };
 
   /// Values of [localColumns] for a row received from another device.
   final Map<String, Object?> newRowDefaults;
@@ -256,12 +269,34 @@ class DriftSyncStores {
     },
   );
 
+  late final analysisProjects = TableSyncStore<$AnalysisProjectsTable, AnalysisProjectRow>(
+    db: db,
+    table: db.analysisProjects,
+    collection: 'analysisProjects',
+    file: sessionsIndexFile,
+    fromJson: AnalysisProjectRow.fromJson,
+    localColumns: const {'lastPositionMs'},
+    newRowDefaults: const {'lastPositionMs': null},
+    stampOf: (p) => p.updatedAt.millisecondsSinceEpoch,
+  );
+
   late final linkedMoments = TableSyncStore<$LinkedMomentsTable, LinkedMomentRow>(
     db: db,
     table: db.linkedMoments,
     collection: 'linkedMoments',
     file: sessionsIndexFile,
     fromJson: LinkedMomentRow.fromJson,
+    addedColumns: const {
+      'instantMs',
+      'preMs',
+      'postMs',
+      'adjustMs',
+      'period',
+      'playerIdsJson',
+      'rating',
+      'note',
+      'taggedAtEpochMs',
+    },
     stampOf: (m) => m.updatedAt.millisecondsSinceEpoch,
   );
 

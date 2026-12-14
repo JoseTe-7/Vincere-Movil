@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vincere_handball/features/analysis/domain/analysis_kind.dart';
 import 'package:vincere_handball/features/club/club_role.dart';
 import 'package:vincere_handball/features/library/data/library_database.dart';
 
@@ -380,7 +381,7 @@ void main() {
     );
     final db = LibraryDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 11);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
 
     expect((await db.clip('c1'))!.filePath, '/f/c1.mp4');
     expect((await db.session('s1'))!.clubId, 'club-1');
@@ -403,7 +404,7 @@ void main() {
     );
     final db = LibraryDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 11);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
     expect((await db.clip('c1'))!.filePath, '/f/c1.mp4');
     expect(await db.select(db.linkedMoments).get(), isEmpty);
   });
@@ -424,6 +425,52 @@ void main() {
     addTearDown(db.close);
     await db.customSelect('SELECT 1').get();
     expect((await db.select(db.linkedMoments).get()).single.id, 'm1');
+  });
+
+  test('v11 → v12: one project per marked video, marks untouched', () async {
+    final schema = await verifier.schemaAt(11);
+    final raw = schema.rawDatabase;
+    raw.execute(
+      'INSERT INTO linked_moments (id, session_id, source_type, source_ref, start_ms, end_ms, title, tag_ids_json, '
+      'created_at, updated_at) VALUES '
+      "('m1', 'yt:abc', 'youtube', 'abc', 1000, 6000, 'Gol', '[\"t1\"]', 100, 200), "
+      "('m2', 'yt:abc', 'youtube', 'abc', 9000, 12000, NULL, '[]', 50, 900), "
+      "('m3', 'yt:xyz', 'youtube', 'xyz', 0, 1000, NULL, '[]', 300, 300)",
+    );
+    final db = LibraryDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 12);
+
+    final projects = {for (final p in await db.select(db.analysisProjects).get()) p.id: p};
+    expect(projects.keys, unorderedEquals(['yt:abc', 'yt:xyz']));
+    final p = projects['yt:abc']!;
+    expect((p.kind, p.title, p.videoId, p.url, p.isMatchActive), (AnalysisKind.youtube, 'abc', 'abc', 'https://youtu.be/abc', false));
+    expect(p.createdAt, DateTime.fromMillisecondsSinceEpoch(50000));
+    expect(p.updatedAt, DateTime.fromMillisecondsSinceEpoch(900000));
+
+    final marks = {for (final m in await db.select(db.linkedMoments).get()) m.id: m};
+    expect(marks, hasLength(3));
+    final m1 = marks['m1']!;
+    expect((m1.sessionId, m1.startMs, m1.endMs, m1.title, m1.tagIdsJson), ('yt:abc', 1000, 6000, 'Gol', '["t1"]'));
+    expect((m1.instantMs, m1.preMs, m1.adjustMs, m1.period, m1.rating), (null, null, null, null, null));
+    // Running the step again adds nothing.
+    expect(await db.insertMissingAnalysisProjects(), 0);
+  });
+
+  test('v1 → v12 in one step keeps the clips and creates the analysis tables', () async {
+    final schema = await verifier.schemaAt(1);
+    final raw = schema.rawDatabase;
+    raw.execute("INSERT INTO sessions (id, name, type, started_at) VALUES ('s1', 'S', 'match', 1761825600)");
+    raw.execute(
+      'INSERT INTO clips (id, session_id, requested_at, file_path, size_bytes, created_at, updated_at) '
+      "VALUES ('c1', 's1', 1761825600, '/f/c1.mp4', 10, 1761825600, 1761825600)",
+    );
+    final db = LibraryDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 12);
+    expect((await db.clip('c1'))!.filePath, '/f/c1.mp4');
+    expect(await db.select(db.analysisProjects).get(), isEmpty);
+    expect(await db.select(db.linkedMoments).get(), isEmpty);
   });
 
   test('linked moments: ordered by start, upserted and deleted', () async {

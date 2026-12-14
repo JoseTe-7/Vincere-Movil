@@ -110,7 +110,7 @@ class SyncJournal {
         final known = await entries(name);
         final records = <String, SyncRecord>{};
         for (final MapEntry(key: id, value: data) in rows.entries) {
-          final hash = hashOf(data);
+          final hash = hashOf(store.hashedData(data));
           final old = known[id];
           var updatedAt = old?.updatedAt ?? 0;
           var device = old?.deviceId ?? deviceId;

@@ -22,6 +22,7 @@ class Capabilities {
     required this.canUseCloud,
     required this.canRenderClips,
     required this.canScanQr,
+    required this.canTagLive,
   });
 
   /// Can run the Camera role (Camera2 capture plugin).
@@ -63,6 +64,9 @@ class Capabilities {
   /// Has an in-app QR scanner.
   final bool canScanQr;
 
+  /// Can tag a match live without video (`/live-tag`).
+  final bool canTagLive;
+
   /// Any YouTube entry point.
   bool get canUseYoutubeSection => canTagYoutube || canCaptureYoutube;
 
@@ -85,6 +89,7 @@ class Capabilities {
     canUseCloud: true,
     canRenderClips: true,
     canScanQr: true,
+    canTagLive: true,
   );
 
   /// The Web App (HTTPS, full): library, YouTube marks, cloud; connects to Cameras by relay.
@@ -103,6 +108,7 @@ class Capabilities {
     canUseCloud: true,
     canRenderClips: false,
     canScanQr: false,
+    canTagLive: true,
   );
 
   /// The offline Viewer bundle served by the Camera: current session only, no Internet.
@@ -121,6 +127,7 @@ class Capabilities {
     canUseCloud: false,
     canRenderClips: false,
     canScanQr: false,
+    canTagLive: false,
   );
 
   /// iOS runs the Viewer role: connect to a Camera (local network or internet), live view, clip
@@ -142,6 +149,7 @@ class Capabilities {
     canUseCloud: true,
     canRenderClips: true,
     canScanQr: true,
+    canTagLive: true,
   );
 
   /// Unsupported platforms (desktop): a reduced set.
@@ -160,6 +168,7 @@ class Capabilities {
     canUseCloud: false,
     canRenderClips: false,
     canScanQr: false,
+    canTagLive: false,
   );
 
   static Capabilities get current {

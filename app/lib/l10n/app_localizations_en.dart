@@ -4658,4 +4658,865 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cloudSyncRestoreFailed => 'The copy could not be restored';
+
+  @override
+  String get ytpContinueTitle => 'Continue a saved project';
+
+  @override
+  String get ytpAllTitle => 'Saved projects';
+
+  @override
+  String get ytpSeeAll => 'See all';
+
+  @override
+  String get ytpSeeLess => 'See fewer';
+
+  @override
+  String get ytpNoProjects => 'No saved projects yet.';
+
+  @override
+  String get ytpOpenProject => 'Open project';
+
+  @override
+  String ytpMarkCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count marks',
+      one: '1 mark',
+      zero: 'No marks',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ytpNoTeam => 'No team';
+
+  @override
+  String get ytpKindYoutube => 'YouTube';
+
+  @override
+  String get ytpKindLive => 'Live match';
+
+  @override
+  String get ytpSectionMarkTitle => 'Mark a video';
+
+  @override
+  String get ytpSectionMarkDesc =>
+      'Watch the video here and save marks in a project.';
+
+  @override
+  String get ytpSave => 'Save project';
+
+  @override
+  String get ytpSaved => 'Project saved';
+
+  @override
+  String get ytpAutosaved => 'Saved automatically';
+
+  @override
+  String get ytpSaveFailed => 'The project could not be saved.';
+
+  @override
+  String get ytpAlreadyExists =>
+      'This video already had a project: it has been opened.';
+
+  @override
+  String get ytpNameLabel => 'Project title';
+
+  @override
+  String ytpDefaultTitle(String videoId) {
+    return 'YouTube $videoId';
+  }
+
+  @override
+  String get ytpRename => 'Rename';
+
+  @override
+  String get ytpTeamLabel => 'Team';
+
+  @override
+  String get ytpOpponentLabel => 'Opponent';
+
+  @override
+  String get ytpDetails => 'Project details';
+
+  @override
+  String get ytpDelete => 'Delete project';
+
+  @override
+  String get ytpDeleteTitle => 'Delete this project?';
+
+  @override
+  String ytpDeleteBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The project and its $count marks will be deleted. Clips already exported are kept.',
+      one:
+          'The project and its mark will be deleted. Clips already exported are kept.',
+      zero: 'The project will be deleted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ytpDeleteConfirm => 'Delete';
+
+  @override
+  String get ytpCancel => 'Cancel';
+
+  @override
+  String get ytpDeleted => 'Project deleted';
+
+  @override
+  String get ytpNotFound => 'This project no longer exists.';
+
+  @override
+  String get ytpVideoUnavailable =>
+      'This video is private or cannot be played here. Your marks are still available to review and export.';
+
+  @override
+  String get ytpNoVideo => 'No video linked yet.';
+
+  @override
+  String ytpResumedAt(String time) {
+    return 'Resumed at $time';
+  }
+
+  @override
+  String get ytpPlayerUnsupported =>
+      'The embedded player is not available on this device.';
+
+  @override
+  String get ytpOpenOnYoutube => 'Open on YouTube';
+
+  @override
+  String get ytpExportData => 'Export data';
+
+  @override
+  String get ytpLibraryUnavailable =>
+      'Projects need the library, which is not available here.';
+
+  @override
+  String get ytxButton => 'Export clips to Library';
+
+  @override
+  String get ytxTitle => 'Export clips';
+
+  @override
+  String get ytxOwnVideosWarning =>
+      'Only use your own videos or videos you have permission to use.';
+
+  @override
+  String get ytxSelectAll => 'Select all';
+
+  @override
+  String get ytxSelectNone => 'Select none';
+
+  @override
+  String ytxSelected(int count, int total) {
+    return '$count of $total selected';
+  }
+
+  @override
+  String get ytxFilterTags => 'Tags';
+
+  @override
+  String get ytxFilterPlayers => 'Players';
+
+  @override
+  String get ytxFilterRating => 'Rating';
+
+  @override
+  String get ytxFilterPeriod => 'Half';
+
+  @override
+  String get ytxFilterAll => 'All';
+
+  @override
+  String get ytxNoMatches => 'No mark matches these filters.';
+
+  @override
+  String get ytxNoMarks => 'There are no marks to export.';
+
+  @override
+  String get ytxNext => 'Next';
+
+  @override
+  String get ytxBack => 'Back';
+
+  @override
+  String get ytxNameLabel => 'Session name';
+
+  @override
+  String get ytxNameRequired => 'Give the session a name.';
+
+  @override
+  String get ytxTeamLabel => 'Team';
+
+  @override
+  String get ytxTemplateLabel => 'Tag folder';
+
+  @override
+  String ytxStart(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Export $count clips',
+      one: 'Export 1 clip',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ytxDownloading(int percent) {
+    return 'Downloading the video… $percent%';
+  }
+
+  @override
+  String get ytxPreparing => 'Preparing the download…';
+
+  @override
+  String ytxEta(String time) {
+    return 'About $time left';
+  }
+
+  @override
+  String ytxCutting(int done, int total) {
+    return 'Cutting $done of $total';
+  }
+
+  @override
+  String get ytxKeepOpen => 'Keep the app open until it finishes.';
+
+  @override
+  String get ytxCancel => 'Cancel';
+
+  @override
+  String get ytxCancelTitle => 'Cancel the export?';
+
+  @override
+  String get ytxCancelBody => 'Clips already created are kept.';
+
+  @override
+  String get ytxCancelKeep => 'Keep exporting';
+
+  @override
+  String get ytxCancelConfirm => 'Cancel export';
+
+  @override
+  String get ytxCancelled => 'Export cancelled';
+
+  @override
+  String get ytxDone => 'Export finished';
+
+  @override
+  String ytxDoneCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clips saved in the Library.',
+      one: '1 clip saved in the Library.',
+      zero: 'No clip was saved.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ytxFailedTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clips failed',
+      one: '1 clip failed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ytxSkippedTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count marks left out',
+      one: '1 mark left out',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ytxSkippedOutOfRange => 'Outside the video';
+
+  @override
+  String get ytxSkippedTooShort => 'Shorter than 0.3 s';
+
+  @override
+  String get ytxOpenSession => 'Open session';
+
+  @override
+  String get ytxRetryFailed => 'Retry failed';
+
+  @override
+  String get ytxRetry => 'Try again';
+
+  @override
+  String get ytxClose => 'Close';
+
+  @override
+  String get ytxErrorInvalidUrl => 'The video link is not valid.';
+
+  @override
+  String get ytxErrorDownload =>
+      'The video could not be downloaded. Check the connection and that it is public.';
+
+  @override
+  String get ytxErrorDiskFull =>
+      'There is no space left on the device. Free some and try again.';
+
+  @override
+  String get ytxErrorCachePurged =>
+      'The system removed the downloaded video. Try again.';
+
+  @override
+  String get ytxErrorCut => 'This clip could not be cut.';
+
+  @override
+  String get ytxErrorSave => 'The clip could not be saved in the Library.';
+
+  @override
+  String get ytxErrorGeneric => 'The export could not be completed.';
+
+  @override
+  String get ytxBlockedCapture =>
+      'A live stream or a capture is running. Finish it before exporting.';
+
+  @override
+  String get ytxBlockedBusy => 'Another download is already running.';
+
+  @override
+  String get ytxBlockedNotSynced =>
+      'Synchronize the project with its video first.';
+
+  @override
+  String get ytxAndroidOnlyBody =>
+      'Downloading and cutting clips is only available in the Android app. Here you can export the marks as CSV or XML.';
+
+  @override
+  String ytxNotesPlayers(String players) {
+    return 'Players: $players';
+  }
+
+  @override
+  String get ytsyncLink => 'Link video';
+
+  @override
+  String get ytsyncLinkHint => 'Paste the YouTube link of the match.';
+
+  @override
+  String get ytsyncLinkButton => 'Link';
+
+  @override
+  String get ytsyncChangeVideo => 'Change video';
+
+  @override
+  String get ytsyncChangeVideoBody =>
+      'Your marks are kept. You will have to set the opening whistle again.';
+
+  @override
+  String get ytsyncSeekHint => 'Move the video to the opening whistle.';
+
+  @override
+  String get ytsyncInstruction =>
+      'Find the opening whistle in the video and press Sync start here';
+
+  @override
+  String get ytsyncStartHere => 'Sync start here';
+
+  @override
+  String get ytsyncSecondHalfHere => 'Sync 2nd half here';
+
+  @override
+  String get ytsyncSecondHalfHint =>
+      'Optional: find the start of the 2nd half to line it up better.';
+
+  @override
+  String get ytsyncSecondHalfMissing =>
+      'No 2nd half point yet: the opening whistle is used and the marks may drift.';
+
+  @override
+  String get ytsyncDone => 'Marks synchronized';
+
+  @override
+  String get ytsyncPending => 'Not synchronized';
+
+  @override
+  String ytsyncStartAt(String time) {
+    return 'Opening whistle at $time';
+  }
+
+  @override
+  String ytsyncSecondAt(String time) {
+    return '2nd half at $time';
+  }
+
+  @override
+  String get ytsyncResync => 'Synchronize again';
+
+  @override
+  String get ytsyncResyncBody =>
+      'The marks are placed again from their instant. Keep your fine tuning?';
+
+  @override
+  String get ytsyncResyncKeep => 'Keep adjustments';
+
+  @override
+  String get ytsyncResyncReset => 'Clear adjustments';
+
+  @override
+  String get ytsyncHereIs => 'It is here';
+
+  @override
+  String get ytsyncHereIsHint =>
+      'The video is showing this mark: place every mark from here.';
+
+  @override
+  String get ytsyncReview => 'Check the marks';
+
+  @override
+  String get ytsyncFineTune => 'Fine tuning';
+
+  @override
+  String ytsyncBack(int seconds) {
+    return '−$seconds s';
+  }
+
+  @override
+  String ytsyncForward(int seconds) {
+    return '+$seconds s';
+  }
+
+  @override
+  String get ytsyncUseCurrent => 'Use current position';
+
+  @override
+  String get ytsyncSetStart => 'Start here';
+
+  @override
+  String get ytsyncSetEnd => 'End here';
+
+  @override
+  String ytsyncClipRange(String start, String end) {
+    return 'Clip from $start to $end';
+  }
+
+  @override
+  String get ytsyncOutOfRange => 'Outside the video: it will not be exported';
+
+  @override
+  String ytsyncOutOfRangeCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count marks fall outside the video',
+      one: '1 mark falls outside the video',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ytsyncLiveStream =>
+      'The video is still live: its length is not checked yet.';
+
+  @override
+  String get ytsyncPlayerNotReady => 'Wait for the video to load.';
+
+  @override
+  String get livetagTitle => 'Live match';
+
+  @override
+  String get livetagNav => 'Live tagging';
+
+  @override
+  String get livetagNavDescription =>
+      'Mark a match as it is played and link the video later.';
+
+  @override
+  String get livetagIntro =>
+      'Mark the plays while the match is on, without video. You can link the YouTube one afterwards.';
+
+  @override
+  String get livetagNewTitle => 'New match';
+
+  @override
+  String get livetagNameLabel => 'Title';
+
+  @override
+  String livetagDefaultTitle(String date) {
+    return 'Match $date';
+  }
+
+  @override
+  String get livetagTeamLabel => 'Team';
+
+  @override
+  String get livetagNoTeam => 'No team';
+
+  @override
+  String get livetagOpponentLabel => 'Opponent';
+
+  @override
+  String get livetagHalfLabel => 'Length of each half';
+
+  @override
+  String livetagMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String get livetagCreate => 'Create match';
+
+  @override
+  String get livetagCreateFailed => 'The match could not be created.';
+
+  @override
+  String get livetagRecent => 'Previous matches';
+
+  @override
+  String get livetagNoMatches => 'No matches yet.';
+
+  @override
+  String livetagMarkCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count marks',
+      one: '1 mark',
+      zero: 'No marks',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get livetagDelete => 'Delete match';
+
+  @override
+  String get livetagDeleteTitle => 'Delete this match?';
+
+  @override
+  String livetagDeleteBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The match and its $count marks will be deleted.',
+      one: 'The match and its mark will be deleted.',
+      zero: 'The match will be deleted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get livetagDeleteConfirm => 'Delete';
+
+  @override
+  String get livetagCancel => 'Cancel';
+
+  @override
+  String get livetagNotFound => 'This match no longer exists.';
+
+  @override
+  String get livetagLibraryUnavailable =>
+      'Live tagging needs the library, which is not available here.';
+
+  @override
+  String get livetagKickoff => 'Opening whistle';
+
+  @override
+  String get livetagKickoffHint => 'Press it exactly when the referee blows.';
+
+  @override
+  String get livetagHalftime => 'Half-time';
+
+  @override
+  String get livetagSecondHalf => 'Start 2nd half';
+
+  @override
+  String get livetagFinish => 'End match';
+
+  @override
+  String get livetagFinishTitle => 'End the match?';
+
+  @override
+  String livetagFinishBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count marks have been saved.',
+      one: '1 mark has been saved.',
+      zero: 'No marks have been saved.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get livetagFinishConfirm => 'End';
+
+  @override
+  String get livetagPhaseNotStarted => 'Not started';
+
+  @override
+  String get livetagPhaseFirst => '1st half';
+
+  @override
+  String get livetagPhaseHalftime => 'Half-time';
+
+  @override
+  String get livetagPhaseSecond => '2nd half';
+
+  @override
+  String get livetagPhaseFinished => 'Finished';
+
+  @override
+  String get livetagNoTimeouts => 'The clock does not stop for time-outs.';
+
+  @override
+  String get livetagMarkDisabled => 'Press Opening whistle to start marking.';
+
+  @override
+  String livetagMarkSaved(String time) {
+    return 'Mark saved at $time';
+  }
+
+  @override
+  String get livetagUndo => 'Undo';
+
+  @override
+  String get livetagMarkDeleted => 'Mark deleted';
+
+  @override
+  String get livetagSaveFailed =>
+      'It could not be saved to the library. It stays in the safety copy.';
+
+  @override
+  String get livetagJournalFailed =>
+      'Storage is full: the safety copy of the marks could not be written.';
+
+  @override
+  String get livetagStorageWarning =>
+      'The browser may delete data when space runs out. Export the match when it ends.';
+
+  @override
+  String get livetagSummaryTitle => 'Match summary';
+
+  @override
+  String get livetagSummaryByTag => 'By tag';
+
+  @override
+  String get livetagSyncYoutube => 'Sync with YouTube';
+
+  @override
+  String get livetagSyncUnavailable =>
+      'Synchronizing with YouTube is not available on this device.';
+
+  @override
+  String get livetagExport => 'Export data';
+
+  @override
+  String get livetagReopen => 'Reopen match';
+
+  @override
+  String get livetagReopenTitle => 'Reopen the match?';
+
+  @override
+  String get livetagReopenBody =>
+      'The clock keeps counting from the opening whistle.';
+
+  @override
+  String livetagResumeBanner(String title) {
+    return 'Match in progress: $title';
+  }
+
+  @override
+  String get livetagResume => 'Resume';
+
+  @override
+  String get livetagRecovered => 'Your marks have been recovered.';
+
+  @override
+  String get livetagOtherDevice =>
+      'This match is being marked on another device: read only.';
+
+  @override
+  String get livetagOneActive =>
+      'There is already a match in progress. End it before starting another.';
+
+  @override
+  String get livetagClockJumpTitle => 'The device clock changed';
+
+  @override
+  String livetagClockJumpBody(int seconds) {
+    return 'It moved $seconds s away from the stopwatch. Correct the opening whistle?';
+  }
+
+  @override
+  String get livetagClockJumpFix => 'Correct';
+
+  @override
+  String get livetagClockJumpIgnore => 'Leave it';
+
+  @override
+  String get livetagClockOddTitle => 'Check the match clock';
+
+  @override
+  String livetagClockLongBody(String time) {
+    return 'The match has been running for $time. Is it still on?';
+  }
+
+  @override
+  String get livetagClockNegativeBody =>
+      'The device clock is earlier than the opening whistle. Check the date and time.';
+
+  @override
+  String get livetagKeepPlaying => 'Still playing';
+
+  @override
+  String get livetagTakeControl => 'Take control';
+
+  @override
+  String get livetagTakeControlTitle => 'Take control of the match?';
+
+  @override
+  String get livetagTakeControlBody =>
+      'This device will run the clock and be able to mark and end the match; the other one becomes read only once it syncs. Only do this if nobody is marking it there.';
+
+  @override
+  String get livetagOpen => 'Open';
+
+  @override
+  String livetagOtherActiveBanner(String title) {
+    return 'In progress on another device: $title';
+  }
+
+  @override
+  String get livetagOtherActiveTitle =>
+      'A match is in progress on another device';
+
+  @override
+  String livetagOtherActiveBody(String title) {
+    return '\"$title\" is still in progress. Create another match anyway?';
+  }
+
+  @override
+  String get livetagCreateAnyway => 'Create anyway';
+
+  @override
+  String livetagClockBackBody(String gap, String time) {
+    return 'The device time is $gap behind the last one recorded. If you adjust the opening whistle, the clock carries on from $time.';
+  }
+
+  @override
+  String livetagClockAwayBody(String gap, String time) {
+    return 'The match had not been updated for $gap. If the device time changed, adjust the opening whistle to carry on from $time.';
+  }
+
+  @override
+  String get livetagClockAdjust => 'Adjust whistle';
+
+  @override
+  String get livetagPadMark => 'Mark';
+
+  @override
+  String get livetagPadTags => 'Tags';
+
+  @override
+  String get livetagPadTagSet => 'Tag folder';
+
+  @override
+  String get livetagPadTemplate => 'Button template';
+
+  @override
+  String get livetagPadNoTemplate => 'No template';
+
+  @override
+  String get livetagPadPlayers => 'Players';
+
+  @override
+  String get livetagPadNoTeam => 'Choose a team to mark shirt numbers.';
+
+  @override
+  String get livetagPadNoPlayers => 'This team has no players.';
+
+  @override
+  String get livetagPadClearPlayers => 'Clear players';
+
+  @override
+  String get livetagPadRating => 'Rating';
+
+  @override
+  String get livetagRatingPositive => 'Positive';
+
+  @override
+  String get livetagRatingNegative => 'Negative';
+
+  @override
+  String get livetagRatingFavorite => 'Favourite';
+
+  @override
+  String get livetagRatingNone => 'Not rated';
+
+  @override
+  String get livetagPadMargins => 'Clip margins';
+
+  @override
+  String get livetagPadMarginsHint =>
+      'Seconds each clip includes before and after the tap.';
+
+  @override
+  String get livetagPadBefore => 'Before';
+
+  @override
+  String get livetagPadAfter => 'After';
+
+  @override
+  String livetagSeconds(int count) {
+    return '$count s';
+  }
+
+  @override
+  String get livetagPadShortcutsHint =>
+      'On a keyboard, press the key of a button to mark.';
+
+  @override
+  String get livetagHistoryTitle => 'Marks';
+
+  @override
+  String get livetagHistoryEmpty => 'No marks yet.';
+
+  @override
+  String get livetagEditorTitle => 'Edit mark';
+
+  @override
+  String get livetagEditorName => 'Title';
+
+  @override
+  String get livetagEditorNote => 'Note';
+
+  @override
+  String livetagEditorInstant(String time) {
+    return 'Moment $time';
+  }
+
+  @override
+  String get livetagEditorExtraPlayers =>
+      'The clip takes the first player; the others go in the notes.';
+
+  @override
+  String get livetagEditorSave => 'Save';
+
+  @override
+  String get livetagEditorDelete => 'Delete mark';
+
+  @override
+  String get livetagEditorSaveFailed => 'The mark could not be saved.';
 }

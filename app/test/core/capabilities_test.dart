@@ -17,7 +17,7 @@ void main() {
 
   test('the Web App offers everything but the camera', () {
     expect(paths(Capabilities.web),
-        ['/', '/viewer', '/youtube', '/library', '/teams', '/profile', '/settings']);
+        ['/', '/viewer', '/youtube', '/live-tag', '/library', '/teams', '/profile', '/settings']);
     expect(Capabilities.web.connectsByRelayOnly, isTrue);
     expect(Capabilities.web.originIsCamera, isFalse);
     expect(Capabilities.web.canCaptureYoutube, isFalse);
@@ -36,6 +36,14 @@ void main() {
   test('Android keeps every destination', () {
     expect(paths(Capabilities.nativeAndroid), [for (final d in VincereNavigationLeading.allDestinations) d.$1]);
     expect(Capabilities.nativeAndroid.connectsByRelayOnly, isFalse);
+  });
+
+  test('live tagging is offered wherever there is a library, never on the LAN Viewer', () {
+    expect(Capabilities.nativeAndroid.canTagLive, isTrue);
+    expect(Capabilities.nativeIos.canTagLive, isTrue);
+    expect(Capabilities.web.canTagLive, isTrue);
+    expect(Capabilities.lanViewer.canTagLive, isFalse);
+    expect(Capabilities.desktop.canTagLive, isFalse);
   });
 
   test('io media store writes, keeps sidecars and deletes them with the media', () async {

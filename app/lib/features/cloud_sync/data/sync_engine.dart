@@ -60,6 +60,7 @@ List<LocalSyncStore> buildSyncStores(LibraryDatabase db, SharedPreferences prefs
     tables.clips,
     tables.clipTags,
     DossierSyncStore(prefs),
+    tables.analysisProjects,
     tables.linkedMoments,
     tables.media,
   ];
@@ -311,14 +312,14 @@ class SyncEngine {
             if (known.containsKey(r.id)) await journal.remove(name, r.id);
           } else {
             await journal.put(name, r.id,
-                hash: SyncJournal.hashOf(row), updatedAt: r.updatedAt, device: r.deviceId, base: base);
+                hash: SyncJournal.hashOf(store.hashedData(row)), updatedAt: r.updatedAt, device: r.deviceId, base: base);
           }
         } else if (row == null) {
           await journal.put(name, r.id,
               hash: '', updatedAt: r.updatedAt, deletedAt: r.deletedAt, device: r.deviceId, base: base);
         } else if (store.tracksDelete(r.id)) {
           final at = nowMs > r.updatedAt ? nowMs : r.updatedAt + 1;
-          await journal.put(name, r.id, hash: SyncJournal.hashOf(row), updatedAt: at);
+          await journal.put(name, r.id, hash: SyncJournal.hashOf(store.hashedData(row)), updatedAt: at);
           revived = true;
         }
       }
@@ -442,7 +443,7 @@ class SyncEngine {
           // deletion, or the next pass would remove it anyway.
           final kept = other != null && other.isDeleted;
           await journal.put(store.collection, id,
-              hash: SyncJournal.hashOf(row),
+              hash: SyncJournal.hashOf(store.hashedData(row)),
               updatedAt: other == null
                   ? store.baselineStamp(id, row)
                   : kept

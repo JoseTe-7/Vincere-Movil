@@ -62,6 +62,7 @@ class _IframePlayer extends YoutubePlayer {
     final target = web.HTMLDivElement();
     host.append(target);
     ui_web.platformViewRegistry.registerViewFactory(_viewType, (int _) => host);
+    web.window.addEventListener('blur', _onBlur);
     unawaited(_create(target));
   }
 
@@ -72,6 +73,19 @@ class _IframePlayer extends YoutubePlayer {
   bool _ready = false;
   bool _disposed = false;
   int? _error;
+  bool _playing = false;
+
+  /// Set while restoring a position: seeking a cued video starts it, which is undone once.
+  bool _holdPaused = false;
+  Timer? _holdTimer;
+
+  /// The window loses focus to the iframe when the user clicks the video: that play is theirs.
+  late final JSFunction _onBlur = ((web.Event _) {
+    // The focused element is only known after the event.
+    Timer(Duration.zero, () {
+      if (_host.contains(web.document.activeElement)) _holdPaused = false;
+    });
+  }).toJS;
 
   Future<void> _create(web.HTMLElement target) async {
     try {
@@ -85,6 +99,20 @@ class _IframePlayer extends YoutubePlayer {
       ..['onReady'] = ((_YtEvent _) {
         if (_disposed) return;
         _ready = true;
+        notifyListeners();
+      }).toJS
+      ..['onStateChange'] = ((_YtEvent e) {
+        if (_disposed) return;
+        // 1 playing, 3 buffering.
+        final state = (e.data as JSNumber?)?.toDartInt;
+        if (state == 1 && _holdPaused) {
+          _holdPaused = false;
+          _player?.pauseVideo();
+          return;
+        }
+        final playing = state == 1;
+        if (state == 3 || playing == _playing) return;
+        _playing = playing;
         notifyListeners();
       }).toJS
       ..['onError'] = ((_YtEvent e) {
@@ -125,17 +153,31 @@ class _IframePlayer extends YoutubePlayer {
 
   @override
   void seekTo(int ms) {
+    _holdPaused = false;
     if (_ready) _player?.seekTo(ms / 1000, true);
   }
 
   @override
   void play() {
+    _holdPaused = false;
     if (_ready) _player?.playVideo();
   }
 
   @override
   void pause() {
     if (_ready) _player?.pauseVideo();
+  }
+
+  @override
+  bool get playing => _playing;
+
+  @override
+  void restore(int ms) {
+    if (!_ready) return;
+    _holdPaused = true;
+    _holdTimer?.cancel();
+    _holdTimer = Timer(const Duration(seconds: 5), () => _holdPaused = false);
+    _player?.seekTo(ms / 1000, true);
   }
 
   @override
@@ -148,6 +190,8 @@ class _IframePlayer extends YoutubePlayer {
   void dispose() {
     _disposed = true;
     _ready = false;
+    _holdTimer?.cancel();
+    web.window.removeEventListener('blur', _onBlur);
     _player?.destroy();
     super.dispose();
   }

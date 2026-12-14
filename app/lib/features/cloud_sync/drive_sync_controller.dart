@@ -8,10 +8,11 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:uuid/uuid.dart';
 
+import '../../core/device_id.dart';
 import '../../core/media/media_store.dart';
 import '../../core/preferences.dart';
+import '../analysis/data/analysis_repository.dart';
 import '../library/library_providers.dart';
 import '../playlists/dossier.dart';
 import '../profile/analyst_profile.dart';
@@ -28,21 +29,14 @@ import 'sync_providers.dart';
 
 const syncAccountKey = 'cloudSync.accountId';
 const syncLastKey = 'cloudSync.lastSyncAt';
-const syncDeviceKey = 'cloudSync.deviceId';
+const syncDeviceKey = deviceIdKey;
 
 /// Safety copies kept, oldest first, as `ISO time|media ref`.
 const syncBackupsKey = 'cloudSync.backups';
 const syncBackupsKept = 5;
 
 /// Stable id of this install, the author of its changes.
-String syncDeviceId(SharedPreferences prefs) {
-  var id = prefs.getString(syncDeviceKey);
-  if (id == null) {
-    id = const Uuid().v4();
-    prefs.setString(syncDeviceKey, id);
-  }
-  return id;
-}
+String syncDeviceId(SharedPreferences prefs) => installDeviceId(prefs);
 
 /// The remote the engine writes to; tests swap it for a fake.
 final syncRemoteProvider = Provider<SyncRemote>(
@@ -209,6 +203,7 @@ class DriveSyncController extends SyncController {
       final bytes = await ref.read(mediaStoreProvider).read(entry.substring(entry.indexOf('|') + 1)).toList();
       await _ensureEngine().restoreBackup(utf8.decode([for (final chunk in bytes) ...chunk]));
       restored = true;
+      await _adoptOrphanMarks();
       _notifyApplied();
     });
     if (restored) await _run();
@@ -252,6 +247,7 @@ class DriveSyncController extends SyncController {
             db.sessions,
             db.clips,
             db.clipTags,
+            db.analysisProjects,
             db.linkedMoments,
             db.mediaAssets,
           ]))
@@ -340,6 +336,7 @@ class DriveSyncController extends SyncController {
         final engine = _ensureEngine();
         if (choice == AccountSwitch.replaceLocal) {
           await engine.replaceLocal(confirmed: confirmed?.deletions ?? const {});
+          await _adoptOrphanMarks();
           _notifyApplied();
         } else {
           await engine.backupLocal();
@@ -411,9 +408,22 @@ class DriveSyncController extends SyncController {
           _fail(e);
         } finally {
           // Files applied before a failure stay applied.
-          if (applied) _notifyApplied();
+          if (applied) {
+            await _adoptOrphanMarks();
+            _notifyApplied();
+          }
         }
       });
+
+  /// Marks received without their project (from an older app) get one, sent on the next pass.
+  Future<void> _adoptOrphanMarks() async {
+    if (!ref.mounted) return;
+    try {
+      await AnalysisRepository(ref.read(libraryDatabaseProvider)).ensureProjectsForOrphans();
+    } catch (e) {
+      debugPrint('Could not create the projects of synced marks: $e');
+    }
+  }
 
   void _fail(Object error) {
     debugPrint('Sync failed: $error');

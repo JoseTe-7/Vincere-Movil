@@ -95,6 +95,7 @@ const syncParentRules = [
   SyncParentRule('exercises', 'teamId', 'teams', onlyNewer: true),
   SyncParentRule('tags', 'templateId', 'templates'),
   SyncParentRule('clips', 'sessionId', 'sessions'),
+  SyncParentRule('linkedMoments', 'sessionId', 'analysisProjects', onlyNewer: true),
 ];
 
 /// Applies [syncParentRules] to the merged collections of one file: a parent with a live child

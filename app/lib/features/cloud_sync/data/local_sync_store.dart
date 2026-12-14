@@ -12,6 +12,9 @@ abstract class LocalSyncStore extends SyncStore {
   /// False when the storage behind the rows is missing: nothing is then taken as deleted.
   Future<bool> get available async => true;
 
+  /// The part of a row that tells whether it changed.
+  Map<String, Object?> hashedData(Map<String, Object?> data) => data;
+
   /// Preference keys [apply] writes, restored if a sync fails halfway.
   Set<String> get preferenceKeys => const {};
 

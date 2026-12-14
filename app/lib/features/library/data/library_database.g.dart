@@ -8463,6 +8463,95 @@ class $LinkedMomentsTable extends LinkedMoments
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _instantMsMeta = const VerificationMeta(
+    'instantMs',
+  );
+  @override
+  late final GeneratedColumn<int> instantMs = GeneratedColumn<int>(
+    'instant_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _preMsMeta = const VerificationMeta('preMs');
+  @override
+  late final GeneratedColumn<int> preMs = GeneratedColumn<int>(
+    'pre_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _postMsMeta = const VerificationMeta('postMs');
+  @override
+  late final GeneratedColumn<int> postMs = GeneratedColumn<int>(
+    'post_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _adjustMsMeta = const VerificationMeta(
+    'adjustMs',
+  );
+  @override
+  late final GeneratedColumn<int> adjustMs = GeneratedColumn<int>(
+    'adjust_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _periodMeta = const VerificationMeta('period');
+  @override
+  late final GeneratedColumn<int> period = GeneratedColumn<int>(
+    'period',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _playerIdsJsonMeta = const VerificationMeta(
+    'playerIdsJson',
+  );
+  @override
+  late final GeneratedColumn<String> playerIdsJson = GeneratedColumn<String>(
+    'player_ids_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ratingMeta = const VerificationMeta('rating');
+  @override
+  late final GeneratedColumn<String> rating = GeneratedColumn<String>(
+    'rating',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _taggedAtEpochMsMeta = const VerificationMeta(
+    'taggedAtEpochMs',
+  );
+  @override
+  late final GeneratedColumn<int> taggedAtEpochMs = GeneratedColumn<int>(
+    'tagged_at_epoch_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -8476,6 +8565,15 @@ class $LinkedMomentsTable extends LinkedMoments
     authorName,
     createdAt,
     updatedAt,
+    instantMs,
+    preMs,
+    postMs,
+    adjustMs,
+    period,
+    playerIdsJson,
+    rating,
+    note,
+    taggedAtEpochMs,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -8571,6 +8669,66 @@ class $LinkedMomentsTable extends LinkedMoments
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('instant_ms')) {
+      context.handle(
+        _instantMsMeta,
+        instantMs.isAcceptableOrUnknown(data['instant_ms']!, _instantMsMeta),
+      );
+    }
+    if (data.containsKey('pre_ms')) {
+      context.handle(
+        _preMsMeta,
+        preMs.isAcceptableOrUnknown(data['pre_ms']!, _preMsMeta),
+      );
+    }
+    if (data.containsKey('post_ms')) {
+      context.handle(
+        _postMsMeta,
+        postMs.isAcceptableOrUnknown(data['post_ms']!, _postMsMeta),
+      );
+    }
+    if (data.containsKey('adjust_ms')) {
+      context.handle(
+        _adjustMsMeta,
+        adjustMs.isAcceptableOrUnknown(data['adjust_ms']!, _adjustMsMeta),
+      );
+    }
+    if (data.containsKey('period')) {
+      context.handle(
+        _periodMeta,
+        period.isAcceptableOrUnknown(data['period']!, _periodMeta),
+      );
+    }
+    if (data.containsKey('player_ids_json')) {
+      context.handle(
+        _playerIdsJsonMeta,
+        playerIdsJson.isAcceptableOrUnknown(
+          data['player_ids_json']!,
+          _playerIdsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('rating')) {
+      context.handle(
+        _ratingMeta,
+        rating.isAcceptableOrUnknown(data['rating']!, _ratingMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('tagged_at_epoch_ms')) {
+      context.handle(
+        _taggedAtEpochMsMeta,
+        taggedAtEpochMs.isAcceptableOrUnknown(
+          data['tagged_at_epoch_ms']!,
+          _taggedAtEpochMsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -8624,6 +8782,42 @@ class $LinkedMomentsTable extends LinkedMoments
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      instantMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}instant_ms'],
+      ),
+      preMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pre_ms'],
+      ),
+      postMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}post_ms'],
+      ),
+      adjustMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}adjust_ms'],
+      ),
+      period: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}period'],
+      ),
+      playerIdsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}player_ids_json'],
+      ),
+      rating: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rating'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      taggedAtEpochMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tagged_at_epoch_ms'],
+      ),
     );
   }
 
@@ -8637,10 +8831,10 @@ class LinkedMomentRow extends DataClass implements Insertable<LinkedMomentRow> {
   final String id;
   final String sessionId;
 
-  /// Only 'youtube' for now.
+  /// 'youtube' or 'live' (see [youtubeSourceType] and [liveSourceType]).
   final String sourceType;
 
-  /// The video id.
+  /// The video id; for a live mark, the project id.
   final String sourceRef;
   final int startMs;
   final int endMs;
@@ -8651,6 +8845,28 @@ class LinkedMomentRow extends DataClass implements Insertable<LinkedMomentRow> {
   final String? authorName;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// The marked instant (video position, or time since the kickoff): [startMs] and [endMs] are
+  /// derived from it.
+  final int? instantMs;
+  final int? preMs;
+  final int? postMs;
+
+  /// Fine tuning on the video, kept when synchronizing again.
+  final int? adjustMs;
+
+  /// Half of the match, 1 or 2.
+  final int? period;
+
+  /// JSON list of player ids; a clip takes the first one.
+  final String? playerIdsJson;
+
+  /// A `ClipRating` name.
+  final String? rating;
+  final String? note;
+
+  /// Wall-clock time of the tap, milliseconds since epoch.
+  final int? taggedAtEpochMs;
   const LinkedMomentRow({
     required this.id,
     required this.sessionId,
@@ -8663,6 +8879,15 @@ class LinkedMomentRow extends DataClass implements Insertable<LinkedMomentRow> {
     this.authorName,
     required this.createdAt,
     required this.updatedAt,
+    this.instantMs,
+    this.preMs,
+    this.postMs,
+    this.adjustMs,
+    this.period,
+    this.playerIdsJson,
+    this.rating,
+    this.note,
+    this.taggedAtEpochMs,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -8682,6 +8907,33 @@ class LinkedMomentRow extends DataClass implements Insertable<LinkedMomentRow> {
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || instantMs != null) {
+      map['instant_ms'] = Variable<int>(instantMs);
+    }
+    if (!nullToAbsent || preMs != null) {
+      map['pre_ms'] = Variable<int>(preMs);
+    }
+    if (!nullToAbsent || postMs != null) {
+      map['post_ms'] = Variable<int>(postMs);
+    }
+    if (!nullToAbsent || adjustMs != null) {
+      map['adjust_ms'] = Variable<int>(adjustMs);
+    }
+    if (!nullToAbsent || period != null) {
+      map['period'] = Variable<int>(period);
+    }
+    if (!nullToAbsent || playerIdsJson != null) {
+      map['player_ids_json'] = Variable<String>(playerIdsJson);
+    }
+    if (!nullToAbsent || rating != null) {
+      map['rating'] = Variable<String>(rating);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    if (!nullToAbsent || taggedAtEpochMs != null) {
+      map['tagged_at_epoch_ms'] = Variable<int>(taggedAtEpochMs);
+    }
     return map;
   }
 
@@ -8702,6 +8954,31 @@ class LinkedMomentRow extends DataClass implements Insertable<LinkedMomentRow> {
           : Value(authorName),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      instantMs: instantMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(instantMs),
+      preMs: preMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(preMs),
+      postMs: postMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(postMs),
+      adjustMs: adjustMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(adjustMs),
+      period: period == null && nullToAbsent
+          ? const Value.absent()
+          : Value(period),
+      playerIdsJson: playerIdsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(playerIdsJson),
+      rating: rating == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rating),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      taggedAtEpochMs: taggedAtEpochMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(taggedAtEpochMs),
     );
   }
 
@@ -8722,6 +8999,15 @@ class LinkedMomentRow extends DataClass implements Insertable<LinkedMomentRow> {
       authorName: serializer.fromJson<String?>(json['authorName']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      instantMs: serializer.fromJson<int?>(json['instantMs']),
+      preMs: serializer.fromJson<int?>(json['preMs']),
+      postMs: serializer.fromJson<int?>(json['postMs']),
+      adjustMs: serializer.fromJson<int?>(json['adjustMs']),
+      period: serializer.fromJson<int?>(json['period']),
+      playerIdsJson: serializer.fromJson<String?>(json['playerIdsJson']),
+      rating: serializer.fromJson<String?>(json['rating']),
+      note: serializer.fromJson<String?>(json['note']),
+      taggedAtEpochMs: serializer.fromJson<int?>(json['taggedAtEpochMs']),
     );
   }
   @override
@@ -8739,6 +9025,15 @@ class LinkedMomentRow extends DataClass implements Insertable<LinkedMomentRow> {
       'authorName': serializer.toJson<String?>(authorName),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'instantMs': serializer.toJson<int?>(instantMs),
+      'preMs': serializer.toJson<int?>(preMs),
+      'postMs': serializer.toJson<int?>(postMs),
+      'adjustMs': serializer.toJson<int?>(adjustMs),
+      'period': serializer.toJson<int?>(period),
+      'playerIdsJson': serializer.toJson<String?>(playerIdsJson),
+      'rating': serializer.toJson<String?>(rating),
+      'note': serializer.toJson<String?>(note),
+      'taggedAtEpochMs': serializer.toJson<int?>(taggedAtEpochMs),
     };
   }
 
@@ -8754,6 +9049,15 @@ class LinkedMomentRow extends DataClass implements Insertable<LinkedMomentRow> {
     Value<String?> authorName = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
+    Value<int?> instantMs = const Value.absent(),
+    Value<int?> preMs = const Value.absent(),
+    Value<int?> postMs = const Value.absent(),
+    Value<int?> adjustMs = const Value.absent(),
+    Value<int?> period = const Value.absent(),
+    Value<String?> playerIdsJson = const Value.absent(),
+    Value<String?> rating = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    Value<int?> taggedAtEpochMs = const Value.absent(),
   }) => LinkedMomentRow(
     id: id ?? this.id,
     sessionId: sessionId ?? this.sessionId,
@@ -8766,6 +9070,19 @@ class LinkedMomentRow extends DataClass implements Insertable<LinkedMomentRow> {
     authorName: authorName.present ? authorName.value : this.authorName,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    instantMs: instantMs.present ? instantMs.value : this.instantMs,
+    preMs: preMs.present ? preMs.value : this.preMs,
+    postMs: postMs.present ? postMs.value : this.postMs,
+    adjustMs: adjustMs.present ? adjustMs.value : this.adjustMs,
+    period: period.present ? period.value : this.period,
+    playerIdsJson: playerIdsJson.present
+        ? playerIdsJson.value
+        : this.playerIdsJson,
+    rating: rating.present ? rating.value : this.rating,
+    note: note.present ? note.value : this.note,
+    taggedAtEpochMs: taggedAtEpochMs.present
+        ? taggedAtEpochMs.value
+        : this.taggedAtEpochMs,
   );
   LinkedMomentRow copyWithCompanion(LinkedMomentsCompanion data) {
     return LinkedMomentRow(
@@ -8786,6 +9103,19 @@ class LinkedMomentRow extends DataClass implements Insertable<LinkedMomentRow> {
           : this.authorName,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      instantMs: data.instantMs.present ? data.instantMs.value : this.instantMs,
+      preMs: data.preMs.present ? data.preMs.value : this.preMs,
+      postMs: data.postMs.present ? data.postMs.value : this.postMs,
+      adjustMs: data.adjustMs.present ? data.adjustMs.value : this.adjustMs,
+      period: data.period.present ? data.period.value : this.period,
+      playerIdsJson: data.playerIdsJson.present
+          ? data.playerIdsJson.value
+          : this.playerIdsJson,
+      rating: data.rating.present ? data.rating.value : this.rating,
+      note: data.note.present ? data.note.value : this.note,
+      taggedAtEpochMs: data.taggedAtEpochMs.present
+          ? data.taggedAtEpochMs.value
+          : this.taggedAtEpochMs,
     );
   }
 
@@ -8802,7 +9132,16 @@ class LinkedMomentRow extends DataClass implements Insertable<LinkedMomentRow> {
           ..write('tagIdsJson: $tagIdsJson, ')
           ..write('authorName: $authorName, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('instantMs: $instantMs, ')
+          ..write('preMs: $preMs, ')
+          ..write('postMs: $postMs, ')
+          ..write('adjustMs: $adjustMs, ')
+          ..write('period: $period, ')
+          ..write('playerIdsJson: $playerIdsJson, ')
+          ..write('rating: $rating, ')
+          ..write('note: $note, ')
+          ..write('taggedAtEpochMs: $taggedAtEpochMs')
           ..write(')'))
         .toString();
   }
@@ -8820,6 +9159,15 @@ class LinkedMomentRow extends DataClass implements Insertable<LinkedMomentRow> {
     authorName,
     createdAt,
     updatedAt,
+    instantMs,
+    preMs,
+    postMs,
+    adjustMs,
+    period,
+    playerIdsJson,
+    rating,
+    note,
+    taggedAtEpochMs,
   );
   @override
   bool operator ==(Object other) =>
@@ -8835,7 +9183,16 @@ class LinkedMomentRow extends DataClass implements Insertable<LinkedMomentRow> {
           other.tagIdsJson == this.tagIdsJson &&
           other.authorName == this.authorName &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.instantMs == this.instantMs &&
+          other.preMs == this.preMs &&
+          other.postMs == this.postMs &&
+          other.adjustMs == this.adjustMs &&
+          other.period == this.period &&
+          other.playerIdsJson == this.playerIdsJson &&
+          other.rating == this.rating &&
+          other.note == this.note &&
+          other.taggedAtEpochMs == this.taggedAtEpochMs);
 }
 
 class LinkedMomentsCompanion extends UpdateCompanion<LinkedMomentRow> {
@@ -8850,6 +9207,15 @@ class LinkedMomentsCompanion extends UpdateCompanion<LinkedMomentRow> {
   final Value<String?> authorName;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<int?> instantMs;
+  final Value<int?> preMs;
+  final Value<int?> postMs;
+  final Value<int?> adjustMs;
+  final Value<int?> period;
+  final Value<String?> playerIdsJson;
+  final Value<String?> rating;
+  final Value<String?> note;
+  final Value<int?> taggedAtEpochMs;
   final Value<int> rowid;
   const LinkedMomentsCompanion({
     this.id = const Value.absent(),
@@ -8863,6 +9229,15 @@ class LinkedMomentsCompanion extends UpdateCompanion<LinkedMomentRow> {
     this.authorName = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.instantMs = const Value.absent(),
+    this.preMs = const Value.absent(),
+    this.postMs = const Value.absent(),
+    this.adjustMs = const Value.absent(),
+    this.period = const Value.absent(),
+    this.playerIdsJson = const Value.absent(),
+    this.rating = const Value.absent(),
+    this.note = const Value.absent(),
+    this.taggedAtEpochMs = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   LinkedMomentsCompanion.insert({
@@ -8877,6 +9252,15 @@ class LinkedMomentsCompanion extends UpdateCompanion<LinkedMomentRow> {
     this.authorName = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
+    this.instantMs = const Value.absent(),
+    this.preMs = const Value.absent(),
+    this.postMs = const Value.absent(),
+    this.adjustMs = const Value.absent(),
+    this.period = const Value.absent(),
+    this.playerIdsJson = const Value.absent(),
+    this.rating = const Value.absent(),
+    this.note = const Value.absent(),
+    this.taggedAtEpochMs = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        sessionId = Value(sessionId),
@@ -8898,6 +9282,15 @@ class LinkedMomentsCompanion extends UpdateCompanion<LinkedMomentRow> {
     Expression<String>? authorName,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<int>? instantMs,
+    Expression<int>? preMs,
+    Expression<int>? postMs,
+    Expression<int>? adjustMs,
+    Expression<int>? period,
+    Expression<String>? playerIdsJson,
+    Expression<String>? rating,
+    Expression<String>? note,
+    Expression<int>? taggedAtEpochMs,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -8912,6 +9305,15 @@ class LinkedMomentsCompanion extends UpdateCompanion<LinkedMomentRow> {
       if (authorName != null) 'author_name': authorName,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (instantMs != null) 'instant_ms': instantMs,
+      if (preMs != null) 'pre_ms': preMs,
+      if (postMs != null) 'post_ms': postMs,
+      if (adjustMs != null) 'adjust_ms': adjustMs,
+      if (period != null) 'period': period,
+      if (playerIdsJson != null) 'player_ids_json': playerIdsJson,
+      if (rating != null) 'rating': rating,
+      if (note != null) 'note': note,
+      if (taggedAtEpochMs != null) 'tagged_at_epoch_ms': taggedAtEpochMs,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -8928,6 +9330,15 @@ class LinkedMomentsCompanion extends UpdateCompanion<LinkedMomentRow> {
     Value<String?>? authorName,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
+    Value<int?>? instantMs,
+    Value<int?>? preMs,
+    Value<int?>? postMs,
+    Value<int?>? adjustMs,
+    Value<int?>? period,
+    Value<String?>? playerIdsJson,
+    Value<String?>? rating,
+    Value<String?>? note,
+    Value<int?>? taggedAtEpochMs,
     Value<int>? rowid,
   }) {
     return LinkedMomentsCompanion(
@@ -8942,6 +9353,15 @@ class LinkedMomentsCompanion extends UpdateCompanion<LinkedMomentRow> {
       authorName: authorName ?? this.authorName,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      instantMs: instantMs ?? this.instantMs,
+      preMs: preMs ?? this.preMs,
+      postMs: postMs ?? this.postMs,
+      adjustMs: adjustMs ?? this.adjustMs,
+      period: period ?? this.period,
+      playerIdsJson: playerIdsJson ?? this.playerIdsJson,
+      rating: rating ?? this.rating,
+      note: note ?? this.note,
+      taggedAtEpochMs: taggedAtEpochMs ?? this.taggedAtEpochMs,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -8982,6 +9402,33 @@ class LinkedMomentsCompanion extends UpdateCompanion<LinkedMomentRow> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (instantMs.present) {
+      map['instant_ms'] = Variable<int>(instantMs.value);
+    }
+    if (preMs.present) {
+      map['pre_ms'] = Variable<int>(preMs.value);
+    }
+    if (postMs.present) {
+      map['post_ms'] = Variable<int>(postMs.value);
+    }
+    if (adjustMs.present) {
+      map['adjust_ms'] = Variable<int>(adjustMs.value);
+    }
+    if (period.present) {
+      map['period'] = Variable<int>(period.value);
+    }
+    if (playerIdsJson.present) {
+      map['player_ids_json'] = Variable<String>(playerIdsJson.value);
+    }
+    if (rating.present) {
+      map['rating'] = Variable<String>(rating.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (taggedAtEpochMs.present) {
+      map['tagged_at_epoch_ms'] = Variable<int>(taggedAtEpochMs.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -9000,6 +9447,1257 @@ class LinkedMomentsCompanion extends UpdateCompanion<LinkedMomentRow> {
           ..write('title: $title, ')
           ..write('tagIdsJson: $tagIdsJson, ')
           ..write('authorName: $authorName, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('instantMs: $instantMs, ')
+          ..write('preMs: $preMs, ')
+          ..write('postMs: $postMs, ')
+          ..write('adjustMs: $adjustMs, ')
+          ..write('period: $period, ')
+          ..write('playerIdsJson: $playerIdsJson, ')
+          ..write('rating: $rating, ')
+          ..write('note: $note, ')
+          ..write('taggedAtEpochMs: $taggedAtEpochMs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AnalysisProjectsTable extends AnalysisProjects
+    with TableInfo<$AnalysisProjectsTable, AnalysisProjectRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AnalysisProjectsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<AnalysisKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<AnalysisKind>($AnalysisProjectsTable.$converterkind);
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _videoIdMeta = const VerificationMeta(
+    'videoId',
+  );
+  @override
+  late final GeneratedColumn<String> videoId = GeneratedColumn<String>(
+    'video_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _urlMeta = const VerificationMeta('url');
+  @override
+  late final GeneratedColumn<String> url = GeneratedColumn<String>(
+    'url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _teamIdMeta = const VerificationMeta('teamId');
+  @override
+  late final GeneratedColumn<String> teamId = GeneratedColumn<String>(
+    'team_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _opponentMeta = const VerificationMeta(
+    'opponent',
+  );
+  @override
+  late final GeneratedColumn<String> opponent = GeneratedColumn<String>(
+    'opponent',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _clubIdMeta = const VerificationMeta('clubId');
+  @override
+  late final GeneratedColumn<String> clubId = GeneratedColumn<String>(
+    'club_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _authorNameMeta = const VerificationMeta(
+    'authorName',
+  );
+  @override
+  late final GeneratedColumn<String> authorName = GeneratedColumn<String>(
+    'author_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ownerDeviceIdMeta = const VerificationMeta(
+    'ownerDeviceId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerDeviceId = GeneratedColumn<String>(
+    'owner_device_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _kickoffEpochMsMeta = const VerificationMeta(
+    'kickoffEpochMs',
+  );
+  @override
+  late final GeneratedColumn<int> kickoffEpochMs = GeneratedColumn<int>(
+    'kickoff_epoch_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _firstHalfEndEpochMsMeta =
+      const VerificationMeta('firstHalfEndEpochMs');
+  @override
+  late final GeneratedColumn<int> firstHalfEndEpochMs = GeneratedColumn<int>(
+    'first_half_end_epoch_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _secondHalfKickoffEpochMsMeta =
+      const VerificationMeta('secondHalfKickoffEpochMs');
+  @override
+  late final GeneratedColumn<int> secondHalfKickoffEpochMs =
+      GeneratedColumn<int>(
+        'second_half_kickoff_epoch_ms',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _matchEndEpochMsMeta = const VerificationMeta(
+    'matchEndEpochMs',
+  );
+  @override
+  late final GeneratedColumn<int> matchEndEpochMs = GeneratedColumn<int>(
+    'match_end_epoch_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _halfDurationMsMeta = const VerificationMeta(
+    'halfDurationMs',
+  );
+  @override
+  late final GeneratedColumn<int> halfDurationMs = GeneratedColumn<int>(
+    'half_duration_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _anchorFirstMsMeta = const VerificationMeta(
+    'anchorFirstMs',
+  );
+  @override
+  late final GeneratedColumn<int> anchorFirstMs = GeneratedColumn<int>(
+    'anchor_first_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _anchorSecondMsMeta = const VerificationMeta(
+    'anchorSecondMs',
+  );
+  @override
+  late final GeneratedColumn<int> anchorSecondMs = GeneratedColumn<int>(
+    'anchor_second_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastPositionMsMeta = const VerificationMeta(
+    'lastPositionMs',
+  );
+  @override
+  late final GeneratedColumn<int> lastPositionMs = GeneratedColumn<int>(
+    'last_position_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isMatchActiveMeta = const VerificationMeta(
+    'isMatchActive',
+  );
+  @override
+  late final GeneratedColumn<bool> isMatchActive = GeneratedColumn<bool>(
+    'is_match_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_match_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    title,
+    videoId,
+    url,
+    teamId,
+    opponent,
+    clubId,
+    authorName,
+    ownerDeviceId,
+    kickoffEpochMs,
+    firstHalfEndEpochMs,
+    secondHalfKickoffEpochMs,
+    matchEndEpochMs,
+    halfDurationMs,
+    anchorFirstMs,
+    anchorSecondMs,
+    lastPositionMs,
+    isMatchActive,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'analysis_projects';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AnalysisProjectRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('video_id')) {
+      context.handle(
+        _videoIdMeta,
+        videoId.isAcceptableOrUnknown(data['video_id']!, _videoIdMeta),
+      );
+    }
+    if (data.containsKey('url')) {
+      context.handle(
+        _urlMeta,
+        url.isAcceptableOrUnknown(data['url']!, _urlMeta),
+      );
+    }
+    if (data.containsKey('team_id')) {
+      context.handle(
+        _teamIdMeta,
+        teamId.isAcceptableOrUnknown(data['team_id']!, _teamIdMeta),
+      );
+    }
+    if (data.containsKey('opponent')) {
+      context.handle(
+        _opponentMeta,
+        opponent.isAcceptableOrUnknown(data['opponent']!, _opponentMeta),
+      );
+    }
+    if (data.containsKey('club_id')) {
+      context.handle(
+        _clubIdMeta,
+        clubId.isAcceptableOrUnknown(data['club_id']!, _clubIdMeta),
+      );
+    }
+    if (data.containsKey('author_name')) {
+      context.handle(
+        _authorNameMeta,
+        authorName.isAcceptableOrUnknown(data['author_name']!, _authorNameMeta),
+      );
+    }
+    if (data.containsKey('owner_device_id')) {
+      context.handle(
+        _ownerDeviceIdMeta,
+        ownerDeviceId.isAcceptableOrUnknown(
+          data['owner_device_id']!,
+          _ownerDeviceIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('kickoff_epoch_ms')) {
+      context.handle(
+        _kickoffEpochMsMeta,
+        kickoffEpochMs.isAcceptableOrUnknown(
+          data['kickoff_epoch_ms']!,
+          _kickoffEpochMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('first_half_end_epoch_ms')) {
+      context.handle(
+        _firstHalfEndEpochMsMeta,
+        firstHalfEndEpochMs.isAcceptableOrUnknown(
+          data['first_half_end_epoch_ms']!,
+          _firstHalfEndEpochMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('second_half_kickoff_epoch_ms')) {
+      context.handle(
+        _secondHalfKickoffEpochMsMeta,
+        secondHalfKickoffEpochMs.isAcceptableOrUnknown(
+          data['second_half_kickoff_epoch_ms']!,
+          _secondHalfKickoffEpochMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('match_end_epoch_ms')) {
+      context.handle(
+        _matchEndEpochMsMeta,
+        matchEndEpochMs.isAcceptableOrUnknown(
+          data['match_end_epoch_ms']!,
+          _matchEndEpochMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('half_duration_ms')) {
+      context.handle(
+        _halfDurationMsMeta,
+        halfDurationMs.isAcceptableOrUnknown(
+          data['half_duration_ms']!,
+          _halfDurationMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('anchor_first_ms')) {
+      context.handle(
+        _anchorFirstMsMeta,
+        anchorFirstMs.isAcceptableOrUnknown(
+          data['anchor_first_ms']!,
+          _anchorFirstMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('anchor_second_ms')) {
+      context.handle(
+        _anchorSecondMsMeta,
+        anchorSecondMs.isAcceptableOrUnknown(
+          data['anchor_second_ms']!,
+          _anchorSecondMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_position_ms')) {
+      context.handle(
+        _lastPositionMsMeta,
+        lastPositionMs.isAcceptableOrUnknown(
+          data['last_position_ms']!,
+          _lastPositionMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_match_active')) {
+      context.handle(
+        _isMatchActiveMeta,
+        isMatchActive.isAcceptableOrUnknown(
+          data['is_match_active']!,
+          _isMatchActiveMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AnalysisProjectRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AnalysisProjectRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: $AnalysisProjectsTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      videoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}video_id'],
+      ),
+      url: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}url'],
+      ),
+      teamId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}team_id'],
+      ),
+      opponent: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}opponent'],
+      ),
+      clubId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}club_id'],
+      ),
+      authorName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}author_name'],
+      ),
+      ownerDeviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_device_id'],
+      ),
+      kickoffEpochMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}kickoff_epoch_ms'],
+      ),
+      firstHalfEndEpochMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}first_half_end_epoch_ms'],
+      ),
+      secondHalfKickoffEpochMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}second_half_kickoff_epoch_ms'],
+      ),
+      matchEndEpochMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}match_end_epoch_ms'],
+      ),
+      halfDurationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}half_duration_ms'],
+      ),
+      anchorFirstMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}anchor_first_ms'],
+      ),
+      anchorSecondMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}anchor_second_ms'],
+      ),
+      lastPositionMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_position_ms'],
+      ),
+      isMatchActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_match_active'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AnalysisProjectsTable createAlias(String alias) {
+    return $AnalysisProjectsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<AnalysisKind, String, String> $converterkind =
+      const EnumNameConverter<AnalysisKind>(AnalysisKind.values);
+}
+
+class AnalysisProjectRow extends DataClass
+    implements Insertable<AnalysisProjectRow> {
+  final String id;
+  final AnalysisKind kind;
+  final String title;
+
+  /// The video; a live project has none until it is linked to one.
+  final String? videoId;
+  final String? url;
+
+  /// Opaque id of the team (see [Teams]).
+  final String? teamId;
+  final String? opponent;
+  final String? clubId;
+  final String? authorName;
+
+  /// Install that runs the live clock (only it may resume the match).
+  final String? ownerDeviceId;
+
+  /// Live match clock: wall-clock milliseconds since epoch.
+  final int? kickoffEpochMs;
+  final int? firstHalfEndEpochMs;
+  final int? secondHalfKickoffEpochMs;
+  final int? matchEndEpochMs;
+  final int? halfDurationMs;
+
+  /// Video position of each kickoff, set when synchronizing a live project with its video.
+  final int? anchorFirstMs;
+  final int? anchorSecondMs;
+
+  /// Where the player was left on this device (never synced).
+  final int? lastPositionMs;
+  final bool isMatchActive;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const AnalysisProjectRow({
+    required this.id,
+    required this.kind,
+    required this.title,
+    this.videoId,
+    this.url,
+    this.teamId,
+    this.opponent,
+    this.clubId,
+    this.authorName,
+    this.ownerDeviceId,
+    this.kickoffEpochMs,
+    this.firstHalfEndEpochMs,
+    this.secondHalfKickoffEpochMs,
+    this.matchEndEpochMs,
+    this.halfDurationMs,
+    this.anchorFirstMs,
+    this.anchorSecondMs,
+    this.lastPositionMs,
+    required this.isMatchActive,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    {
+      map['kind'] = Variable<String>(
+        $AnalysisProjectsTable.$converterkind.toSql(kind),
+      );
+    }
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || videoId != null) {
+      map['video_id'] = Variable<String>(videoId);
+    }
+    if (!nullToAbsent || url != null) {
+      map['url'] = Variable<String>(url);
+    }
+    if (!nullToAbsent || teamId != null) {
+      map['team_id'] = Variable<String>(teamId);
+    }
+    if (!nullToAbsent || opponent != null) {
+      map['opponent'] = Variable<String>(opponent);
+    }
+    if (!nullToAbsent || clubId != null) {
+      map['club_id'] = Variable<String>(clubId);
+    }
+    if (!nullToAbsent || authorName != null) {
+      map['author_name'] = Variable<String>(authorName);
+    }
+    if (!nullToAbsent || ownerDeviceId != null) {
+      map['owner_device_id'] = Variable<String>(ownerDeviceId);
+    }
+    if (!nullToAbsent || kickoffEpochMs != null) {
+      map['kickoff_epoch_ms'] = Variable<int>(kickoffEpochMs);
+    }
+    if (!nullToAbsent || firstHalfEndEpochMs != null) {
+      map['first_half_end_epoch_ms'] = Variable<int>(firstHalfEndEpochMs);
+    }
+    if (!nullToAbsent || secondHalfKickoffEpochMs != null) {
+      map['second_half_kickoff_epoch_ms'] = Variable<int>(
+        secondHalfKickoffEpochMs,
+      );
+    }
+    if (!nullToAbsent || matchEndEpochMs != null) {
+      map['match_end_epoch_ms'] = Variable<int>(matchEndEpochMs);
+    }
+    if (!nullToAbsent || halfDurationMs != null) {
+      map['half_duration_ms'] = Variable<int>(halfDurationMs);
+    }
+    if (!nullToAbsent || anchorFirstMs != null) {
+      map['anchor_first_ms'] = Variable<int>(anchorFirstMs);
+    }
+    if (!nullToAbsent || anchorSecondMs != null) {
+      map['anchor_second_ms'] = Variable<int>(anchorSecondMs);
+    }
+    if (!nullToAbsent || lastPositionMs != null) {
+      map['last_position_ms'] = Variable<int>(lastPositionMs);
+    }
+    map['is_match_active'] = Variable<bool>(isMatchActive);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  AnalysisProjectsCompanion toCompanion(bool nullToAbsent) {
+    return AnalysisProjectsCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      title: Value(title),
+      videoId: videoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(videoId),
+      url: url == null && nullToAbsent ? const Value.absent() : Value(url),
+      teamId: teamId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(teamId),
+      opponent: opponent == null && nullToAbsent
+          ? const Value.absent()
+          : Value(opponent),
+      clubId: clubId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(clubId),
+      authorName: authorName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(authorName),
+      ownerDeviceId: ownerDeviceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ownerDeviceId),
+      kickoffEpochMs: kickoffEpochMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(kickoffEpochMs),
+      firstHalfEndEpochMs: firstHalfEndEpochMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(firstHalfEndEpochMs),
+      secondHalfKickoffEpochMs: secondHalfKickoffEpochMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(secondHalfKickoffEpochMs),
+      matchEndEpochMs: matchEndEpochMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(matchEndEpochMs),
+      halfDurationMs: halfDurationMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(halfDurationMs),
+      anchorFirstMs: anchorFirstMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(anchorFirstMs),
+      anchorSecondMs: anchorSecondMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(anchorSecondMs),
+      lastPositionMs: lastPositionMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastPositionMs),
+      isMatchActive: Value(isMatchActive),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory AnalysisProjectRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AnalysisProjectRow(
+      id: serializer.fromJson<String>(json['id']),
+      kind: $AnalysisProjectsTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      title: serializer.fromJson<String>(json['title']),
+      videoId: serializer.fromJson<String?>(json['videoId']),
+      url: serializer.fromJson<String?>(json['url']),
+      teamId: serializer.fromJson<String?>(json['teamId']),
+      opponent: serializer.fromJson<String?>(json['opponent']),
+      clubId: serializer.fromJson<String?>(json['clubId']),
+      authorName: serializer.fromJson<String?>(json['authorName']),
+      ownerDeviceId: serializer.fromJson<String?>(json['ownerDeviceId']),
+      kickoffEpochMs: serializer.fromJson<int?>(json['kickoffEpochMs']),
+      firstHalfEndEpochMs: serializer.fromJson<int?>(
+        json['firstHalfEndEpochMs'],
+      ),
+      secondHalfKickoffEpochMs: serializer.fromJson<int?>(
+        json['secondHalfKickoffEpochMs'],
+      ),
+      matchEndEpochMs: serializer.fromJson<int?>(json['matchEndEpochMs']),
+      halfDurationMs: serializer.fromJson<int?>(json['halfDurationMs']),
+      anchorFirstMs: serializer.fromJson<int?>(json['anchorFirstMs']),
+      anchorSecondMs: serializer.fromJson<int?>(json['anchorSecondMs']),
+      lastPositionMs: serializer.fromJson<int?>(json['lastPositionMs']),
+      isMatchActive: serializer.fromJson<bool>(json['isMatchActive']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'kind': serializer.toJson<String>(
+        $AnalysisProjectsTable.$converterkind.toJson(kind),
+      ),
+      'title': serializer.toJson<String>(title),
+      'videoId': serializer.toJson<String?>(videoId),
+      'url': serializer.toJson<String?>(url),
+      'teamId': serializer.toJson<String?>(teamId),
+      'opponent': serializer.toJson<String?>(opponent),
+      'clubId': serializer.toJson<String?>(clubId),
+      'authorName': serializer.toJson<String?>(authorName),
+      'ownerDeviceId': serializer.toJson<String?>(ownerDeviceId),
+      'kickoffEpochMs': serializer.toJson<int?>(kickoffEpochMs),
+      'firstHalfEndEpochMs': serializer.toJson<int?>(firstHalfEndEpochMs),
+      'secondHalfKickoffEpochMs': serializer.toJson<int?>(
+        secondHalfKickoffEpochMs,
+      ),
+      'matchEndEpochMs': serializer.toJson<int?>(matchEndEpochMs),
+      'halfDurationMs': serializer.toJson<int?>(halfDurationMs),
+      'anchorFirstMs': serializer.toJson<int?>(anchorFirstMs),
+      'anchorSecondMs': serializer.toJson<int?>(anchorSecondMs),
+      'lastPositionMs': serializer.toJson<int?>(lastPositionMs),
+      'isMatchActive': serializer.toJson<bool>(isMatchActive),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  AnalysisProjectRow copyWith({
+    String? id,
+    AnalysisKind? kind,
+    String? title,
+    Value<String?> videoId = const Value.absent(),
+    Value<String?> url = const Value.absent(),
+    Value<String?> teamId = const Value.absent(),
+    Value<String?> opponent = const Value.absent(),
+    Value<String?> clubId = const Value.absent(),
+    Value<String?> authorName = const Value.absent(),
+    Value<String?> ownerDeviceId = const Value.absent(),
+    Value<int?> kickoffEpochMs = const Value.absent(),
+    Value<int?> firstHalfEndEpochMs = const Value.absent(),
+    Value<int?> secondHalfKickoffEpochMs = const Value.absent(),
+    Value<int?> matchEndEpochMs = const Value.absent(),
+    Value<int?> halfDurationMs = const Value.absent(),
+    Value<int?> anchorFirstMs = const Value.absent(),
+    Value<int?> anchorSecondMs = const Value.absent(),
+    Value<int?> lastPositionMs = const Value.absent(),
+    bool? isMatchActive,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => AnalysisProjectRow(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    title: title ?? this.title,
+    videoId: videoId.present ? videoId.value : this.videoId,
+    url: url.present ? url.value : this.url,
+    teamId: teamId.present ? teamId.value : this.teamId,
+    opponent: opponent.present ? opponent.value : this.opponent,
+    clubId: clubId.present ? clubId.value : this.clubId,
+    authorName: authorName.present ? authorName.value : this.authorName,
+    ownerDeviceId: ownerDeviceId.present
+        ? ownerDeviceId.value
+        : this.ownerDeviceId,
+    kickoffEpochMs: kickoffEpochMs.present
+        ? kickoffEpochMs.value
+        : this.kickoffEpochMs,
+    firstHalfEndEpochMs: firstHalfEndEpochMs.present
+        ? firstHalfEndEpochMs.value
+        : this.firstHalfEndEpochMs,
+    secondHalfKickoffEpochMs: secondHalfKickoffEpochMs.present
+        ? secondHalfKickoffEpochMs.value
+        : this.secondHalfKickoffEpochMs,
+    matchEndEpochMs: matchEndEpochMs.present
+        ? matchEndEpochMs.value
+        : this.matchEndEpochMs,
+    halfDurationMs: halfDurationMs.present
+        ? halfDurationMs.value
+        : this.halfDurationMs,
+    anchorFirstMs: anchorFirstMs.present
+        ? anchorFirstMs.value
+        : this.anchorFirstMs,
+    anchorSecondMs: anchorSecondMs.present
+        ? anchorSecondMs.value
+        : this.anchorSecondMs,
+    lastPositionMs: lastPositionMs.present
+        ? lastPositionMs.value
+        : this.lastPositionMs,
+    isMatchActive: isMatchActive ?? this.isMatchActive,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  AnalysisProjectRow copyWithCompanion(AnalysisProjectsCompanion data) {
+    return AnalysisProjectRow(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      title: data.title.present ? data.title.value : this.title,
+      videoId: data.videoId.present ? data.videoId.value : this.videoId,
+      url: data.url.present ? data.url.value : this.url,
+      teamId: data.teamId.present ? data.teamId.value : this.teamId,
+      opponent: data.opponent.present ? data.opponent.value : this.opponent,
+      clubId: data.clubId.present ? data.clubId.value : this.clubId,
+      authorName: data.authorName.present
+          ? data.authorName.value
+          : this.authorName,
+      ownerDeviceId: data.ownerDeviceId.present
+          ? data.ownerDeviceId.value
+          : this.ownerDeviceId,
+      kickoffEpochMs: data.kickoffEpochMs.present
+          ? data.kickoffEpochMs.value
+          : this.kickoffEpochMs,
+      firstHalfEndEpochMs: data.firstHalfEndEpochMs.present
+          ? data.firstHalfEndEpochMs.value
+          : this.firstHalfEndEpochMs,
+      secondHalfKickoffEpochMs: data.secondHalfKickoffEpochMs.present
+          ? data.secondHalfKickoffEpochMs.value
+          : this.secondHalfKickoffEpochMs,
+      matchEndEpochMs: data.matchEndEpochMs.present
+          ? data.matchEndEpochMs.value
+          : this.matchEndEpochMs,
+      halfDurationMs: data.halfDurationMs.present
+          ? data.halfDurationMs.value
+          : this.halfDurationMs,
+      anchorFirstMs: data.anchorFirstMs.present
+          ? data.anchorFirstMs.value
+          : this.anchorFirstMs,
+      anchorSecondMs: data.anchorSecondMs.present
+          ? data.anchorSecondMs.value
+          : this.anchorSecondMs,
+      lastPositionMs: data.lastPositionMs.present
+          ? data.lastPositionMs.value
+          : this.lastPositionMs,
+      isMatchActive: data.isMatchActive.present
+          ? data.isMatchActive.value
+          : this.isMatchActive,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AnalysisProjectRow(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('title: $title, ')
+          ..write('videoId: $videoId, ')
+          ..write('url: $url, ')
+          ..write('teamId: $teamId, ')
+          ..write('opponent: $opponent, ')
+          ..write('clubId: $clubId, ')
+          ..write('authorName: $authorName, ')
+          ..write('ownerDeviceId: $ownerDeviceId, ')
+          ..write('kickoffEpochMs: $kickoffEpochMs, ')
+          ..write('firstHalfEndEpochMs: $firstHalfEndEpochMs, ')
+          ..write('secondHalfKickoffEpochMs: $secondHalfKickoffEpochMs, ')
+          ..write('matchEndEpochMs: $matchEndEpochMs, ')
+          ..write('halfDurationMs: $halfDurationMs, ')
+          ..write('anchorFirstMs: $anchorFirstMs, ')
+          ..write('anchorSecondMs: $anchorSecondMs, ')
+          ..write('lastPositionMs: $lastPositionMs, ')
+          ..write('isMatchActive: $isMatchActive, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    kind,
+    title,
+    videoId,
+    url,
+    teamId,
+    opponent,
+    clubId,
+    authorName,
+    ownerDeviceId,
+    kickoffEpochMs,
+    firstHalfEndEpochMs,
+    secondHalfKickoffEpochMs,
+    matchEndEpochMs,
+    halfDurationMs,
+    anchorFirstMs,
+    anchorSecondMs,
+    lastPositionMs,
+    isMatchActive,
+    createdAt,
+    updatedAt,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AnalysisProjectRow &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.title == this.title &&
+          other.videoId == this.videoId &&
+          other.url == this.url &&
+          other.teamId == this.teamId &&
+          other.opponent == this.opponent &&
+          other.clubId == this.clubId &&
+          other.authorName == this.authorName &&
+          other.ownerDeviceId == this.ownerDeviceId &&
+          other.kickoffEpochMs == this.kickoffEpochMs &&
+          other.firstHalfEndEpochMs == this.firstHalfEndEpochMs &&
+          other.secondHalfKickoffEpochMs == this.secondHalfKickoffEpochMs &&
+          other.matchEndEpochMs == this.matchEndEpochMs &&
+          other.halfDurationMs == this.halfDurationMs &&
+          other.anchorFirstMs == this.anchorFirstMs &&
+          other.anchorSecondMs == this.anchorSecondMs &&
+          other.lastPositionMs == this.lastPositionMs &&
+          other.isMatchActive == this.isMatchActive &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class AnalysisProjectsCompanion extends UpdateCompanion<AnalysisProjectRow> {
+  final Value<String> id;
+  final Value<AnalysisKind> kind;
+  final Value<String> title;
+  final Value<String?> videoId;
+  final Value<String?> url;
+  final Value<String?> teamId;
+  final Value<String?> opponent;
+  final Value<String?> clubId;
+  final Value<String?> authorName;
+  final Value<String?> ownerDeviceId;
+  final Value<int?> kickoffEpochMs;
+  final Value<int?> firstHalfEndEpochMs;
+  final Value<int?> secondHalfKickoffEpochMs;
+  final Value<int?> matchEndEpochMs;
+  final Value<int?> halfDurationMs;
+  final Value<int?> anchorFirstMs;
+  final Value<int?> anchorSecondMs;
+  final Value<int?> lastPositionMs;
+  final Value<bool> isMatchActive;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const AnalysisProjectsCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.title = const Value.absent(),
+    this.videoId = const Value.absent(),
+    this.url = const Value.absent(),
+    this.teamId = const Value.absent(),
+    this.opponent = const Value.absent(),
+    this.clubId = const Value.absent(),
+    this.authorName = const Value.absent(),
+    this.ownerDeviceId = const Value.absent(),
+    this.kickoffEpochMs = const Value.absent(),
+    this.firstHalfEndEpochMs = const Value.absent(),
+    this.secondHalfKickoffEpochMs = const Value.absent(),
+    this.matchEndEpochMs = const Value.absent(),
+    this.halfDurationMs = const Value.absent(),
+    this.anchorFirstMs = const Value.absent(),
+    this.anchorSecondMs = const Value.absent(),
+    this.lastPositionMs = const Value.absent(),
+    this.isMatchActive = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AnalysisProjectsCompanion.insert({
+    required String id,
+    required AnalysisKind kind,
+    required String title,
+    this.videoId = const Value.absent(),
+    this.url = const Value.absent(),
+    this.teamId = const Value.absent(),
+    this.opponent = const Value.absent(),
+    this.clubId = const Value.absent(),
+    this.authorName = const Value.absent(),
+    this.ownerDeviceId = const Value.absent(),
+    this.kickoffEpochMs = const Value.absent(),
+    this.firstHalfEndEpochMs = const Value.absent(),
+    this.secondHalfKickoffEpochMs = const Value.absent(),
+    this.matchEndEpochMs = const Value.absent(),
+    this.halfDurationMs = const Value.absent(),
+    this.anchorFirstMs = const Value.absent(),
+    this.anchorSecondMs = const Value.absent(),
+    this.lastPositionMs = const Value.absent(),
+    this.isMatchActive = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       kind = Value(kind),
+       title = Value(title),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<AnalysisProjectRow> custom({
+    Expression<String>? id,
+    Expression<String>? kind,
+    Expression<String>? title,
+    Expression<String>? videoId,
+    Expression<String>? url,
+    Expression<String>? teamId,
+    Expression<String>? opponent,
+    Expression<String>? clubId,
+    Expression<String>? authorName,
+    Expression<String>? ownerDeviceId,
+    Expression<int>? kickoffEpochMs,
+    Expression<int>? firstHalfEndEpochMs,
+    Expression<int>? secondHalfKickoffEpochMs,
+    Expression<int>? matchEndEpochMs,
+    Expression<int>? halfDurationMs,
+    Expression<int>? anchorFirstMs,
+    Expression<int>? anchorSecondMs,
+    Expression<int>? lastPositionMs,
+    Expression<bool>? isMatchActive,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (title != null) 'title': title,
+      if (videoId != null) 'video_id': videoId,
+      if (url != null) 'url': url,
+      if (teamId != null) 'team_id': teamId,
+      if (opponent != null) 'opponent': opponent,
+      if (clubId != null) 'club_id': clubId,
+      if (authorName != null) 'author_name': authorName,
+      if (ownerDeviceId != null) 'owner_device_id': ownerDeviceId,
+      if (kickoffEpochMs != null) 'kickoff_epoch_ms': kickoffEpochMs,
+      if (firstHalfEndEpochMs != null)
+        'first_half_end_epoch_ms': firstHalfEndEpochMs,
+      if (secondHalfKickoffEpochMs != null)
+        'second_half_kickoff_epoch_ms': secondHalfKickoffEpochMs,
+      if (matchEndEpochMs != null) 'match_end_epoch_ms': matchEndEpochMs,
+      if (halfDurationMs != null) 'half_duration_ms': halfDurationMs,
+      if (anchorFirstMs != null) 'anchor_first_ms': anchorFirstMs,
+      if (anchorSecondMs != null) 'anchor_second_ms': anchorSecondMs,
+      if (lastPositionMs != null) 'last_position_ms': lastPositionMs,
+      if (isMatchActive != null) 'is_match_active': isMatchActive,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AnalysisProjectsCompanion copyWith({
+    Value<String>? id,
+    Value<AnalysisKind>? kind,
+    Value<String>? title,
+    Value<String?>? videoId,
+    Value<String?>? url,
+    Value<String?>? teamId,
+    Value<String?>? opponent,
+    Value<String?>? clubId,
+    Value<String?>? authorName,
+    Value<String?>? ownerDeviceId,
+    Value<int?>? kickoffEpochMs,
+    Value<int?>? firstHalfEndEpochMs,
+    Value<int?>? secondHalfKickoffEpochMs,
+    Value<int?>? matchEndEpochMs,
+    Value<int?>? halfDurationMs,
+    Value<int?>? anchorFirstMs,
+    Value<int?>? anchorSecondMs,
+    Value<int?>? lastPositionMs,
+    Value<bool>? isMatchActive,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return AnalysisProjectsCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      title: title ?? this.title,
+      videoId: videoId ?? this.videoId,
+      url: url ?? this.url,
+      teamId: teamId ?? this.teamId,
+      opponent: opponent ?? this.opponent,
+      clubId: clubId ?? this.clubId,
+      authorName: authorName ?? this.authorName,
+      ownerDeviceId: ownerDeviceId ?? this.ownerDeviceId,
+      kickoffEpochMs: kickoffEpochMs ?? this.kickoffEpochMs,
+      firstHalfEndEpochMs: firstHalfEndEpochMs ?? this.firstHalfEndEpochMs,
+      secondHalfKickoffEpochMs:
+          secondHalfKickoffEpochMs ?? this.secondHalfKickoffEpochMs,
+      matchEndEpochMs: matchEndEpochMs ?? this.matchEndEpochMs,
+      halfDurationMs: halfDurationMs ?? this.halfDurationMs,
+      anchorFirstMs: anchorFirstMs ?? this.anchorFirstMs,
+      anchorSecondMs: anchorSecondMs ?? this.anchorSecondMs,
+      lastPositionMs: lastPositionMs ?? this.lastPositionMs,
+      isMatchActive: isMatchActive ?? this.isMatchActive,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $AnalysisProjectsTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (videoId.present) {
+      map['video_id'] = Variable<String>(videoId.value);
+    }
+    if (url.present) {
+      map['url'] = Variable<String>(url.value);
+    }
+    if (teamId.present) {
+      map['team_id'] = Variable<String>(teamId.value);
+    }
+    if (opponent.present) {
+      map['opponent'] = Variable<String>(opponent.value);
+    }
+    if (clubId.present) {
+      map['club_id'] = Variable<String>(clubId.value);
+    }
+    if (authorName.present) {
+      map['author_name'] = Variable<String>(authorName.value);
+    }
+    if (ownerDeviceId.present) {
+      map['owner_device_id'] = Variable<String>(ownerDeviceId.value);
+    }
+    if (kickoffEpochMs.present) {
+      map['kickoff_epoch_ms'] = Variable<int>(kickoffEpochMs.value);
+    }
+    if (firstHalfEndEpochMs.present) {
+      map['first_half_end_epoch_ms'] = Variable<int>(firstHalfEndEpochMs.value);
+    }
+    if (secondHalfKickoffEpochMs.present) {
+      map['second_half_kickoff_epoch_ms'] = Variable<int>(
+        secondHalfKickoffEpochMs.value,
+      );
+    }
+    if (matchEndEpochMs.present) {
+      map['match_end_epoch_ms'] = Variable<int>(matchEndEpochMs.value);
+    }
+    if (halfDurationMs.present) {
+      map['half_duration_ms'] = Variable<int>(halfDurationMs.value);
+    }
+    if (anchorFirstMs.present) {
+      map['anchor_first_ms'] = Variable<int>(anchorFirstMs.value);
+    }
+    if (anchorSecondMs.present) {
+      map['anchor_second_ms'] = Variable<int>(anchorSecondMs.value);
+    }
+    if (lastPositionMs.present) {
+      map['last_position_ms'] = Variable<int>(lastPositionMs.value);
+    }
+    if (isMatchActive.present) {
+      map['is_match_active'] = Variable<bool>(isMatchActive.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AnalysisProjectsCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('title: $title, ')
+          ..write('videoId: $videoId, ')
+          ..write('url: $url, ')
+          ..write('teamId: $teamId, ')
+          ..write('opponent: $opponent, ')
+          ..write('clubId: $clubId, ')
+          ..write('authorName: $authorName, ')
+          ..write('ownerDeviceId: $ownerDeviceId, ')
+          ..write('kickoffEpochMs: $kickoffEpochMs, ')
+          ..write('firstHalfEndEpochMs: $firstHalfEndEpochMs, ')
+          ..write('secondHalfKickoffEpochMs: $secondHalfKickoffEpochMs, ')
+          ..write('matchEndEpochMs: $matchEndEpochMs, ')
+          ..write('halfDurationMs: $halfDurationMs, ')
+          ..write('anchorFirstMs: $anchorFirstMs, ')
+          ..write('anchorSecondMs: $anchorSecondMs, ')
+          ..write('lastPositionMs: $lastPositionMs, ')
+          ..write('isMatchActive: $isMatchActive, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -9030,6 +10728,9 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
   );
   late final $MediaAssetsTable mediaAssets = $MediaAssetsTable(this);
   late final $LinkedMomentsTable linkedMoments = $LinkedMomentsTable(this);
+  late final $AnalysisProjectsTable analysisProjects = $AnalysisProjectsTable(
+    this,
+  );
   late final Index clipTagsEventId = Index(
     'clip_tags_event_id',
     'CREATE UNIQUE INDEX clip_tags_event_id ON clip_tags (event_id)',
@@ -9074,6 +10775,7 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     syncRemoteState,
     mediaAssets,
     linkedMoments,
+    analysisProjects,
     clipTagsEventId,
     publishedClipsScopeTeam,
     publishedClipsKind,
@@ -14027,6 +15729,15 @@ typedef $$LinkedMomentsTableCreateCompanionBuilder =
       Value<String?> authorName,
       required DateTime createdAt,
       required DateTime updatedAt,
+      Value<int?> instantMs,
+      Value<int?> preMs,
+      Value<int?> postMs,
+      Value<int?> adjustMs,
+      Value<int?> period,
+      Value<String?> playerIdsJson,
+      Value<String?> rating,
+      Value<String?> note,
+      Value<int?> taggedAtEpochMs,
       Value<int> rowid,
     });
 typedef $$LinkedMomentsTableUpdateCompanionBuilder =
@@ -14042,6 +15753,15 @@ typedef $$LinkedMomentsTableUpdateCompanionBuilder =
       Value<String?> authorName,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
+      Value<int?> instantMs,
+      Value<int?> preMs,
+      Value<int?> postMs,
+      Value<int?> adjustMs,
+      Value<int?> period,
+      Value<String?> playerIdsJson,
+      Value<String?> rating,
+      Value<String?> note,
+      Value<int?> taggedAtEpochMs,
       Value<int> rowid,
     });
 
@@ -14106,6 +15826,51 @@ class $$LinkedMomentsTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get instantMs => $composableBuilder(
+    column: $table.instantMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get preMs => $composableBuilder(
+    column: $table.preMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get postMs => $composableBuilder(
+    column: $table.postMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get adjustMs => $composableBuilder(
+    column: $table.adjustMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get period => $composableBuilder(
+    column: $table.period,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get playerIdsJson => $composableBuilder(
+    column: $table.playerIdsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rating => $composableBuilder(
+    column: $table.rating,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get taggedAtEpochMs => $composableBuilder(
+    column: $table.taggedAtEpochMs,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -14173,6 +15938,51 @@ class $$LinkedMomentsTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get instantMs => $composableBuilder(
+    column: $table.instantMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get preMs => $composableBuilder(
+    column: $table.preMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get postMs => $composableBuilder(
+    column: $table.postMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get adjustMs => $composableBuilder(
+    column: $table.adjustMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get period => $composableBuilder(
+    column: $table.period,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get playerIdsJson => $composableBuilder(
+    column: $table.playerIdsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rating => $composableBuilder(
+    column: $table.rating,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get taggedAtEpochMs => $composableBuilder(
+    column: $table.taggedAtEpochMs,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$LinkedMomentsTableAnnotationComposer
@@ -14222,6 +16032,37 @@ class $$LinkedMomentsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get instantMs =>
+      $composableBuilder(column: $table.instantMs, builder: (column) => column);
+
+  GeneratedColumn<int> get preMs =>
+      $composableBuilder(column: $table.preMs, builder: (column) => column);
+
+  GeneratedColumn<int> get postMs =>
+      $composableBuilder(column: $table.postMs, builder: (column) => column);
+
+  GeneratedColumn<int> get adjustMs =>
+      $composableBuilder(column: $table.adjustMs, builder: (column) => column);
+
+  GeneratedColumn<int> get period =>
+      $composableBuilder(column: $table.period, builder: (column) => column);
+
+  GeneratedColumn<String> get playerIdsJson => $composableBuilder(
+    column: $table.playerIdsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get rating =>
+      $composableBuilder(column: $table.rating, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<int> get taggedAtEpochMs => $composableBuilder(
+    column: $table.taggedAtEpochMs,
+    builder: (column) => column,
+  );
 }
 
 class $$LinkedMomentsTableTableManager
@@ -14272,6 +16113,15 @@ class $$LinkedMomentsTableTableManager
                 Value<String?> authorName = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<int?> instantMs = const Value.absent(),
+                Value<int?> preMs = const Value.absent(),
+                Value<int?> postMs = const Value.absent(),
+                Value<int?> adjustMs = const Value.absent(),
+                Value<int?> period = const Value.absent(),
+                Value<String?> playerIdsJson = const Value.absent(),
+                Value<String?> rating = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int?> taggedAtEpochMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LinkedMomentsCompanion(
                 id: id,
@@ -14285,6 +16135,15 @@ class $$LinkedMomentsTableTableManager
                 authorName: authorName,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                instantMs: instantMs,
+                preMs: preMs,
+                postMs: postMs,
+                adjustMs: adjustMs,
+                period: period,
+                playerIdsJson: playerIdsJson,
+                rating: rating,
+                note: note,
+                taggedAtEpochMs: taggedAtEpochMs,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -14300,6 +16159,15 @@ class $$LinkedMomentsTableTableManager
                 Value<String?> authorName = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
+                Value<int?> instantMs = const Value.absent(),
+                Value<int?> preMs = const Value.absent(),
+                Value<int?> postMs = const Value.absent(),
+                Value<int?> adjustMs = const Value.absent(),
+                Value<int?> period = const Value.absent(),
+                Value<String?> playerIdsJson = const Value.absent(),
+                Value<String?> rating = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int?> taggedAtEpochMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LinkedMomentsCompanion.insert(
                 id: id,
@@ -14313,6 +16181,15 @@ class $$LinkedMomentsTableTableManager
                 authorName: authorName,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                instantMs: instantMs,
+                preMs: preMs,
+                postMs: postMs,
+                adjustMs: adjustMs,
+                period: period,
+                playerIdsJson: playerIdsJson,
+                rating: rating,
+                note: note,
+                taggedAtEpochMs: taggedAtEpochMs,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -14338,6 +16215,543 @@ typedef $$LinkedMomentsTableProcessedTableManager =
         BaseReferences<_$LibraryDatabase, $LinkedMomentsTable, LinkedMomentRow>,
       ),
       LinkedMomentRow,
+      PrefetchHooks Function()
+    >;
+typedef $$AnalysisProjectsTableCreateCompanionBuilder =
+    AnalysisProjectsCompanion Function({
+      required String id,
+      required AnalysisKind kind,
+      required String title,
+      Value<String?> videoId,
+      Value<String?> url,
+      Value<String?> teamId,
+      Value<String?> opponent,
+      Value<String?> clubId,
+      Value<String?> authorName,
+      Value<String?> ownerDeviceId,
+      Value<int?> kickoffEpochMs,
+      Value<int?> firstHalfEndEpochMs,
+      Value<int?> secondHalfKickoffEpochMs,
+      Value<int?> matchEndEpochMs,
+      Value<int?> halfDurationMs,
+      Value<int?> anchorFirstMs,
+      Value<int?> anchorSecondMs,
+      Value<int?> lastPositionMs,
+      Value<bool> isMatchActive,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$AnalysisProjectsTableUpdateCompanionBuilder =
+    AnalysisProjectsCompanion Function({
+      Value<String> id,
+      Value<AnalysisKind> kind,
+      Value<String> title,
+      Value<String?> videoId,
+      Value<String?> url,
+      Value<String?> teamId,
+      Value<String?> opponent,
+      Value<String?> clubId,
+      Value<String?> authorName,
+      Value<String?> ownerDeviceId,
+      Value<int?> kickoffEpochMs,
+      Value<int?> firstHalfEndEpochMs,
+      Value<int?> secondHalfKickoffEpochMs,
+      Value<int?> matchEndEpochMs,
+      Value<int?> halfDurationMs,
+      Value<int?> anchorFirstMs,
+      Value<int?> anchorSecondMs,
+      Value<int?> lastPositionMs,
+      Value<bool> isMatchActive,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$AnalysisProjectsTableFilterComposer
+    extends Composer<_$LibraryDatabase, $AnalysisProjectsTable> {
+  $$AnalysisProjectsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<AnalysisKind, AnalysisKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get videoId => $composableBuilder(
+    column: $table.videoId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get teamId => $composableBuilder(
+    column: $table.teamId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get opponent => $composableBuilder(
+    column: $table.opponent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get clubId => $composableBuilder(
+    column: $table.clubId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get authorName => $composableBuilder(
+    column: $table.authorName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerDeviceId => $composableBuilder(
+    column: $table.ownerDeviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get kickoffEpochMs => $composableBuilder(
+    column: $table.kickoffEpochMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get firstHalfEndEpochMs => $composableBuilder(
+    column: $table.firstHalfEndEpochMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get secondHalfKickoffEpochMs => $composableBuilder(
+    column: $table.secondHalfKickoffEpochMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get matchEndEpochMs => $composableBuilder(
+    column: $table.matchEndEpochMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get halfDurationMs => $composableBuilder(
+    column: $table.halfDurationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get anchorFirstMs => $composableBuilder(
+    column: $table.anchorFirstMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get anchorSecondMs => $composableBuilder(
+    column: $table.anchorSecondMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastPositionMs => $composableBuilder(
+    column: $table.lastPositionMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isMatchActive => $composableBuilder(
+    column: $table.isMatchActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AnalysisProjectsTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $AnalysisProjectsTable> {
+  $$AnalysisProjectsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get videoId => $composableBuilder(
+    column: $table.videoId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get teamId => $composableBuilder(
+    column: $table.teamId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get opponent => $composableBuilder(
+    column: $table.opponent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get clubId => $composableBuilder(
+    column: $table.clubId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get authorName => $composableBuilder(
+    column: $table.authorName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerDeviceId => $composableBuilder(
+    column: $table.ownerDeviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get kickoffEpochMs => $composableBuilder(
+    column: $table.kickoffEpochMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get firstHalfEndEpochMs => $composableBuilder(
+    column: $table.firstHalfEndEpochMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get secondHalfKickoffEpochMs => $composableBuilder(
+    column: $table.secondHalfKickoffEpochMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get matchEndEpochMs => $composableBuilder(
+    column: $table.matchEndEpochMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get halfDurationMs => $composableBuilder(
+    column: $table.halfDurationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get anchorFirstMs => $composableBuilder(
+    column: $table.anchorFirstMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get anchorSecondMs => $composableBuilder(
+    column: $table.anchorSecondMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastPositionMs => $composableBuilder(
+    column: $table.lastPositionMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isMatchActive => $composableBuilder(
+    column: $table.isMatchActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AnalysisProjectsTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $AnalysisProjectsTable> {
+  $$AnalysisProjectsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<AnalysisKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get videoId =>
+      $composableBuilder(column: $table.videoId, builder: (column) => column);
+
+  GeneratedColumn<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<String> get teamId =>
+      $composableBuilder(column: $table.teamId, builder: (column) => column);
+
+  GeneratedColumn<String> get opponent =>
+      $composableBuilder(column: $table.opponent, builder: (column) => column);
+
+  GeneratedColumn<String> get clubId =>
+      $composableBuilder(column: $table.clubId, builder: (column) => column);
+
+  GeneratedColumn<String> get authorName => $composableBuilder(
+    column: $table.authorName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get ownerDeviceId => $composableBuilder(
+    column: $table.ownerDeviceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get kickoffEpochMs => $composableBuilder(
+    column: $table.kickoffEpochMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get firstHalfEndEpochMs => $composableBuilder(
+    column: $table.firstHalfEndEpochMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get secondHalfKickoffEpochMs => $composableBuilder(
+    column: $table.secondHalfKickoffEpochMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get matchEndEpochMs => $composableBuilder(
+    column: $table.matchEndEpochMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get halfDurationMs => $composableBuilder(
+    column: $table.halfDurationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get anchorFirstMs => $composableBuilder(
+    column: $table.anchorFirstMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get anchorSecondMs => $composableBuilder(
+    column: $table.anchorSecondMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastPositionMs => $composableBuilder(
+    column: $table.lastPositionMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isMatchActive => $composableBuilder(
+    column: $table.isMatchActive,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$AnalysisProjectsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $AnalysisProjectsTable,
+          AnalysisProjectRow,
+          $$AnalysisProjectsTableFilterComposer,
+          $$AnalysisProjectsTableOrderingComposer,
+          $$AnalysisProjectsTableAnnotationComposer,
+          $$AnalysisProjectsTableCreateCompanionBuilder,
+          $$AnalysisProjectsTableUpdateCompanionBuilder,
+          (
+            AnalysisProjectRow,
+            BaseReferences<
+              _$LibraryDatabase,
+              $AnalysisProjectsTable,
+              AnalysisProjectRow
+            >,
+          ),
+          AnalysisProjectRow,
+          PrefetchHooks Function()
+        > {
+  $$AnalysisProjectsTableTableManager(
+    _$LibraryDatabase db,
+    $AnalysisProjectsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AnalysisProjectsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AnalysisProjectsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AnalysisProjectsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<AnalysisKind> kind = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> videoId = const Value.absent(),
+                Value<String?> url = const Value.absent(),
+                Value<String?> teamId = const Value.absent(),
+                Value<String?> opponent = const Value.absent(),
+                Value<String?> clubId = const Value.absent(),
+                Value<String?> authorName = const Value.absent(),
+                Value<String?> ownerDeviceId = const Value.absent(),
+                Value<int?> kickoffEpochMs = const Value.absent(),
+                Value<int?> firstHalfEndEpochMs = const Value.absent(),
+                Value<int?> secondHalfKickoffEpochMs = const Value.absent(),
+                Value<int?> matchEndEpochMs = const Value.absent(),
+                Value<int?> halfDurationMs = const Value.absent(),
+                Value<int?> anchorFirstMs = const Value.absent(),
+                Value<int?> anchorSecondMs = const Value.absent(),
+                Value<int?> lastPositionMs = const Value.absent(),
+                Value<bool> isMatchActive = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AnalysisProjectsCompanion(
+                id: id,
+                kind: kind,
+                title: title,
+                videoId: videoId,
+                url: url,
+                teamId: teamId,
+                opponent: opponent,
+                clubId: clubId,
+                authorName: authorName,
+                ownerDeviceId: ownerDeviceId,
+                kickoffEpochMs: kickoffEpochMs,
+                firstHalfEndEpochMs: firstHalfEndEpochMs,
+                secondHalfKickoffEpochMs: secondHalfKickoffEpochMs,
+                matchEndEpochMs: matchEndEpochMs,
+                halfDurationMs: halfDurationMs,
+                anchorFirstMs: anchorFirstMs,
+                anchorSecondMs: anchorSecondMs,
+                lastPositionMs: lastPositionMs,
+                isMatchActive: isMatchActive,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required AnalysisKind kind,
+                required String title,
+                Value<String?> videoId = const Value.absent(),
+                Value<String?> url = const Value.absent(),
+                Value<String?> teamId = const Value.absent(),
+                Value<String?> opponent = const Value.absent(),
+                Value<String?> clubId = const Value.absent(),
+                Value<String?> authorName = const Value.absent(),
+                Value<String?> ownerDeviceId = const Value.absent(),
+                Value<int?> kickoffEpochMs = const Value.absent(),
+                Value<int?> firstHalfEndEpochMs = const Value.absent(),
+                Value<int?> secondHalfKickoffEpochMs = const Value.absent(),
+                Value<int?> matchEndEpochMs = const Value.absent(),
+                Value<int?> halfDurationMs = const Value.absent(),
+                Value<int?> anchorFirstMs = const Value.absent(),
+                Value<int?> anchorSecondMs = const Value.absent(),
+                Value<int?> lastPositionMs = const Value.absent(),
+                Value<bool> isMatchActive = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => AnalysisProjectsCompanion.insert(
+                id: id,
+                kind: kind,
+                title: title,
+                videoId: videoId,
+                url: url,
+                teamId: teamId,
+                opponent: opponent,
+                clubId: clubId,
+                authorName: authorName,
+                ownerDeviceId: ownerDeviceId,
+                kickoffEpochMs: kickoffEpochMs,
+                firstHalfEndEpochMs: firstHalfEndEpochMs,
+                secondHalfKickoffEpochMs: secondHalfKickoffEpochMs,
+                matchEndEpochMs: matchEndEpochMs,
+                halfDurationMs: halfDurationMs,
+                anchorFirstMs: anchorFirstMs,
+                anchorSecondMs: anchorSecondMs,
+                lastPositionMs: lastPositionMs,
+                isMatchActive: isMatchActive,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AnalysisProjectsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $AnalysisProjectsTable,
+      AnalysisProjectRow,
+      $$AnalysisProjectsTableFilterComposer,
+      $$AnalysisProjectsTableOrderingComposer,
+      $$AnalysisProjectsTableAnnotationComposer,
+      $$AnalysisProjectsTableCreateCompanionBuilder,
+      $$AnalysisProjectsTableUpdateCompanionBuilder,
+      (
+        AnalysisProjectRow,
+        BaseReferences<
+          _$LibraryDatabase,
+          $AnalysisProjectsTable,
+          AnalysisProjectRow
+        >,
+      ),
+      AnalysisProjectRow,
       PrefetchHooks Function()
     >;
 
@@ -14373,4 +16787,6 @@ class $LibraryDatabaseManager {
       $$MediaAssetsTableTableManager(_db, _db.mediaAssets);
   $$LinkedMomentsTableTableManager get linkedMoments =>
       $$LinkedMomentsTableTableManager(_db, _db.linkedMoments);
+  $$AnalysisProjectsTableTableManager get analysisProjects =>
+      $$AnalysisProjectsTableTableManager(_db, _db.analysisProjects);
 }

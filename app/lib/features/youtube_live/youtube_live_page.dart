@@ -25,6 +25,7 @@ import '../viewer/viewer_providers.dart';
 import '../recording/clip_capture_controls.dart';
 import '../recording/clip_capture_workspace.dart';
 import '../viewer/ui/clip_list.dart';
+import 'youtube_media_gateway.dart';
 
 /// YouTube direct input: yt-dlp resolves the source on-device and the native replay plugin
 /// sends Media3's decoded frames through the existing H.264 ring buffer and MP4 clip assembler.
@@ -55,7 +56,6 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
   @override
   void initState() {
     super.initState();
-    _channel.setMethodCallHandler(_handleNativeCall);
     unawaited(_loadRecentUrls());
   }
 
@@ -68,7 +68,7 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
 
   @override
   void dispose() {
-    _channel.setMethodCallHandler(null);
+    if (!YoutubeNativeUse.downloading) _channel.setMethodCallHandler(null);
     _urlController.dispose();
     if (_connected || _connecting) unawaited(_disconnect());
     super.dispose();
@@ -102,11 +102,18 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
       _showMessage(AppLocalizations.of(context).l10nFixYtInvalidLink);
       return;
     }
+    // A clip export is downloading: connecting would cancel it (they share the native counter).
+    if (YoutubeNativeUse.downloading) {
+      _showMessage(l10n.ytxBlockedBusy);
+      return;
+    }
 
     setState(() {
       _connecting = true;
       _error = null;
     });
+    YoutubeNativeUse.liveCapture = true;
+    _channel.setMethodCallHandler(_handleNativeCall);
     try {
       final response = await _channel.invokeMapMethod<Object?, Object?>('connect', {'url': url, 'crop': _cropMode});
       final textureId = (response?['textureId'] as num?)?.toInt();
@@ -122,6 +129,7 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
       });
       await _rememberUrl(url);
     } on PlatformException catch (e) {
+      YoutubeNativeUse.liveCapture = false;
       if (mounted) {
         setState(() {
           _connecting = false;
@@ -129,6 +137,7 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
         });
       }
     } catch (e) {
+      YoutubeNativeUse.liveCapture = false;
       if (mounted) {
         setState(() {
           _connecting = false;
@@ -144,6 +153,7 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
     } catch (_) {
       // Capture is also released by the plugin lifecycle if Android tears the activity down.
     }
+    YoutubeNativeUse.liveCapture = false;
     if (mounted) {
       setState(() => _textureId = null);
     }

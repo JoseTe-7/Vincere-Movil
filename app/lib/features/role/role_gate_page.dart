@@ -7,6 +7,7 @@ import '../../app/navigation_leading.dart';
 import '../../app/ui_kit.dart';
 import '../../core/capabilities.dart';
 import '../../l10n/app_localizations.dart';
+import '../analysis/analysis_providers.dart';
 import '../library/data/library_database.dart';
 import '../library/library_providers.dart';
 import '../library/presentation/library_page.dart' show SessionClipsPage;
@@ -43,6 +44,15 @@ class RoleGatePage extends ConsumerWidget {
         : const <SessionSummary>[];
     final dossiers = [...ref.watch(dossiersProvider)]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
+    // The match whose clock runs on this device, to get back to it in one tap.
+    final runningMatch = caps.canTagLive && ref.watch(libraryEnabledProvider)
+        ? (ref.watch(analysisProjectsProvider).value ?? const <AnalysisProjectSummary>[])
+            .map((s) => s.project)
+            .where((p) =>
+                p.kind == AnalysisKind.live && p.isMatchActive && p.ownerDeviceId == ref.read(analysisDeviceIdProvider))
+            .firstOrNull
+        : null;
+
     Future<void> choose(AppRole role) async {
       await ref.read(roleProvider.notifier).select(role);
       if (context.mounted) context.go('/${role.name}');
@@ -70,6 +80,18 @@ class RoleGatePage extends ConsumerWidget {
           items: [for (final t in teams) PickerItem<String>(value: t.id, label: t.name, icon: Icons.groups_outlined)],
           onChanged: (id) => ref.read(activeTeamIdProvider.notifier).select(id),
         ),
+        if (runningMatch != null) ...[
+          const SizedBox(height: 4),
+          AppListRow(
+            key: const Key('home-live-resume'),
+            icon: Icons.timer_rounded,
+            title: l10n.livetagResumeBanner(runningMatch.title),
+            subtitle: l10n.livetagResume,
+            trailing: Icon(Icons.chevron_right_rounded, color: scheme.outline),
+            divider: false,
+            onTap: () => context.push('/live-tag/${runningMatch.id}'),
+          ),
+        ],
         if (latest != null) ...[
           const SizedBox(height: 4),
           AppListRow(
@@ -124,6 +146,9 @@ class RoleGatePage extends ConsumerWidget {
             caps.canCaptureYoutube ? l10n.homeYoutubeDescription : l10n.webShellYoutubeDescription,
             () => context.push('/youtube'),
             divider: d),
+      if (caps.canTagLive)
+        (d) => tool(const Key('home-tool-livetag'), Icons.timer_outlined, l10n.livetagNav, l10n.livetagNavDescription,
+            () => context.push('/live-tag'), divider: d),
     ]));
 
     final analysisBlock = block(l10n.homeSectionAnalysis, withDividers([

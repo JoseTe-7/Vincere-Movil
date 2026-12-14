@@ -13,12 +13,14 @@ import '../features/lab/lab_page.dart';
 import '../features/library/presentation/library_page.dart';
 import '../features/library/library_providers.dart' show libraryStorageAvailableProvider;
 import '../features/library/presentation/templates_page.dart';
+import '../features/live_tagging/live_tag_page.dart';
 import '../features/role/role_gate_page.dart';
 import '../features/profile/profile_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/teams/teams_page.dart';
 import '../features/viewer/viewer_page.dart';
 import '../features/youtube_live/youtube_live_page.dart';
+import '../features/youtube_live/youtube_project_page.dart';
 import '../features/youtube_live/youtube_section_page.dart';
 import '../features/youtube_live/youtube_web_page.dart';
 import '../features/youtube_live/youtube_finished_video_page.dart';
@@ -37,6 +39,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(path: 'live', builder: (_, _) => const YoutubeLivePage()),
           GoRoute(path: 'finished', builder: (_, _) => const YoutubeFinishedVideoPage()),
+          GoRoute(
+            path: 'project/:id',
+            builder: (_, state) => YoutubeProjectPage(projectId: state.pathParameters['id']!),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/live-tag',
+        builder: (_, _) => const LiveTagPage(),
+        routes: [
+          GoRoute(path: ':id', builder: (_, state) => LiveTagPage(projectId: state.pathParameters['id'])),
         ],
       ),
       GoRoute(path: kClubRoute, builder: (_, _) => const _NeedsLibrary(ClubManagementPage())),
@@ -66,7 +79,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         '/' => null,
         '/camera' when !caps.canCapture => '/',
         final path when path.startsWith('/youtube') && !caps.canUseYoutubeSection => '/',
-        final path when path.startsWith('/youtube/') && !caps.canCaptureYoutube => '/youtube',
+        '/youtube/live' || '/youtube/finished' when !caps.canCaptureYoutube => '/youtube',
+        final path when path.startsWith('/live-tag') && !caps.canTagLive => '/',
         final path when path.startsWith('/library') && !caps.hasPersistentLibrary => '/',
         '/lab' when !(kDebugMode && caps.canCapture) => '/',
         _ => null,

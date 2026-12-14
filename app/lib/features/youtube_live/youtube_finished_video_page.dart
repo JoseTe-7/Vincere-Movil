@@ -21,6 +21,7 @@ import '../viewer/tags/tag_editor_page.dart';
 import '../../l10n/app_localizations.dart';
 import '../teams/team_catalog.dart';
 import '../profile/analyst_profile.dart';
+import 'youtube_media_gateway.dart';
 
 class YoutubeFinishedVideoPage extends ConsumerStatefulWidget {
   const YoutubeFinishedVideoPage({super.key});
@@ -60,7 +61,6 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
   @override
   void initState() {
     super.initState();
-    _youtubeChannel.setMethodCallHandler(_handleNativeCall);
     _loadRecentUrls();
   }
 
@@ -93,7 +93,7 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
 
   @override
   void dispose() {
-    _youtubeChannel.setMethodCallHandler(null);
+    if (_loading || !YoutubeNativeUse.downloading) _youtubeChannel.setMethodCallHandler(null);
     _urlController.dispose();
     if (_loading) {
       _youtubeChannel.invokeMethod<void>('cancelDownload').catchError((_) {});
@@ -132,6 +132,13 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
       setState(() => _error = l10n.l10nFixYtInvalidUrl);
       return;
     }
+    // One native download at a time, under a fixed file name.
+    if (YoutubeNativeUse.downloading) {
+      setState(() => _error = l10n.ytxBlockedBusy);
+      return;
+    }
+    YoutubeNativeUse.downloading = true;
+    _youtubeChannel.setMethodCallHandler(_handleNativeCall);
     setState(() { _loading = true; _error = null; _downloadProgress = null; _downloadEtaSeconds = null; });
     File? pendingFile;
     VideoPlayerController? pendingPlayer;
@@ -199,6 +206,8 @@ class _YoutubeFinishedVideoPageState extends ConsumerState<YoutubeFinishedVideoP
       await pendingPlayer?.dispose();
       if (pendingFile != null) await pendingFile.delete().catchError((_) => pendingFile!);
       if (mounted) setState(() { _loading = false; _downloadProgress = null; _downloadEtaSeconds = null; _error = error.toString(); });
+    } finally {
+      YoutubeNativeUse.downloading = false;
     }
   }
 
