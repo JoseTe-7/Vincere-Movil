@@ -77,7 +77,7 @@ dependencies:
   web_socket_channel: ^3.0.3
   webview_flutter: ^4.14.1
   webview_flutter_android: ^4.14.1
-  wakelock_plus: ^1.8.2
+  wakelock_plus: ^1.8.0
 
 dev_dependencies:
   flutter_test:
