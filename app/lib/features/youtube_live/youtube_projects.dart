@@ -67,6 +67,7 @@ List<ExportRow> projectExportRows(
         final rating = ClipRating.values.asNameMap()[mark.rating];
         return ExportRow(
           clipId: mark.id,
+          period: mark.period,
           session: project.title,
           sessionDate: project.createdAt,
           team: team,

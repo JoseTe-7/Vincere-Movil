@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:vincere_handball/app/navigation_leading.dart';
+import '../../../app/vincere_app_bar.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../remote/remote_link.dart';
@@ -47,9 +47,8 @@ class _QrScanPageState extends ConsumerState<QrScanPage> {
     final theme = Theme.of(context);
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(
-        leading: const VincereNavigationLeading(),
-        leadingWidth: 104,title: Text(l10n.viewerScanQr)),
+      appBar: VincereAppBar(
+        title: Text(l10n.viewerScanQr)),
       body: Stack(fit: StackFit.expand, children: [
         ref.watch(qrScannerProvider).preview(onCode: _onCode),
         Positioned(

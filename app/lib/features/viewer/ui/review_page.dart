@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
-import 'package:vincere_handball/app/navigation_leading.dart';
+import '../../../app/vincere_app_bar.dart';
 import 'package:vincere_handball/app/theme.dart';
 
 import '../../../core/capabilities.dart';
@@ -638,13 +638,11 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
                   opacity: _controlsVisible ? 1 : 0,
                   child: SizedBox(
                     height: kToolbarHeight,
-                    child: AppBar(
-                      leading: const VincereNavigationLeading(),
-                      leadingWidth: 104,
+                    child: VincereAppBar(
                       primary: false,
+                      brand: BrandMode.markOnly,
                       title: Text(title, overflow: TextOverflow.ellipsis),
                       backgroundColor: VincerePalette.of(context).heroSurface.withValues(alpha: .8),
-                      elevation: 0,
                       actions: [
                         if (_switchingClip) const Padding(padding: EdgeInsets.all(12), child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))),
                         PopupMenuButton<String>(

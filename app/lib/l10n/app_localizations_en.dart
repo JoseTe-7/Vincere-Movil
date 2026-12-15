@@ -3615,18 +3615,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get l10nFixYtLiveTitle => 'YouTube live';
 
   @override
-  String get l10nFixYtFinishedTitle => 'Finished YouTube video';
-
-  @override
-  String get l10nFixYtFinishedDefaultTitle => 'YouTube video';
-
-  @override
   String get l10nFixYtSectionLiveDesc =>
       'Connect to a live stream and save plays while it is broadcast.';
-
-  @override
-  String get l10nFixYtSectionFinishedDesc =>
-      'Enter a video URL, review it at different speeds and create tagged cuts.';
 
   @override
   String get l10nFixYtLiveInterrupted => 'The live stream was interrupted.';
@@ -3659,9 +3649,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get l10nFixYtChangeSessionOrTemplate => 'Change session or template';
-
-  @override
-  String get l10nFixYtChangeSession => 'Change session';
 
   @override
   String l10nFixYtSecondsLabel(int seconds) {
@@ -3715,106 +3702,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get l10nFixYtLiveNote =>
       'The tablet gets the video directly from YouTube. It does not need the AutomaticTV IP or an extra computer. Saved clips contain video without an audio track.';
-
-  @override
-  String get l10nFixYtInvalidUrl => 'Enter a valid YouTube URL.';
-
-  @override
-  String get l10nFixYtDownloadFailed => 'Could not download the video.';
-
-  @override
-  String get l10nFixYtMinSelection =>
-      'Select a segment of at least 0.3 seconds.';
-
-  @override
-  String get l10nFixYtCutSaved => 'Cut saved to a new library session.';
-
-  @override
-  String l10nFixYtCutSaveFailed(String error) {
-    return 'Could not save the cut: $error';
-  }
-
-  @override
-  String get l10nFixYtWaitCutSaving =>
-      'Wait until the cut has finished saving.';
-
-  @override
-  String get l10nFixYtPasteUrl =>
-      'Paste the URL of a YouTube video that has already ended.';
-
-  @override
-  String get l10nFixYtVideoUrl => 'Video URL';
-
-  @override
-  String get l10nFixYtRecentVideos => 'Recent videos';
-
-  @override
-  String l10nFixYtDownloadProgress(String percent) {
-    return 'Download $percent%';
-  }
-
-  @override
-  String l10nFixYtDownloadEta(int seconds) {
-    return ' · about ${seconds}s left';
-  }
-
-  @override
-  String get l10nFixYtDownloading => 'Downloading video…';
-
-  @override
-  String get l10nFixYtLoadVideo => 'Load video';
-
-  @override
-  String get l10nFixYtDownloadNote =>
-      'The video is downloaded temporarily to the device. Only the cuts you save are added to the library.';
-
-  @override
-  String l10nFixYtSession(String name) {
-    return 'Session: $name';
-  }
-
-  @override
-  String get l10nFixYtBack10 => 'Back 10 seconds';
-
-  @override
-  String get l10nFixYtForward10 => 'Forward 10 seconds';
-
-  @override
-  String get l10nFixYtSelectCut => 'Select the cut';
-
-  @override
-  String l10nFixYtStartAt(String time) {
-    return 'Start $time';
-  }
-
-  @override
-  String l10nFixYtEndAt(String time) {
-    return 'End $time';
-  }
-
-  @override
-  String get l10nFixYtMarkStart => 'Mark start here';
-
-  @override
-  String get l10nFixYtMarkEnd => 'Mark end here';
-
-  @override
-  String get l10nFixYtNoTeam => 'No team';
-
-  @override
-  String get l10nFixYtTagTemplate => 'Tag template';
-
-  @override
-  String get l10nFixYtSelectPreset => 'Select preset';
-
-  @override
-  String get l10nFixYtSavingCut => 'Saving cut…';
-
-  @override
-  String get l10nFixYtSaveCut => 'Save cut to the library';
-
-  @override
-  String get l10nFixYtLoadAnother => 'Load another video';
 
   @override
   String get viewerLayoutSave => 'Save';
@@ -4699,7 +4586,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ytpKindLive => 'Live match';
 
   @override
-  String get ytpSectionMarkTitle => 'Mark a video';
+  String get ytpSectionMarkTitle => 'Mark / analyse video';
 
   @override
   String get ytpSectionMarkDesc =>
@@ -5035,17 +4922,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ytsyncStartHere => 'Sync start here';
 
   @override
-  String get ytsyncSecondHalfHere => 'Sync 2nd half here';
-
-  @override
-  String get ytsyncSecondHalfHint =>
-      'Optional: find the start of the 2nd half to line it up better.';
-
-  @override
-  String get ytsyncSecondHalfMissing =>
-      'No 2nd half point yet: the opening whistle is used and the marks may drift.';
-
-  @override
   String get ytsyncDone => 'Marks synchronized';
 
   @override
@@ -5054,11 +4930,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String ytsyncStartAt(String time) {
     return 'Opening whistle at $time';
-  }
-
-  @override
-  String ytsyncSecondAt(String time) {
-    return '2nd half at $time';
   }
 
   @override
@@ -5167,9 +5038,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get livetagOpponentLabel => 'Opponent';
 
   @override
-  String get livetagHalfLabel => 'Length of each half';
-
-  @override
   String livetagMinutes(int count) {
     return '$count min';
   }
@@ -5230,16 +5098,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Live tagging needs the library, which is not available here.';
 
   @override
-  String get livetagKickoff => 'Opening whistle';
-
-  @override
   String get livetagKickoffHint => 'Press it exactly when the referee blows.';
 
   @override
   String get livetagHalftime => 'Half-time';
-
-  @override
-  String get livetagSecondHalf => 'Start 2nd half';
 
   @override
   String get livetagFinish => 'End match';
@@ -5266,13 +5128,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get livetagPhaseNotStarted => 'Not started';
 
   @override
-  String get livetagPhaseFirst => '1st half';
-
-  @override
   String get livetagPhaseHalftime => 'Half-time';
-
-  @override
-  String get livetagPhaseSecond => '2nd half';
 
   @override
   String get livetagPhaseFinished => 'Finished';
@@ -5281,7 +5137,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get livetagNoTimeouts => 'The clock does not stop for time-outs.';
 
   @override
-  String get livetagMarkDisabled => 'Press Opening whistle to start marking.';
+  String get livetagMarkDisabled => 'Press Start period 1 to start marking.';
 
   @override
   String livetagMarkSaved(String time) {
@@ -5416,11 +5272,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String livetagClockAwayBody(String gap, String time) {
-    return 'The match had not been updated for $gap. If the device time changed, adjust the opening whistle to carry on from $time.';
-  }
-
-  @override
   String get livetagClockAdjust => 'Adjust whistle';
 
   @override
@@ -5519,4 +5370,133 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get livetagEditorSaveFailed => 'The mark could not be saved.';
+
+  @override
+  String get livetagFormatLabel => 'Match format';
+
+  @override
+  String livetagFormatPreset(int count, int minutes) {
+    return '$count × $minutes min';
+  }
+
+  @override
+  String get livetagFormatCustom => 'Custom';
+
+  @override
+  String get livetagFormatFree => 'Free';
+
+  @override
+  String get livetagFormatCount => 'Number of periods';
+
+  @override
+  String get livetagFormatMinutes => 'Minutes per period';
+
+  @override
+  String livetagFormatRange(int min, int max) {
+    return 'Enter a number from $min to $max.';
+  }
+
+  @override
+  String get livetagFormatHint =>
+      'It is only a guide: you can add periods and the clock never stops by itself.';
+
+  @override
+  String get livetagFormatFreeHint =>
+      'No set length: start and end periods whenever you like.';
+
+  @override
+  String livetagPeriodStart(int n) {
+    return 'Start period $n';
+  }
+
+  @override
+  String livetagPeriodStartExtra(int n) {
+    return 'Start period $n (extra)';
+  }
+
+  @override
+  String livetagPeriodEnd(int n) {
+    return 'End period $n';
+  }
+
+  @override
+  String livetagPeriodName(int n) {
+    return 'Period $n';
+  }
+
+  @override
+  String livetagPeriodClock(int n, String elapsed, String length) {
+    return 'P$n · $elapsed / $length';
+  }
+
+  @override
+  String livetagPeriodClockFree(int n, String elapsed) {
+    return 'P$n · $elapsed';
+  }
+
+  @override
+  String livetagPeriodBreak(String time) {
+    return 'Break · $time';
+  }
+
+  @override
+  String get livetagPeriodOvertime => 'Period time exceeded';
+
+  @override
+  String get livetagPeriodTotal => 'Total time';
+
+  @override
+  String livetagPeriodLimit(int count) {
+    return 'Maximum of $count periods.';
+  }
+
+  @override
+  String get ytsyncModeLabel => 'Video type';
+
+  @override
+  String get ytsyncModeSingle => 'Continuous video';
+
+  @override
+  String get ytsyncModePerPeriod => 'Video with cuts';
+
+  @override
+  String get ytsyncModeSingleHint =>
+      'The video has no cuts: the start of period 1 is enough.';
+
+  @override
+  String get ytsyncModePerPeriodHint =>
+      'Set where each period starts in the video.';
+
+  @override
+  String ytsyncModePeriodHere(int n) {
+    return 'Period $n starts here';
+  }
+
+  @override
+  String ytsyncModePeriodAt(int n, String time) {
+    return 'Period $n at $time';
+  }
+
+  @override
+  String ytsyncModePeriodPending(int n) {
+    return 'Period $n: not set';
+  }
+
+  @override
+  String ytsyncModeMissingAnchor(int n) {
+    return 'Period $n not set: an earlier one is used and marks may be off.';
+  }
+
+  @override
+  String get ytsyncModeFirstRequired => 'Set the start of period 1 to export.';
+
+  @override
+  String get splashLoading => 'Loading...';
+
+  @override
+  String get splashDegraded =>
+      'Your data could not be loaded: the library and sync are turned off.';
+
+  @override
+  String get splashRetry => 'Retry';
 }

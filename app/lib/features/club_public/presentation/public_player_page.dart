@@ -7,6 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../domain/club_publish_repository.dart';
 import 'linked_documents.dart';
 import 'public_errors.dart';
+import '../../../app/vincere_app_bar.dart';
 
 /// Builds the controller for [source]. [headers] are the authorization headers of a remote source.
 /// Injected in tests, which must not touch a real player.
@@ -197,7 +198,7 @@ class _PublicPlayerPageState extends State<PublicPlayerPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title, overflow: TextOverflow.ellipsis)),
+      appBar: VincereAppBar(leading: const BackButton(), title: Text(widget.title, overflow: TextOverflow.ellipsis)),
       body: SafeArea(
         child: Column(children: [
           Expanded(

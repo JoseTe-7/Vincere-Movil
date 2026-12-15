@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../library/data/library_database.dart';
 import '../domain/analysis_kind.dart';
 import 'mark_window.dart';
+import 'project_periods.dart';
 
 /// A project and how many marks it has.
 typedef AnalysisProjectSummary = ({AnalysisProjectRow project, int markCount});
@@ -90,18 +91,19 @@ class AnalysisRepository {
   Future<void> savePosition(String id, int ms) => (_db.update(_projects)..where((p) => p.id.equals(id)))
       .write(AnalysisProjectsCompanion(lastPositionMs: Value(ms)));
 
-  /// Sets the given anchors (null: kept as it is) and derives the window of every mark again.
-  /// [resetAdjust] also drops the fine tuning of each mark. To remove an anchor use [upsertProject].
-  Future<void> applyAnchors(String id, {int? first, int? second, bool resetAdjust = false}) =>
+  /// Sets the given [anchors] (video position by period number, the others are kept) and the sync
+  /// [mode] (null: kept), then derives the window of every mark again. [resetAdjust] also drops the
+  /// fine tuning of each mark. To remove an anchor use [upsertProject] with [withAnchor].
+  Future<void> applyAnchors(String id,
+          {Map<int, int> anchors = const {}, VideoSyncMode? mode, bool resetAdjust = false}) =>
       _db.transaction(() async {
         final old = await project(id);
         if (old == null) return;
         final now = _now();
-        final next = old.copyWith(
-          anchorFirstMs: Value(first ?? old.anchorFirstMs),
-          anchorSecondMs: Value(second ?? old.anchorSecondMs),
-          updatedAt: now,
-        );
+        var next = old.copyWith(syncMode: Value(mode ?? old.syncMode), updatedAt: now);
+        for (final MapEntry(:key, :value) in anchors.entries) {
+          next = withAnchor(next, key, value);
+        }
         await upsertProject(next);
         for (final mark in await marks(id)) {
           final base = resetAdjust ? mark.copyWith(adjustMs: const Value(null)) : mark;

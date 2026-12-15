@@ -12,7 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 import 'package:video_player/video_player.dart';
-import 'package:vincere_handball/app/navigation_leading.dart';
+import '../../../app/vincere_app_bar.dart';
 import 'package:vincere_handball/app/responsive_scaffold.dart';
 import 'package:vincere_handball/app/theme.dart';
 import 'package:vincere_handball/app/ui_kit.dart' show kControlRadius;
@@ -1474,7 +1474,8 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
         if (!didPop && _saving) _confirmLeaveWhileSaving();
       },
       child: Scaffold(
-        appBar: AppBar(
+        appBar: VincereAppBar(
+          brand: BrandMode.markOnly,
           bottom: _saving
               ? PreferredSize(
                   preferredSize: const Size.fromHeight(30),
@@ -1491,13 +1492,12 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
                 )
               : null,
           toolbarHeight: phoneLandscape ? 44 : null,
-          leading: const VincereNavigationLeading(),
-          leadingWidth: 104,
           title: Text(l10n.viewerEditTitle),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 12),
-              child: FilledButton.tonal(
+              // The header is a single row: very large text would push the title and navigation out.
+              child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.34, child: FilledButton.tonal(
                 key: const ValueKey('clip-edit-save'),
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 14)),
                 onPressed: canSave ? _saveEditedClip : null,
@@ -1508,7 +1508,7 @@ class _ClipEditPageState extends ConsumerState<ClipEditPage> with SingleTickerPr
                   const SizedBox(width: 6),
                   Text(_saving ? l10n.viewerEditSaving : l10n.viewerLayoutSave),
                 ]),
-              ),
+              )),
             ),
           ],
         ),

@@ -3,8 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:shared_preferences/shared_preferences.dart';
-
+import '../../core/preferences.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/library_providers.dart';
 import '../settings/settings_providers.dart';
@@ -52,7 +51,7 @@ AppLocalizations _l10n(Locale? locale) {
 
 /// Players of every team as saved by the Teams screen: team id → players in squad order.
 final teamPlayersProvider = FutureProvider.autoDispose<Map<String, List<TeamPlayerSummary>>>((ref) async {
-  final prefs = await SharedPreferences.getInstance();
+  final prefs = await appPreferences();
   try {
     final decoded = jsonDecode(prefs.getString(TeamCatalog.teamsKey) ?? '[]');
     if (decoded is! List) return const {};

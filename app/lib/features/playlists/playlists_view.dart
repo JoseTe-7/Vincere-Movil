@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../app/navigation_leading.dart';
+import '../../app/vincere_app_bar.dart';
 import '../../app/ui_kit.dart';
 import '../../core/gallery_permissions.dart';
 import '../../core/widgets/text_input_dialog.dart';
@@ -206,16 +206,14 @@ class _DossierPageState extends ConsumerState<DossierPage> {
   @override
   Widget build(BuildContext context) {
     final dossier = _dossier;
-    if (dossier == null) return Scaffold(appBar: AppBar(), body: Center(child: Text(AppLocalizations.of(context).l10nFixDossierNotFound)));
+    if (dossier == null) return Scaffold(appBar: const VincereAppBar(), body: Center(child: Text(AppLocalizations.of(context).l10nFixDossierNotFound)));
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final notifier = ref.read(dossiersProvider.notifier);
     final clips = ref.watch(libraryClipsProvider).value;
     final byId = {for (final c in clips ?? const <LibraryClip>[]) c.id: c};
     return Scaffold(
-      appBar: AppBar(
-        leading: const VincereNavigationLeading(),
-        leadingWidth: 104,
+      appBar: VincereAppBar(
         title: Text(dossier.name, overflow: TextOverflow.ellipsis),
       ),
       floatingActionButton: FloatingActionButton.extended(

@@ -9692,6 +9692,50 @@ class $AnalysisProjectsTable extends AnalysisProjects
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _periodCountMeta = const VerificationMeta(
+    'periodCount',
+  );
+  @override
+  late final GeneratedColumn<int> periodCount = GeneratedColumn<int>(
+    'period_count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _extraPeriodsJsonMeta = const VerificationMeta(
+    'extraPeriodsJson',
+  );
+  @override
+  late final GeneratedColumn<String> extraPeriodsJson = GeneratedColumn<String>(
+    'extra_periods_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _extraAnchorsJsonMeta = const VerificationMeta(
+    'extraAnchorsJson',
+  );
+  @override
+  late final GeneratedColumn<String> extraAnchorsJson = GeneratedColumn<String>(
+    'extra_anchors_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<VideoSyncMode?, String> syncMode =
+      GeneratedColumn<String>(
+        'sync_mode',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<VideoSyncMode?>(
+        $AnalysisProjectsTable.$convertersyncModen,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -9715,6 +9759,10 @@ class $AnalysisProjectsTable extends AnalysisProjects
     isMatchActive,
     createdAt,
     updatedAt,
+    periodCount,
+    extraPeriodsJson,
+    extraAnchorsJson,
+    syncMode,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9883,6 +9931,33 @@ class $AnalysisProjectsTable extends AnalysisProjects
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('period_count')) {
+      context.handle(
+        _periodCountMeta,
+        periodCount.isAcceptableOrUnknown(
+          data['period_count']!,
+          _periodCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('extra_periods_json')) {
+      context.handle(
+        _extraPeriodsJsonMeta,
+        extraPeriodsJson.isAcceptableOrUnknown(
+          data['extra_periods_json']!,
+          _extraPeriodsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('extra_anchors_json')) {
+      context.handle(
+        _extraAnchorsJsonMeta,
+        extraAnchorsJson.isAcceptableOrUnknown(
+          data['extra_anchors_json']!,
+          _extraAnchorsJsonMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -9978,6 +10053,24 @@ class $AnalysisProjectsTable extends AnalysisProjects
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      periodCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}period_count'],
+      ),
+      extraPeriodsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}extra_periods_json'],
+      ),
+      extraAnchorsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}extra_anchors_json'],
+      ),
+      syncMode: $AnalysisProjectsTable.$convertersyncModen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}sync_mode'],
+        ),
+      ),
     );
   }
 
@@ -9988,6 +10081,10 @@ class $AnalysisProjectsTable extends AnalysisProjects
 
   static JsonTypeConverter2<AnalysisKind, String, String> $converterkind =
       const EnumNameConverter<AnalysisKind>(AnalysisKind.values);
+  static JsonTypeConverter2<VideoSyncMode, String, String> $convertersyncMode =
+      const EnumNameConverter<VideoSyncMode>(VideoSyncMode.values);
+  static JsonTypeConverter2<VideoSyncMode?, String?, String?>
+  $convertersyncModen = JsonTypeConverter2.asNullable($convertersyncMode);
 }
 
 class AnalysisProjectRow extends DataClass
@@ -10014,9 +10111,12 @@ class AnalysisProjectRow extends DataClass
   final int? firstHalfEndEpochMs;
   final int? secondHalfKickoffEpochMs;
   final int? matchEndEpochMs;
+
+  /// Length of each period (see [periodCount]); null in a free match.
   final int? halfDurationMs;
 
   /// Video position of each kickoff, set when synchronizing a live project with its video.
+  /// Periods 1 and 2 only; the rest are in [extraAnchorsJson].
   final int? anchorFirstMs;
   final int? anchorSecondMs;
 
@@ -10025,6 +10125,19 @@ class AnalysisProjectRow extends DataClass
   final bool isMatchActive;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Expected periods; null in older matches (two halves), 0 in a free match.
+  final int? periodCount;
+
+  /// The end of the second period and the periods from the third on:
+  /// `[{"n":2,"e":ms},{"n":3,"s":ms,"e":ms}]` (epoch ms). See `project_periods.dart`.
+  final String? extraPeriodsJson;
+
+  /// Video position of the periods from the third on: `{"3":ms}`.
+  final String? extraAnchorsJson;
+
+  /// How the linked video was recorded; null: not chosen (see `videoSyncModeOf`).
+  final VideoSyncMode? syncMode;
   const AnalysisProjectRow({
     required this.id,
     required this.kind,
@@ -10047,6 +10160,10 @@ class AnalysisProjectRow extends DataClass
     required this.isMatchActive,
     required this.createdAt,
     required this.updatedAt,
+    this.periodCount,
+    this.extraPeriodsJson,
+    this.extraAnchorsJson,
+    this.syncMode,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -10108,6 +10225,20 @@ class AnalysisProjectRow extends DataClass
     map['is_match_active'] = Variable<bool>(isMatchActive);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || periodCount != null) {
+      map['period_count'] = Variable<int>(periodCount);
+    }
+    if (!nullToAbsent || extraPeriodsJson != null) {
+      map['extra_periods_json'] = Variable<String>(extraPeriodsJson);
+    }
+    if (!nullToAbsent || extraAnchorsJson != null) {
+      map['extra_anchors_json'] = Variable<String>(extraAnchorsJson);
+    }
+    if (!nullToAbsent || syncMode != null) {
+      map['sync_mode'] = Variable<String>(
+        $AnalysisProjectsTable.$convertersyncModen.toSql(syncMode),
+      );
+    }
     return map;
   }
 
@@ -10162,6 +10293,18 @@ class AnalysisProjectRow extends DataClass
       isMatchActive: Value(isMatchActive),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      periodCount: periodCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(periodCount),
+      extraPeriodsJson: extraPeriodsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(extraPeriodsJson),
+      extraAnchorsJson: extraAnchorsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(extraAnchorsJson),
+      syncMode: syncMode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncMode),
     );
   }
 
@@ -10198,6 +10341,12 @@ class AnalysisProjectRow extends DataClass
       isMatchActive: serializer.fromJson<bool>(json['isMatchActive']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      periodCount: serializer.fromJson<int?>(json['periodCount']),
+      extraPeriodsJson: serializer.fromJson<String?>(json['extraPeriodsJson']),
+      extraAnchorsJson: serializer.fromJson<String?>(json['extraAnchorsJson']),
+      syncMode: $AnalysisProjectsTable.$convertersyncModen.fromJson(
+        serializer.fromJson<String?>(json['syncMode']),
+      ),
     );
   }
   @override
@@ -10229,6 +10378,12 @@ class AnalysisProjectRow extends DataClass
       'isMatchActive': serializer.toJson<bool>(isMatchActive),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'periodCount': serializer.toJson<int?>(periodCount),
+      'extraPeriodsJson': serializer.toJson<String?>(extraPeriodsJson),
+      'extraAnchorsJson': serializer.toJson<String?>(extraAnchorsJson),
+      'syncMode': serializer.toJson<String?>(
+        $AnalysisProjectsTable.$convertersyncModen.toJson(syncMode),
+      ),
     };
   }
 
@@ -10254,6 +10409,10 @@ class AnalysisProjectRow extends DataClass
     bool? isMatchActive,
     DateTime? createdAt,
     DateTime? updatedAt,
+    Value<int?> periodCount = const Value.absent(),
+    Value<String?> extraPeriodsJson = const Value.absent(),
+    Value<String?> extraAnchorsJson = const Value.absent(),
+    Value<VideoSyncMode?> syncMode = const Value.absent(),
   }) => AnalysisProjectRow(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -10294,6 +10453,14 @@ class AnalysisProjectRow extends DataClass
     isMatchActive: isMatchActive ?? this.isMatchActive,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    periodCount: periodCount.present ? periodCount.value : this.periodCount,
+    extraPeriodsJson: extraPeriodsJson.present
+        ? extraPeriodsJson.value
+        : this.extraPeriodsJson,
+    extraAnchorsJson: extraAnchorsJson.present
+        ? extraAnchorsJson.value
+        : this.extraAnchorsJson,
+    syncMode: syncMode.present ? syncMode.value : this.syncMode,
   );
   AnalysisProjectRow copyWithCompanion(AnalysisProjectsCompanion data) {
     return AnalysisProjectRow(
@@ -10340,6 +10507,16 @@ class AnalysisProjectRow extends DataClass
           : this.isMatchActive,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      periodCount: data.periodCount.present
+          ? data.periodCount.value
+          : this.periodCount,
+      extraPeriodsJson: data.extraPeriodsJson.present
+          ? data.extraPeriodsJson.value
+          : this.extraPeriodsJson,
+      extraAnchorsJson: data.extraAnchorsJson.present
+          ? data.extraAnchorsJson.value
+          : this.extraAnchorsJson,
+      syncMode: data.syncMode.present ? data.syncMode.value : this.syncMode,
     );
   }
 
@@ -10366,7 +10543,11 @@ class AnalysisProjectRow extends DataClass
           ..write('lastPositionMs: $lastPositionMs, ')
           ..write('isMatchActive: $isMatchActive, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('periodCount: $periodCount, ')
+          ..write('extraPeriodsJson: $extraPeriodsJson, ')
+          ..write('extraAnchorsJson: $extraAnchorsJson, ')
+          ..write('syncMode: $syncMode')
           ..write(')'))
         .toString();
   }
@@ -10394,6 +10575,10 @@ class AnalysisProjectRow extends DataClass
     isMatchActive,
     createdAt,
     updatedAt,
+    periodCount,
+    extraPeriodsJson,
+    extraAnchorsJson,
+    syncMode,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -10419,7 +10604,11 @@ class AnalysisProjectRow extends DataClass
           other.lastPositionMs == this.lastPositionMs &&
           other.isMatchActive == this.isMatchActive &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.periodCount == this.periodCount &&
+          other.extraPeriodsJson == this.extraPeriodsJson &&
+          other.extraAnchorsJson == this.extraAnchorsJson &&
+          other.syncMode == this.syncMode);
 }
 
 class AnalysisProjectsCompanion extends UpdateCompanion<AnalysisProjectRow> {
@@ -10444,6 +10633,10 @@ class AnalysisProjectsCompanion extends UpdateCompanion<AnalysisProjectRow> {
   final Value<bool> isMatchActive;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<int?> periodCount;
+  final Value<String?> extraPeriodsJson;
+  final Value<String?> extraAnchorsJson;
+  final Value<VideoSyncMode?> syncMode;
   final Value<int> rowid;
   const AnalysisProjectsCompanion({
     this.id = const Value.absent(),
@@ -10467,6 +10660,10 @@ class AnalysisProjectsCompanion extends UpdateCompanion<AnalysisProjectRow> {
     this.isMatchActive = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.periodCount = const Value.absent(),
+    this.extraPeriodsJson = const Value.absent(),
+    this.extraAnchorsJson = const Value.absent(),
+    this.syncMode = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AnalysisProjectsCompanion.insert({
@@ -10491,6 +10688,10 @@ class AnalysisProjectsCompanion extends UpdateCompanion<AnalysisProjectRow> {
     this.isMatchActive = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
+    this.periodCount = const Value.absent(),
+    this.extraPeriodsJson = const Value.absent(),
+    this.extraAnchorsJson = const Value.absent(),
+    this.syncMode = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        kind = Value(kind),
@@ -10519,6 +10720,10 @@ class AnalysisProjectsCompanion extends UpdateCompanion<AnalysisProjectRow> {
     Expression<bool>? isMatchActive,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<int>? periodCount,
+    Expression<String>? extraPeriodsJson,
+    Expression<String>? extraAnchorsJson,
+    Expression<String>? syncMode,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -10545,6 +10750,10 @@ class AnalysisProjectsCompanion extends UpdateCompanion<AnalysisProjectRow> {
       if (isMatchActive != null) 'is_match_active': isMatchActive,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (periodCount != null) 'period_count': periodCount,
+      if (extraPeriodsJson != null) 'extra_periods_json': extraPeriodsJson,
+      if (extraAnchorsJson != null) 'extra_anchors_json': extraAnchorsJson,
+      if (syncMode != null) 'sync_mode': syncMode,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -10571,6 +10780,10 @@ class AnalysisProjectsCompanion extends UpdateCompanion<AnalysisProjectRow> {
     Value<bool>? isMatchActive,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
+    Value<int?>? periodCount,
+    Value<String?>? extraPeriodsJson,
+    Value<String?>? extraAnchorsJson,
+    Value<VideoSyncMode?>? syncMode,
     Value<int>? rowid,
   }) {
     return AnalysisProjectsCompanion(
@@ -10596,6 +10809,10 @@ class AnalysisProjectsCompanion extends UpdateCompanion<AnalysisProjectRow> {
       isMatchActive: isMatchActive ?? this.isMatchActive,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      periodCount: periodCount ?? this.periodCount,
+      extraPeriodsJson: extraPeriodsJson ?? this.extraPeriodsJson,
+      extraAnchorsJson: extraAnchorsJson ?? this.extraAnchorsJson,
+      syncMode: syncMode ?? this.syncMode,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -10670,6 +10887,20 @@ class AnalysisProjectsCompanion extends UpdateCompanion<AnalysisProjectRow> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (periodCount.present) {
+      map['period_count'] = Variable<int>(periodCount.value);
+    }
+    if (extraPeriodsJson.present) {
+      map['extra_periods_json'] = Variable<String>(extraPeriodsJson.value);
+    }
+    if (extraAnchorsJson.present) {
+      map['extra_anchors_json'] = Variable<String>(extraAnchorsJson.value);
+    }
+    if (syncMode.present) {
+      map['sync_mode'] = Variable<String>(
+        $AnalysisProjectsTable.$convertersyncModen.toSql(syncMode.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -10700,6 +10931,10 @@ class AnalysisProjectsCompanion extends UpdateCompanion<AnalysisProjectRow> {
           ..write('isMatchActive: $isMatchActive, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('periodCount: $periodCount, ')
+          ..write('extraPeriodsJson: $extraPeriodsJson, ')
+          ..write('extraAnchorsJson: $extraAnchorsJson, ')
+          ..write('syncMode: $syncMode, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -16240,6 +16475,10 @@ typedef $$AnalysisProjectsTableCreateCompanionBuilder =
       Value<bool> isMatchActive,
       required DateTime createdAt,
       required DateTime updatedAt,
+      Value<int?> periodCount,
+      Value<String?> extraPeriodsJson,
+      Value<String?> extraAnchorsJson,
+      Value<VideoSyncMode?> syncMode,
       Value<int> rowid,
     });
 typedef $$AnalysisProjectsTableUpdateCompanionBuilder =
@@ -16265,6 +16504,10 @@ typedef $$AnalysisProjectsTableUpdateCompanionBuilder =
       Value<bool> isMatchActive,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
+      Value<int?> periodCount,
+      Value<String?> extraPeriodsJson,
+      Value<String?> extraAnchorsJson,
+      Value<VideoSyncMode?> syncMode,
       Value<int> rowid,
     });
 
@@ -16382,6 +16625,27 @@ class $$AnalysisProjectsTableFilterComposer
     column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<int> get periodCount => $composableBuilder(
+    column: $table.periodCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get extraPeriodsJson => $composableBuilder(
+    column: $table.extraPeriodsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get extraAnchorsJson => $composableBuilder(
+    column: $table.extraAnchorsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<VideoSyncMode?, VideoSyncMode, String>
+  get syncMode => $composableBuilder(
+    column: $table.syncMode,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
 }
 
 class $$AnalysisProjectsTableOrderingComposer
@@ -16497,6 +16761,26 @@ class $$AnalysisProjectsTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get periodCount => $composableBuilder(
+    column: $table.periodCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get extraPeriodsJson => $composableBuilder(
+    column: $table.extraPeriodsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get extraAnchorsJson => $composableBuilder(
+    column: $table.extraAnchorsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncMode => $composableBuilder(
+    column: $table.syncMode,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AnalysisProjectsTableAnnotationComposer
@@ -16592,6 +16876,24 @@ class $$AnalysisProjectsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get periodCount => $composableBuilder(
+    column: $table.periodCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get extraPeriodsJson => $composableBuilder(
+    column: $table.extraPeriodsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get extraAnchorsJson => $composableBuilder(
+    column: $table.extraAnchorsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<VideoSyncMode?, String> get syncMode =>
+      $composableBuilder(column: $table.syncMode, builder: (column) => column);
 }
 
 class $$AnalysisProjectsTableTableManager
@@ -16652,6 +16954,10 @@ class $$AnalysisProjectsTableTableManager
                 Value<bool> isMatchActive = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<int?> periodCount = const Value.absent(),
+                Value<String?> extraPeriodsJson = const Value.absent(),
+                Value<String?> extraAnchorsJson = const Value.absent(),
+                Value<VideoSyncMode?> syncMode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AnalysisProjectsCompanion(
                 id: id,
@@ -16675,6 +16981,10 @@ class $$AnalysisProjectsTableTableManager
                 isMatchActive: isMatchActive,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                periodCount: periodCount,
+                extraPeriodsJson: extraPeriodsJson,
+                extraAnchorsJson: extraAnchorsJson,
+                syncMode: syncMode,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -16700,6 +17010,10 @@ class $$AnalysisProjectsTableTableManager
                 Value<bool> isMatchActive = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
+                Value<int?> periodCount = const Value.absent(),
+                Value<String?> extraPeriodsJson = const Value.absent(),
+                Value<String?> extraAnchorsJson = const Value.absent(),
+                Value<VideoSyncMode?> syncMode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AnalysisProjectsCompanion.insert(
                 id: id,
@@ -16723,6 +17037,10 @@ class $$AnalysisProjectsTableTableManager
                 isMatchActive: isMatchActive,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                periodCount: periodCount,
+                extraPeriodsJson: extraPeriodsJson,
+                extraAnchorsJson: extraAnchorsJson,
+                syncMode: syncMode,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

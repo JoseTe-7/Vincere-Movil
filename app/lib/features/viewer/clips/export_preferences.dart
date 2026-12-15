@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/preferences.dart';
 import '../../../core/gallery_permissions.dart';
 import '../../../l10n/app_localizations.dart';
 import '../tags/tags.dart';
@@ -57,7 +58,7 @@ class ClipExportPreferences {
   String? notesLogoPath;
 
   static Future<ClipExportPreferences> load() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await appPreferences();
     try {
       final decoded = jsonDecode(prefs.getString(storageKey) ?? '{}');
       if (decoded is Map<String, dynamic>) {
@@ -100,7 +101,7 @@ class ClipExportPreferences {
   }
 
   Future<void> save() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await appPreferences();
     await prefs.setString(storageKey, jsonEncode({
       'useGeneralIntro': useGeneralIntro,
       'generalIntroPath': generalIntroPath,

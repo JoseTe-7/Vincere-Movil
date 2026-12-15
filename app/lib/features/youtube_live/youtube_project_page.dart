@@ -7,10 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../app/navigation_leading.dart';
 import '../../app/responsive_scaffold.dart';
 import '../../app/theme.dart';
 import '../../app/ui_kit.dart';
+import '../../app/vincere_app_bar.dart';
 import '../../core/capabilities.dart';
 import '../../l10n/app_localizations.dart';
 import '../analysis/analysis_providers.dart';
@@ -367,9 +367,7 @@ class _YoutubeProjectPageState extends ConsumerState<YoutubeProjectPage> with Wi
     return ResponsiveScaffold(
       currentPath: '/youtube',
       child: Scaffold(
-        appBar: AppBar(
-          leading: const VincereNavigationLeading(),
-          leadingWidth: 104,
+        appBar: VincereAppBar(
           title: const Text('YouTube'),
           actions: [
             PopupMenuButton<DataExportFormat>(

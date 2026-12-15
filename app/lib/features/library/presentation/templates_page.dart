@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
-import 'package:vincere_handball/app/navigation_leading.dart';
+import '../../../app/vincere_app_bar.dart';
 
 import 'package:vincere_handball/app/ui_kit.dart';
 import '../../../l10n/app_localizations.dart';
@@ -35,9 +35,8 @@ class TemplatesPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final templates = ref.watch(libraryTemplatesProvider).value ?? const <TemplateRow>[];
     return Scaffold(
-      appBar: AppBar(
-        leading: const VincereNavigationLeading(),
-        leadingWidth: 104,title: Text(l10n.libraryTemplatesTitle)),
+      appBar: VincereAppBar(
+        title: Text(l10n.libraryTemplatesTitle)),
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('template-create'),
         onPressed: () => _create(context, ref),
@@ -145,26 +144,18 @@ class _TemplateEditorPageState extends ConsumerState<TemplateEditorPage> {
         final template = _template;
         if (snapshot.hasError) {
           return Scaffold(
-            appBar: AppBar(
-              leading: const VincereNavigationLeading(),
-              leadingWidth: 104,
-            ),
+            appBar: const VincereAppBar(),
             body: Center(child: Text(l10n.libraryTemplateOpenFailed('${snapshot.error}'))),
           );
         }
         if (!_loaded || template == null) {
           return Scaffold(
-            appBar: AppBar(
-              leading: const VincereNavigationLeading(),
-              leadingWidth: 104,
-            ),
+            appBar: const VincereAppBar(),
             body: const Center(child: CircularProgressIndicator()),
           );
         }
         return Scaffold(
-          appBar: AppBar(
-        leading: const VincereNavigationLeading(),
-        leadingWidth: 104,
+          appBar: VincereAppBar(
             title: Text(templateLabel(l10n, template)),
             actions: [
               TextButton(onPressed: _saving ? null : _save, child: Text(_saving ? l10n.libraryTemplateSaving : l10n.libraryDialogSave)),

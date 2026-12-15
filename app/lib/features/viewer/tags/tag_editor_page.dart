@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:vincere_handball/app/navigation_leading.dart';
+import '../../../app/vincere_app_bar.dart';
 
 import '../../../l10n/app_localizations.dart';
 import 'tags.dart';
@@ -16,9 +16,8 @@ class TagEditorPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(
-        leading: const VincereNavigationLeading(),
-        leadingWidth: 104,title: Text(l10n.viewerTagsTitle)),
+      appBar: VincereAppBar(
+        title: Text(l10n.viewerTagsTitle)),
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('tag-add'),
         onPressed: () async {

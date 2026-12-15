@@ -6121,29 +6121,11 @@ abstract class AppLocalizations {
   /// **'YouTube live'**
   String get l10nFixYtLiveTitle;
 
-  /// No description provided for @l10nFixYtFinishedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Finished YouTube video'**
-  String get l10nFixYtFinishedTitle;
-
-  /// No description provided for @l10nFixYtFinishedDefaultTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'YouTube video'**
-  String get l10nFixYtFinishedDefaultTitle;
-
   /// No description provided for @l10nFixYtSectionLiveDesc.
   ///
   /// In en, this message translates to:
   /// **'Connect to a live stream and save plays while it is broadcast.'**
   String get l10nFixYtSectionLiveDesc;
-
-  /// No description provided for @l10nFixYtSectionFinishedDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a video URL, review it at different speeds and create tagged cuts.'**
-  String get l10nFixYtSectionFinishedDesc;
 
   /// No description provided for @l10nFixYtLiveInterrupted.
   ///
@@ -6198,12 +6180,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change session or template'**
   String get l10nFixYtChangeSessionOrTemplate;
-
-  /// No description provided for @l10nFixYtChangeSession.
-  ///
-  /// In en, this message translates to:
-  /// **'Change session'**
-  String get l10nFixYtChangeSession;
 
   /// No description provided for @l10nFixYtSecondsLabel.
   ///
@@ -6300,174 +6276,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The tablet gets the video directly from YouTube. It does not need the AutomaticTV IP or an extra computer. Saved clips contain video without an audio track.'**
   String get l10nFixYtLiveNote;
-
-  /// No description provided for @l10nFixYtInvalidUrl.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a valid YouTube URL.'**
-  String get l10nFixYtInvalidUrl;
-
-  /// No description provided for @l10nFixYtDownloadFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not download the video.'**
-  String get l10nFixYtDownloadFailed;
-
-  /// No description provided for @l10nFixYtMinSelection.
-  ///
-  /// In en, this message translates to:
-  /// **'Select a segment of at least 0.3 seconds.'**
-  String get l10nFixYtMinSelection;
-
-  /// No description provided for @l10nFixYtCutSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Cut saved to a new library session.'**
-  String get l10nFixYtCutSaved;
-
-  /// No description provided for @l10nFixYtCutSaveFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not save the cut: {error}'**
-  String l10nFixYtCutSaveFailed(String error);
-
-  /// No description provided for @l10nFixYtWaitCutSaving.
-  ///
-  /// In en, this message translates to:
-  /// **'Wait until the cut has finished saving.'**
-  String get l10nFixYtWaitCutSaving;
-
-  /// No description provided for @l10nFixYtPasteUrl.
-  ///
-  /// In en, this message translates to:
-  /// **'Paste the URL of a YouTube video that has already ended.'**
-  String get l10nFixYtPasteUrl;
-
-  /// No description provided for @l10nFixYtVideoUrl.
-  ///
-  /// In en, this message translates to:
-  /// **'Video URL'**
-  String get l10nFixYtVideoUrl;
-
-  /// No description provided for @l10nFixYtRecentVideos.
-  ///
-  /// In en, this message translates to:
-  /// **'Recent videos'**
-  String get l10nFixYtRecentVideos;
-
-  /// No description provided for @l10nFixYtDownloadProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'Download {percent}%'**
-  String l10nFixYtDownloadProgress(String percent);
-
-  /// No description provided for @l10nFixYtDownloadEta.
-  ///
-  /// In en, this message translates to:
-  /// **' · about {seconds}s left'**
-  String l10nFixYtDownloadEta(int seconds);
-
-  /// No description provided for @l10nFixYtDownloading.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloading video…'**
-  String get l10nFixYtDownloading;
-
-  /// No description provided for @l10nFixYtLoadVideo.
-  ///
-  /// In en, this message translates to:
-  /// **'Load video'**
-  String get l10nFixYtLoadVideo;
-
-  /// No description provided for @l10nFixYtDownloadNote.
-  ///
-  /// In en, this message translates to:
-  /// **'The video is downloaded temporarily to the device. Only the cuts you save are added to the library.'**
-  String get l10nFixYtDownloadNote;
-
-  /// No description provided for @l10nFixYtSession.
-  ///
-  /// In en, this message translates to:
-  /// **'Session: {name}'**
-  String l10nFixYtSession(String name);
-
-  /// No description provided for @l10nFixYtBack10.
-  ///
-  /// In en, this message translates to:
-  /// **'Back 10 seconds'**
-  String get l10nFixYtBack10;
-
-  /// No description provided for @l10nFixYtForward10.
-  ///
-  /// In en, this message translates to:
-  /// **'Forward 10 seconds'**
-  String get l10nFixYtForward10;
-
-  /// No description provided for @l10nFixYtSelectCut.
-  ///
-  /// In en, this message translates to:
-  /// **'Select the cut'**
-  String get l10nFixYtSelectCut;
-
-  /// No description provided for @l10nFixYtStartAt.
-  ///
-  /// In en, this message translates to:
-  /// **'Start {time}'**
-  String l10nFixYtStartAt(String time);
-
-  /// No description provided for @l10nFixYtEndAt.
-  ///
-  /// In en, this message translates to:
-  /// **'End {time}'**
-  String l10nFixYtEndAt(String time);
-
-  /// No description provided for @l10nFixYtMarkStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Mark start here'**
-  String get l10nFixYtMarkStart;
-
-  /// No description provided for @l10nFixYtMarkEnd.
-  ///
-  /// In en, this message translates to:
-  /// **'Mark end here'**
-  String get l10nFixYtMarkEnd;
-
-  /// No description provided for @l10nFixYtNoTeam.
-  ///
-  /// In en, this message translates to:
-  /// **'No team'**
-  String get l10nFixYtNoTeam;
-
-  /// No description provided for @l10nFixYtTagTemplate.
-  ///
-  /// In en, this message translates to:
-  /// **'Tag template'**
-  String get l10nFixYtTagTemplate;
-
-  /// No description provided for @l10nFixYtSelectPreset.
-  ///
-  /// In en, this message translates to:
-  /// **'Select preset'**
-  String get l10nFixYtSelectPreset;
-
-  /// No description provided for @l10nFixYtSavingCut.
-  ///
-  /// In en, this message translates to:
-  /// **'Saving cut…'**
-  String get l10nFixYtSavingCut;
-
-  /// No description provided for @l10nFixYtSaveCut.
-  ///
-  /// In en, this message translates to:
-  /// **'Save cut to the library'**
-  String get l10nFixYtSaveCut;
-
-  /// No description provided for @l10nFixYtLoadAnother.
-  ///
-  /// In en, this message translates to:
-  /// **'Load another video'**
-  String get l10nFixYtLoadAnother;
 
   /// No description provided for @viewerLayoutSave.
   ///
@@ -7858,7 +7666,7 @@ abstract class AppLocalizations {
   /// No description provided for @ytpSectionMarkTitle.
   ///
   /// In en, this message translates to:
-  /// **'Mark a video'**
+  /// **'Mark / analyse video'**
   String get ytpSectionMarkTitle;
 
   /// No description provided for @ytpSectionMarkDesc.
@@ -8383,24 +8191,6 @@ abstract class AppLocalizations {
   /// **'Sync start here'**
   String get ytsyncStartHere;
 
-  /// No description provided for @ytsyncSecondHalfHere.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync 2nd half here'**
-  String get ytsyncSecondHalfHere;
-
-  /// No description provided for @ytsyncSecondHalfHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional: find the start of the 2nd half to line it up better.'**
-  String get ytsyncSecondHalfHint;
-
-  /// No description provided for @ytsyncSecondHalfMissing.
-  ///
-  /// In en, this message translates to:
-  /// **'No 2nd half point yet: the opening whistle is used and the marks may drift.'**
-  String get ytsyncSecondHalfMissing;
-
   /// No description provided for @ytsyncDone.
   ///
   /// In en, this message translates to:
@@ -8418,12 +8208,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Opening whistle at {time}'**
   String ytsyncStartAt(String time);
-
-  /// No description provided for @ytsyncSecondAt.
-  ///
-  /// In en, this message translates to:
-  /// **'2nd half at {time}'**
-  String ytsyncSecondAt(String time);
 
   /// No description provided for @ytsyncResync.
   ///
@@ -8593,12 +8377,6 @@ abstract class AppLocalizations {
   /// **'Opponent'**
   String get livetagOpponentLabel;
 
-  /// No description provided for @livetagHalfLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Length of each half'**
-  String get livetagHalfLabel;
-
   /// No description provided for @livetagMinutes.
   ///
   /// In en, this message translates to:
@@ -8677,12 +8455,6 @@ abstract class AppLocalizations {
   /// **'Live tagging needs the library, which is not available here.'**
   String get livetagLibraryUnavailable;
 
-  /// No description provided for @livetagKickoff.
-  ///
-  /// In en, this message translates to:
-  /// **'Opening whistle'**
-  String get livetagKickoff;
-
   /// No description provided for @livetagKickoffHint.
   ///
   /// In en, this message translates to:
@@ -8694,12 +8466,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Half-time'**
   String get livetagHalftime;
-
-  /// No description provided for @livetagSecondHalf.
-  ///
-  /// In en, this message translates to:
-  /// **'Start 2nd half'**
-  String get livetagSecondHalf;
 
   /// No description provided for @livetagFinish.
   ///
@@ -8731,23 +8497,11 @@ abstract class AppLocalizations {
   /// **'Not started'**
   String get livetagPhaseNotStarted;
 
-  /// No description provided for @livetagPhaseFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'1st half'**
-  String get livetagPhaseFirst;
-
   /// No description provided for @livetagPhaseHalftime.
   ///
   /// In en, this message translates to:
   /// **'Half-time'**
   String get livetagPhaseHalftime;
-
-  /// No description provided for @livetagPhaseSecond.
-  ///
-  /// In en, this message translates to:
-  /// **'2nd half'**
-  String get livetagPhaseSecond;
 
   /// No description provided for @livetagPhaseFinished.
   ///
@@ -8764,7 +8518,7 @@ abstract class AppLocalizations {
   /// No description provided for @livetagMarkDisabled.
   ///
   /// In en, this message translates to:
-  /// **'Press Opening whistle to start marking.'**
+  /// **'Press Start period 1 to start marking.'**
   String get livetagMarkDisabled;
 
   /// No description provided for @livetagMarkSaved.
@@ -8983,12 +8737,6 @@ abstract class AppLocalizations {
   /// **'The device time is {gap} behind the last one recorded. If you adjust the opening whistle, the clock carries on from {time}.'**
   String livetagClockBackBody(String gap, String time);
 
-  /// No description provided for @livetagClockAwayBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The match had not been updated for {gap}. If the device time changed, adjust the opening whistle to carry on from {time}.'**
-  String livetagClockAwayBody(String gap, String time);
-
   /// No description provided for @livetagClockAdjust.
   ///
   /// In en, this message translates to:
@@ -9174,6 +8922,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The mark could not be saved.'**
   String get livetagEditorSaveFailed;
+
+  /// No description provided for @livetagFormatLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Match format'**
+  String get livetagFormatLabel;
+
+  /// No description provided for @livetagFormatPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} × {minutes} min'**
+  String livetagFormatPreset(int count, int minutes);
+
+  /// No description provided for @livetagFormatCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get livetagFormatCustom;
+
+  /// No description provided for @livetagFormatFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get livetagFormatFree;
+
+  /// No description provided for @livetagFormatCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of periods'**
+  String get livetagFormatCount;
+
+  /// No description provided for @livetagFormatMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes per period'**
+  String get livetagFormatMinutes;
+
+  /// No description provided for @livetagFormatRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from {min} to {max}.'**
+  String livetagFormatRange(int min, int max);
+
+  /// No description provided for @livetagFormatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It is only a guide: you can add periods and the clock never stops by itself.'**
+  String get livetagFormatHint;
+
+  /// No description provided for @livetagFormatFreeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No set length: start and end periods whenever you like.'**
+  String get livetagFormatFreeHint;
+
+  /// No description provided for @livetagPeriodStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start period {n}'**
+  String livetagPeriodStart(int n);
+
+  /// No description provided for @livetagPeriodStartExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'Start period {n} (extra)'**
+  String livetagPeriodStartExtra(int n);
+
+  /// No description provided for @livetagPeriodEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End period {n}'**
+  String livetagPeriodEnd(int n);
+
+  /// No description provided for @livetagPeriodName.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {n}'**
+  String livetagPeriodName(int n);
+
+  /// No description provided for @livetagPeriodClock.
+  ///
+  /// In en, this message translates to:
+  /// **'P{n} · {elapsed} / {length}'**
+  String livetagPeriodClock(int n, String elapsed, String length);
+
+  /// No description provided for @livetagPeriodClockFree.
+  ///
+  /// In en, this message translates to:
+  /// **'P{n} · {elapsed}'**
+  String livetagPeriodClockFree(int n, String elapsed);
+
+  /// No description provided for @livetagPeriodBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Break · {time}'**
+  String livetagPeriodBreak(String time);
+
+  /// No description provided for @livetagPeriodOvertime.
+  ///
+  /// In en, this message translates to:
+  /// **'Period time exceeded'**
+  String get livetagPeriodOvertime;
+
+  /// No description provided for @livetagPeriodTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total time'**
+  String get livetagPeriodTotal;
+
+  /// No description provided for @livetagPeriodLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum of {count} periods.'**
+  String livetagPeriodLimit(int count);
+
+  /// No description provided for @ytsyncModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Video type'**
+  String get ytsyncModeLabel;
+
+  /// No description provided for @ytsyncModeSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuous video'**
+  String get ytsyncModeSingle;
+
+  /// No description provided for @ytsyncModePerPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Video with cuts'**
+  String get ytsyncModePerPeriod;
+
+  /// No description provided for @ytsyncModeSingleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The video has no cuts: the start of period 1 is enough.'**
+  String get ytsyncModeSingleHint;
+
+  /// No description provided for @ytsyncModePerPeriodHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Set where each period starts in the video.'**
+  String get ytsyncModePerPeriodHint;
+
+  /// No description provided for @ytsyncModePeriodHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {n} starts here'**
+  String ytsyncModePeriodHere(int n);
+
+  /// No description provided for @ytsyncModePeriodAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {n} at {time}'**
+  String ytsyncModePeriodAt(int n, String time);
+
+  /// No description provided for @ytsyncModePeriodPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {n}: not set'**
+  String ytsyncModePeriodPending(int n);
+
+  /// No description provided for @ytsyncModeMissingAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {n} not set: an earlier one is used and marks may be off.'**
+  String ytsyncModeMissingAnchor(int n);
+
+  /// No description provided for @ytsyncModeFirstRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the start of period 1 to export.'**
+  String get ytsyncModeFirstRequired;
+
+  /// No description provided for @splashLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading...'**
+  String get splashLoading;
+
+  /// No description provided for @splashDegraded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data could not be loaded: the library and sync are turned off.'**
+  String get splashDegraded;
+
+  /// No description provided for @splashRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get splashRetry;
 }
 
 class _AppLocalizationsDelegate

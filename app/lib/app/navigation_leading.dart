@@ -76,7 +76,6 @@ class VincereNavigationLeading extends StatelessWidget {
         if (prefix == null && showBackButton)
           IconButton(
             tooltip: l10n.navBack,
-            visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.arrow_back),
             onPressed: onBack ?? () {
               if (Navigator.of(context).canPop()) {
@@ -88,7 +87,6 @@ class VincereNavigationLeading extends StatelessWidget {
           ),
         IconButton(
           tooltip: l10n.navOpen,
-          visualDensity: VisualDensity.compact,
           icon: const Icon(Icons.menu),
           onPressed: () => _openNavigation(context),
         ),

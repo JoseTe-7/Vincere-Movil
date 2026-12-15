@@ -182,14 +182,19 @@ Map<String, dynamic> seedTeamJson() {
 // endregion
 
 /// Adds the sample team and the quick-tag pads to an install that has neither. Never throws.
-Future<void> seedInitialPreferencesData(SharedPreferences prefs) async {
+/// [cancelled] is asked before every write.
+Future<void> seedInitialPreferencesData(SharedPreferences prefs, {bool Function()? cancelled}) async {
+  bool stop() => cancelled?.call() ?? false;
   try {
     if (prefs.getBool(_prefsFlag) ?? false) return;
     final hasOwnData = prefs.containsKey(TeamCatalog.teamsKey) || prefs.containsKey(QuickTagNotifier.storageKey);
     if (!hasOwnData) {
+      if (stop()) return;
       await prefs.setString(TeamCatalog.teamsKey, jsonEncode([seedTeamJson()]));
+      if (stop()) return;
       await prefs.setString(QuickTagNotifier.storageKey, encodeQuickTagState(seedQuickTagState()));
     }
+    if (stop()) return;
     await prefs.setBool(_prefsFlag, true);
   } catch (e) {
     debugPrint('Could not seed the initial data: $e');

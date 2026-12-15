@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vincere_handball/app/navigation_leading.dart';
+import '../../app/vincere_app_bar.dart';
 import 'package:vincere_handball/app/ui_kit.dart';
 
+import '../../core/preferences.dart';
 import '../club/club_providers.dart';
 import '../club/club_role.dart';
 import '../club/club_labels.dart';
@@ -64,7 +64,7 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
   }
 
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await appPreferences();
     final raw = prefs.getString(_storageKey);
     if (raw != null) {
       try {
@@ -131,7 +131,7 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
       );
 
   Future<void> _save() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await appPreferences();
     await prefs.setString(_storageKey, jsonEncode(_teams.map((e) => e.toJson()).toList()));
     if (mounted) ref.read(localDataRevisionProvider.notifier).bump();
   }
@@ -667,9 +667,7 @@ class _TeamsPageState extends ConsumerState<TeamsPage> with SingleTickerProvider
     }
     final selected = _selected;
     return Scaffold(
-      appBar: AppBar(
-        leading: const VincereNavigationLeading(),
-        leadingWidth: 104,
+      appBar: VincereAppBar(
         title: Text(_l.navTeams),
         bottom: TabBar(
           controller: _tabs,

@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/preferences.dart';
 import '../../../core/gallery_permissions.dart';
 import 'clip_template_carousel.dart';
 import 'clip_visual_options.dart';
@@ -75,7 +75,7 @@ abstract final class ClipIntroRepository {
   static String playerKey(String teamId, String playerId) => 'player:$teamId:$playerId';
 
   static Future<Map<String, ClipIntroConfig>> loadAll() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await appPreferences();
     try {
       final decoded = jsonDecode(prefs.getString(storageKey) ?? '{}');
       if (decoded is! Map) return <String, ClipIntroConfig>{};
@@ -92,7 +92,7 @@ abstract final class ClipIntroRepository {
   static Future<ClipIntroConfig?> load(String key) async => (await loadAll())[key];
 
   static Future<void> save(String key, ClipIntroConfig config) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await appPreferences();
     final all = Map<String, ClipIntroConfig>.from(await loadAll())..[key] = config;
     await prefs.setString(storageKey, jsonEncode({
       for (final entry in all.entries) entry.key: entry.value.toJson(),
@@ -100,7 +100,7 @@ abstract final class ClipIntroRepository {
   }
 
   static Future<void> remove(String key) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await appPreferences();
     final all = Map<String, ClipIntroConfig>.from(await loadAll())..remove(key);
     await prefs.setString(storageKey, jsonEncode({
       for (final entry in all.entries) entry.key: entry.value.toJson(),

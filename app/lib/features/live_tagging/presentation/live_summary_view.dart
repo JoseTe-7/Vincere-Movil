@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/navigation_leading.dart';
 import '../../../app/ui_kit.dart';
+import '../../../app/vincere_app_bar.dart';
 import '../../../core/capabilities.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../analysis/analysis_providers.dart';
@@ -51,14 +51,17 @@ class LiveSummaryView extends ConsumerWidget {
             () {
               final player = players[markTagIds(mark.playerIdsJson).firstOrNull];
               final video = project.videoId;
+              // Recomputed: the stored window may come from a version that only knew two periods.
+              final window = resolveMarkWindow(mark, project);
               return ExportRow(
                 clipId: mark.id,
                 session: project.title,
                 sessionDate: project.createdAt,
                 team: team,
                 opponent: project.opponent ?? '',
-                startSeconds: mark.startMs / 1000,
-                durationSeconds: (mark.endMs - mark.startMs) / 1000,
+                startSeconds: window.startMs / 1000,
+                durationSeconds: (window.endMs - window.startMs) / 1000,
+                period: markPeriod(mark),
                 tags: [
                   for (final id in markTagIds(mark.tagIdsJson))
                     if (tags[id] case final tag?) ExportTag(name: tag.label(l10n), color: tag.color),
@@ -69,7 +72,7 @@ class LiveSummaryView extends ConsumerWidget {
                 note: [
                   mark.note ?? mark.title ?? '',
                   if (video != null && project.anchorFirstMs != null)
-                    'https://youtu.be/$video?t=${mark.startMs ~/ 1000}',
+                    'https://youtu.be/$video?t=${window.startMs ~/ 1000}',
                 ].where((s) => s.isNotEmpty).join(' '),
               );
             }(),
@@ -106,10 +109,9 @@ class LiveSummaryView extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        leadingWidth: 104,
-        leading: VincereNavigationLeading(onBack: () => context.go('/live-tag')),
+      appBar: VincereAppBar(
         title: Text(l10n.livetagSummaryTitle),
+        onBack: () => context.go('/live-tag'),
       ),
       body: SafeArea(
         child: Center(

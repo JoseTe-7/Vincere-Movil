@@ -11,7 +11,7 @@ import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
-import 'package:vincere_handball/app/navigation_leading.dart';
+import '../../../app/vincere_app_bar.dart';
 import 'package:vincere_handball/app/responsive_scaffold.dart';
 import 'package:vincere_handball/app/theme.dart';
 import 'package:vincere_handball/app/ui_kit.dart';
@@ -389,9 +389,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       length: tabCount,
       initialIndex: widget.initialTab.clamp(0, tabCount - 1),
       child: Scaffold(
-      appBar: AppBar(
-        leading: const VincereNavigationLeading(),
-        leadingWidth: 104,
+      appBar: VincereAppBar(
         title: Text(l10n.libraryTitle),
         bottom: TabBar(tabs: [
           Tab(key: const ValueKey('library-tab-sessions'), icon: const Icon(Icons.event_note_outlined), text: l10n.libraryTabSessions),
@@ -1672,10 +1670,9 @@ class _SessionClipsPageState extends ConsumerState<SessionClipsPage> {
         if (!didPop) setState(_selected.clear);
       },
       child: Scaffold(
-        appBar: AppBar(
+        appBar: VincereAppBar(
           title: Text(_sessionName),
-          leading: VincereNavigationLeading(showBack: !selecting),
-          leadingWidth: 104,
+          showBack: !selecting,
         ),
         body: SafeArea(
           child: Column(

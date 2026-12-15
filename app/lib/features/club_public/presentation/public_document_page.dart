@@ -12,6 +12,7 @@ import '../domain/club_publish_repository.dart';
 import 'linked_documents.dart';
 import 'public_errors.dart';
 import 'public_player_page.dart';
+import '../../../app/vincere_app_bar.dart';
 
 /// Name of a session of this device, null when the link points to one made on another device.
 final _linkedSessionProvider = FutureProvider.autoDispose.family<SessionRow?, String>(
@@ -39,7 +40,7 @@ class PublicDocumentPage extends ConsumerWidget {
     final doc = byId[clipId];
     final links = ref.watch(contentLinksProvider(clipId)).value ?? const <ContentLinkRow>[];
     return Scaffold(
-      appBar: AppBar(title: Text(doc?.title ?? l10n.clubDocsTitle, overflow: TextOverflow.ellipsis)),
+      appBar: VincereAppBar(leading: const BackButton(), title: Text(doc?.title ?? l10n.clubDocsTitle, overflow: TextOverflow.ellipsis)),
       body: SafeArea(
         child: doc == null
             ? Center(child: Text(l10n.clubDocsUnavailable, textAlign: TextAlign.center))

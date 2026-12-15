@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/navigation_leading.dart';
+import '../../app/vincere_app_bar.dart';
 import '../../l10n/app_localizations.dart';
 import '../analysis/analysis_providers.dart';
 import 'domain/live_clock.dart';
@@ -49,11 +49,7 @@ class _LiveTagPageState extends ConsumerState<LiveTagPage> {
   }
 
   Widget _message(AppLocalizations l10n, String? text) => Scaffold(
-        appBar: AppBar(
-          leadingWidth: 104,
-          leading: const VincereNavigationLeading(),
-          title: Text(l10n.livetagTitle),
-        ),
+        appBar: VincereAppBar(title: Text(l10n.livetagTitle)),
         body: Center(
           child: text == null
               ? const CircularProgressIndicator()

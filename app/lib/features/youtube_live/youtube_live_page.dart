@@ -7,12 +7,12 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:replay_capture_android/replay_capture_android.dart';
 import 'package:uuid/uuid.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vincere_handball/app/navigation_leading.dart';
 import 'package:vincere_handball/app/theme.dart';
 import 'package:vincere_handball/app/ui_kit.dart';
+import 'package:vincere_handball/app/vincere_app_bar.dart';
 import 'package:vincere_handball/l10n/app_localizations.dart';
 
+import '../../core/preferences.dart';
 import '../library/data/library_database.dart';
 import '../library/library_providers.dart';
 import '../library/presentation/session_picker_view.dart';
@@ -75,13 +75,13 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
   }
 
   Future<void> _loadRecentUrls() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await appPreferences();
     final saved = prefs.getStringList(_historyKey) ?? const <String>[];
     if (mounted) setState(() => _recentUrls = saved.take(10).toList(growable: false));
   }
 
   Future<void> _rememberUrl(String url) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await appPreferences();
     final updated = [url, ..._recentUrls.where((item) => item != url)].take(10).toList();
     await prefs.setStringList(_historyKey, updated);
     if (mounted) setState(() => _recentUrls = updated);
@@ -223,9 +223,7 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
       },
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(
-        leading: const VincereNavigationLeading(),
-        leadingWidth: 104,
+        appBar: VincereAppBar(
           title: Text(l10n.l10nFixYtLiveTitle),
           actions: [
             if (hasLibrary && activeSession != null)
@@ -382,7 +380,7 @@ class _YoutubeLivePageState extends ConsumerState<YoutubeLivePage> {
                           title: Text(AppLocalizations.of(context).l10nFixYtRecentLives, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                           trailing: TextButton(
                             onPressed: () async {
-                              final prefs = await SharedPreferences.getInstance();
+                              final prefs = await appPreferences();
                               await prefs.remove(_historyKey);
                               if (mounted) setState(() => _recentUrls = const []);
                             },

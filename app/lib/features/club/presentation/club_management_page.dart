@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/navigation_leading.dart';
+import '../../../app/vincere_app_bar.dart';
 import '../../../app/ui_kit.dart';
 import '../../../core/widgets/text_input_dialog.dart';
 import '../../../l10n/app_localizations.dart';
@@ -31,9 +31,7 @@ class ClubManagementPage extends ConsumerWidget {
     final isAdmin = ref.watch(clubScopeProvider.select((s) => s.isClubAdmin));
 
     return Scaffold(
-      appBar: AppBar(
-        leading: const VincereNavigationLeading(),
-        leadingWidth: 104,
+      appBar: VincereAppBar(
         title: Text(l10n.clubManageTitle),
       ),
       floatingActionButton: club == null || !isAdmin

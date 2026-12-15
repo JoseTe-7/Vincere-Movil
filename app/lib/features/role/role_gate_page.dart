@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/navigation_leading.dart';
+import '../../app/vincere_app_bar.dart';
 import '../../app/ui_kit.dart';
 import '../../core/capabilities.dart';
 import '../../l10n/app_localizations.dart';
@@ -223,24 +223,7 @@ class RoleGatePage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        automaticallyImplyLeading: false,
-        leadingWidth: 104,
-        leading: const VincereNavigationLeading(showBack: false),
-        title: Row(mainAxisSize: MainAxisSize.min, children: [
-          Image.asset('assets/branding/vincere_mark.png', width: 22, height: 22, fit: BoxFit.contain),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text('VincereHandball',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-          ),
-        ]),
-      ),
+      appBar: const VincereAppBar(backgroundColor: Colors.transparent, showBack: false),
       body: SafeArea(
         top: false,
         child: LayoutBuilder(builder: (context, constraints) {

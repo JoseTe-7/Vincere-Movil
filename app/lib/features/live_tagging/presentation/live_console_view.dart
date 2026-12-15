@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/navigation_leading.dart';
+import '../../../app/theme.dart';
 import '../../../app/ui_kit.dart';
+import '../../../app/vincere_app_bar.dart';
 import '../../../core/wakelock_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../analysis/analysis_providers.dart';
@@ -134,13 +135,27 @@ class _LiveConsoleViewState extends ConsumerState<LiveConsoleView> with WidgetsB
     final muted = theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
     final opponent = project.opponent ?? '';
 
+    final format = matchFormatOf(project);
+    final period = currentPeriodOf(project);
     final phaseName = switch (phase) {
       LivePhase.notStarted => l10n.livetagPhaseNotStarted,
-      LivePhase.firstHalf => l10n.livetagPhaseFirst,
-      LivePhase.halftime => l10n.livetagPhaseHalftime,
-      LivePhase.secondHalf => l10n.livetagPhaseSecond,
+      LivePhase.playing => l10n.livetagPeriodName(period),
+      LivePhase.paused => l10n.livetagPhaseHalftime,
       LivePhase.finished => l10n.livetagPhaseFinished,
     };
+
+    // Time of the current period, or of the break after it.
+    final played = livePeriodMs(project, now);
+    final length = format.periodMs;
+    final overtime = phase == LivePhase.playing && length != null && played > length;
+    final periodText = switch (phase) {
+      LivePhase.playing => length == null
+          ? l10n.livetagPeriodClockFree(period, markTime(played))
+          : l10n.livetagPeriodClock(period, markTime(played), markTime(length)),
+      LivePhase.paused => l10n.livetagPeriodBreak(markTime(liveBreakMs(project, now))),
+      _ => null,
+    };
+    final periodColor = overtime ? VincerePalette.of(context).warn : scheme.onSurfaceVariant;
 
     final clock = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(
@@ -150,19 +165,41 @@ class _LiveConsoleViewState extends ConsumerState<LiveConsoleView> with WidgetsB
         overflow: TextOverflow.ellipsis,
         style: theme.textTheme.titleSmall?.copyWith(color: scheme.onSurfaceVariant),
       ),
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          markTime(liveClockMs(project, now)),
-          key: const Key('live-clock'),
-          style: theme.textTheme.displayLarge?.copyWith(
-            fontSize: 80,
-            height: 1.1,
-            fontWeight: FontWeight.w700,
-            fontFeatures: const [FontFeature.tabularFigures()],
+      Semantics(
+        label: l10n.livetagPeriodTotal,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            markTime(liveClockMs(project, now)),
+            key: const Key('live-clock'),
+            style: theme.textTheme.displayLarge?.copyWith(
+              fontSize: 80,
+              height: 1.1,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
       ),
+      if (periodText != null)
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (overtime) ...[
+              Icon(Icons.timer_outlined,
+                  size: 20, color: periodColor, semanticLabel: l10n.livetagPeriodOvertime),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              periodText,
+              key: const Key('live-period-clock'),
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: periodColor,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ]),
+        ),
     ]);
 
     Widget primary(Key key, IconData icon, String label, VoidCallback onPressed, {double height = 64}) =>
@@ -178,19 +215,27 @@ class _LiveConsoleViewState extends ConsumerState<LiveConsoleView> with WidgetsB
         ? null
         : switch (phase) {
             LivePhase.notStarted => primary(
-                const Key('live-kickoff'), Icons.sports_rounded, l10n.livetagKickoff, _kickoff,
+                const Key('live-kickoff'), Icons.sports_rounded, l10n.livetagPeriodStart(1), _kickoff,
                 height: 96),
-            LivePhase.firstHalf => primary(const Key('live-halftime'), Icons.pause_rounded, l10n.livetagHalftime,
-                () {
+            LivePhase.playing => primary(
+                const Key('live-period-end'), Icons.pause_rounded, l10n.livetagPeriodEnd(period), () {
                 unawaited(HapticFeedback.mediumImpact());
-                _match.endFirstHalf();
+                _match.endPeriod();
               }),
-            LivePhase.halftime => primary(
-                const Key('live-second-half'), Icons.play_arrow_rounded, l10n.livetagSecondHalf, () {
-                unawaited(HapticFeedback.heavyImpact());
-                _match.startSecondHalf();
-              }),
-            _ => null,
+            LivePhase.paused when period >= kMaxPeriods =>
+              Text(l10n.livetagPeriodLimit(kMaxPeriods), textAlign: TextAlign.center, style: muted),
+            LivePhase.paused => primary(
+                const Key('live-period-start'),
+                Icons.play_arrow_rounded,
+                !format.isFree && period >= format.count
+                    ? l10n.livetagPeriodStartExtra(period + 1)
+                    : l10n.livetagPeriodStart(period + 1),
+                () {
+                  unawaited(HapticFeedback.heavyImpact());
+                  _match.startNextPeriod();
+                },
+              ),
+            LivePhase.finished => null,
           };
 
     final finishButton = !readOnly && liveCanMark(phase)
@@ -253,8 +298,7 @@ class _LiveConsoleViewState extends ConsumerState<LiveConsoleView> with WidgetsB
           key: const Key('live-clock-away'),
           title: l10n.livetagClockOddTitle,
           // What the clock would show with every instant moved by the difference.
-          text: (delta < 0 ? l10n.livetagClockBackBody : l10n.livetagClockAwayBody)(
-              markTime(delta.abs()), markTime(liveClockMs(project, now - delta))),
+          text: l10n.livetagClockBackBody(markTime(delta.abs()), markTime(liveClockMs(project, now - delta))),
           warning: true,
           actions: [
             TextButton(
@@ -267,7 +311,6 @@ class _LiveConsoleViewState extends ConsumerState<LiveConsoleView> with WidgetsB
               onPressed: () => _match.shiftKickoff(delta),
               child: Text(l10n.livetagClockAdjust),
             ),
-            if (delta > 0) TextButton(onPressed: _finish, child: Text(l10n.livetagFinish)),
           ],
         )
       else if (!readOnly && liveClockNegative(project, now))
@@ -279,7 +322,6 @@ class _LiveConsoleViewState extends ConsumerState<LiveConsoleView> with WidgetsB
           warning: true,
           actions: [
             TextButton(onPressed: () => setState(() => _keepPlaying = true), child: Text(l10n.livetagKeepPlaying)),
-            TextButton(onPressed: _finish, child: Text(l10n.livetagFinish)),
           ],
         ),
     ];
@@ -305,7 +347,7 @@ class _LiveConsoleViewState extends ConsumerState<LiveConsoleView> with WidgetsB
                   child: Semantics(
                     liveRegion: true,
                     child: Text(
-                      l10n.livetagMarkSaved(markTime(markClockMs(last, project))),
+                      l10n.livetagMarkSaved(markClockLabel(l10n, last, project)),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -336,11 +378,7 @@ class _LiveConsoleViewState extends ConsumerState<LiveConsoleView> with WidgetsB
 
     const side = EdgeInsets.fromLTRB(16, 0, 16, 16);
     return Scaffold(
-      appBar: AppBar(
-        leadingWidth: 104,
-        leading: const VincereNavigationLeading(),
-        title: Text(project.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      ),
+      appBar: VincereAppBar(title: Text(project.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
       body: SafeArea(
         child: LayoutBuilder(builder: (context, constraints) {
           final wide = constraints.maxWidth >= 840;

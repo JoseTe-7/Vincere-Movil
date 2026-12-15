@@ -228,7 +228,8 @@ void main() {
       await h.pump(tester, const YoutubeProjectPage(projectId: projectId), textScale: 2, size: size);
       expect(tester.takeException(), isNull, reason: '$size');
       await tester.scrollUntilVisible(find.byKey(const Key('mark-row-m1')), 200,
-          scrollable: find.byType(Scrollable).last);
+          // The history list: the header has a scrollable of its own (its actions).
+          scrollable: find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first);
       await tapVisible(tester, find.byKey(const Key('mark-row-m1')));
       expect(tester.takeException(), isNull, reason: 'tuner at $size');
       await tester.pumpWidget(const SizedBox());

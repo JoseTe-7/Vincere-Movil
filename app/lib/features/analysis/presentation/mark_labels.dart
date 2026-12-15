@@ -6,20 +6,31 @@ import '../../library/data/clip_meta.dart';
 import '../../library/data/library_database.dart' show AnalysisProjectRow, LinkedMomentRow;
 import '../../teams/team_catalog.dart';
 import '../../viewer/tags/tags.dart';
+import '../data/project_periods.dart';
 import '../domain/analysis_kind.dart';
 import '../domain/mark_format.dart';
 
-/// The time shown for a mark: the match clock for a live one (the second half starts at the half
-/// duration), else the video position.
+/// The period of a live mark (1, 2, 3...), null for any other one.
+int? markPeriod(LinkedMomentRow mark) => mark.sourceType == liveSourceType ? mark.period ?? 1 : null;
+
+/// The time shown for a mark: for a live one, since the start of its period (a mark made in a
+/// break counts from the period that had just ended), else the video position.
 int markClockMs(LinkedMomentRow mark, AnalysisProjectRow? project) {
   final instant = mark.instantMs ?? mark.startMs;
+  final period = markPeriod(mark);
   final kickoff = project?.kickoffEpochMs;
-  final second = project?.secondHalfKickoffEpochMs;
-  final half = project?.halfDurationMs;
-  if (mark.sourceType != liveSourceType || mark.period != 2 || kickoff == null || second == null || half == null) {
-    return instant;
-  }
-  return half + instant - (second - kickoff);
+  if (period == null || period == 1 || kickoff == null) return instant;
+  final start = matchPeriodsOf(project!).where((p) => p.n == period).firstOrNull?.startEpochMs;
+  if (start == null) return instant;
+  final ms = instant - (start - kickoff);
+  return ms < 0 ? 0 : ms;
+}
+
+/// [markClockMs] as text, with the period from the second one on ("P2 · 4:10").
+String markClockLabel(AppLocalizations l10n, LinkedMomentRow mark, AnalysisProjectRow? project) {
+  final time = markTime(markClockMs(mark, project));
+  final period = markPeriod(mark) ?? 1;
+  return period > 1 ? l10n.livetagPeriodClockFree(period, time) : time;
 }
 
 /// Title, else its tags, else a generic "mark".

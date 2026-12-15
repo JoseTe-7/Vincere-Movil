@@ -49,7 +49,7 @@ void main() {
 
   Future<String> create(ProviderContainer c) async {
     await match(c).recover();
-    final id = (await match(c).create(title: 'Derbi', opponent: 'Rival', halfDurationMs: 30 * minute))!;
+    final id = (await match(c).create(title: 'Derbi', opponent: 'Rival', format: MatchFormat.twoByThirty))!;
     await match(c).open(id);
     return id;
   }
@@ -72,25 +72,28 @@ void main() {
     expect(first.taggedAtEpochMs, now);
 
     now = kickoff + 31 * minute;
-    await match(c).endFirstHalf();
+    await match(c).endPeriod();
     now += 10 * minute;
-    expect(clock(c), 31 * minute, reason: 'halftime freezes the clock');
+    expect(clock(c), 41 * minute, reason: 'halftime does not stop the clock');
+    expect((livePeriodMs(project(c), now), liveBreakMs(project(c), now)), (31 * minute, 10 * minute));
     final halftime = (await match(c).mark(const MarkDraft()))!;
     expect(halftime.period, 1);
 
     final second = now;
-    await match(c).startSecondHalf();
+    await match(c).startNextPeriod();
     now += 2 * minute;
-    expect(clock(c), 32 * minute);
+    expect(clock(c), 43 * minute);
+    expect((livePeriodMs(project(c), now), liveBreakMs(project(c), now)), (2 * minute, 0));
     final late = (await match(c).mark(const MarkDraft()))!;
     expect(late.period, 2);
     expect(late.instantMs, now - kickoff);
     expect(project(c).secondHalfKickoffEpochMs, second);
-    expect(markClockMs(late, project(c)), 32 * minute);
+    expect(markClockMs(late, project(c)), 2 * minute, reason: 'relative to its period');
 
     await match(c).finish();
     now += 60 * minute;
-    expect(clock(c), 32 * minute);
+    expect(clock(c), 43 * minute);
+    expect(livePeriodMs(project(c), now), 2 * minute);
     expect((await repo().project(id))!.isMatchActive, isFalse);
     expect(await repo().marks(id), hasLength(3));
   });
@@ -181,7 +184,7 @@ void main() {
     final c = container();
     final id = await create(c);
     await match(c).kickoff();
-    expect(await match(c).create(title: 'Otro', halfDurationMs: 20 * minute), isNull);
+    expect(await match(c).create(title: 'Otro', format: MatchFormat.twoByTwentyFive), isNull);
 
     await repo().upsertProject((await repo().project(id))!.copyWith(ownerDeviceId: const Value('other')));
     await LiveJournalStore(prefs).clear(id);
@@ -275,9 +278,10 @@ void main() {
     expect(c.read(liveMatchProvider).clockDelta, isNull);
   });
 
-  test('a match that ran too long while away offers the last time seen', () async {
+  test('however long the match was away, moving the kickoff is never offered', () async {
     final first = container();
     final id = await create(first);
+    final kickoff = now;
     await match(first).kickoff();
     now += 20 * minute;
     await match(first).observeClock();
@@ -287,13 +291,186 @@ void main() {
     final c = container();
     await match(c).open(id);
     await match(c).observeClock();
-    final delta = c.read(liveMatchProvider).clockDelta!;
-    expect(delta, 24 * 60 * minute);
-    expect(liveClockMs(project(c), now - delta), 20 * minute);
-    await match(c).acknowledgeClock();
-    await match(c).observeClock();
     expect(c.read(liveMatchProvider).clockDelta, isNull);
-    expect(clock(c), 20 * minute + delta);
+    expect(liveClockTooLong(project(c), now), isTrue);
+    expect(project(c).kickoffEpochMs, kickoff);
+    expect(clock(c), 24 * 60 * minute + 20 * minute);
+  });
+
+  test('the clock is exact at +31, +61 and +5 h, playing and in a break', () async {
+    final c = container();
+    await create(c);
+    await match(c).kickoff();
+    final kickoff = now;
+    for (final at in [31 * minute, 61 * minute, 300 * minute]) {
+      now = kickoff + at;
+      await match(c).observeClock();
+      expect(clock(c), at);
+    }
+    now = kickoff + 20 * minute;
+    await match(c).endPeriod();
+    for (final at in [31 * minute, 61 * minute, 300 * minute]) {
+      now = kickoff + at;
+      expect(livePhase(project(c)), LivePhase.paused);
+      expect((clock(c), liveBreakMs(project(c), now)), (at, at - 20 * minute));
+    }
+  });
+
+  test('a first period of 35 minutes never sends the clock back', () async {
+    final c = container();
+    await create(c);
+    await match(c).kickoff();
+    now += 35 * minute;
+    expect(clock(c), 35 * minute);
+    await match(c).endPeriod();
+    expect(clock(c), 35 * minute);
+    await match(c).startNextPeriod();
+    expect(clock(c), 35 * minute);
+    expect(livePeriodMs(project(c), now), 0);
+  });
+
+  test('4x10 runs periods 1 to 4 and marks carry them', () async {
+    final c = container();
+    await match(c).recover();
+    final id = (await match(c).create(title: '4x10', format: MatchFormat.fourByTen))!;
+    await match(c).open(id);
+    expect((project(c).periodCount, project(c).halfDurationMs), (4, 10 * minute));
+    await match(c).kickoff();
+    for (var n = 1; n <= 4; n++) {
+      if (n > 1) expect(await match(c).startNextPeriod(), isTrue);
+      expect(await match(c).startNextPeriod(), isFalse, reason: 'already playing');
+      now += 10 * minute;
+      final mark = (await match(c).mark(const MarkDraft()))!;
+      expect((mark.period, markClockMs(mark, project(c))), (n, 10 * minute));
+      expect(await match(c).endPeriod(), isTrue);
+      expect(await match(c).endPeriod(), isFalse, reason: 'already ended');
+      now += 2 * minute;
+      final inBreak = (await match(c).mark(const MarkDraft()))!;
+      expect((inBreak.period, markClockMs(inBreak, project(c))), (n, 12 * minute));
+    }
+    expect([for (final p in matchPeriodsOf(project(c))) p.n], [1, 2, 3, 4]);
+  });
+
+  test('2x30 takes an extra third period, and up to 20', () async {
+    final c = container();
+    await create(c);
+    await match(c).kickoff();
+    for (var n = 2; n <= kMaxPeriods; n++) {
+      now += minute;
+      await match(c).endPeriod();
+      expect(await match(c).startNextPeriod(), isTrue);
+    }
+    expect(currentPeriodOf(project(c)), kMaxPeriods);
+    expect(matchPeriodsOf(project(c))[2].n, 3);
+    await match(c).endPeriod();
+    expect(await match(c).startNextPeriod(), isFalse);
+  });
+
+  test('a free match stores no length', () async {
+    final c = container();
+    await match(c).recover();
+    final id = (await match(c).create(title: 'Libre', format: MatchFormat.free))!;
+    await match(c).open(id);
+    expect((project(c).periodCount, project(c).halfDurationMs), (0, null));
+    expect(matchFormatOf(project(c)), MatchFormat.free);
+  });
+
+  /// Kickoff, two periods of 10 minutes and 5 minutes into the third one.
+  Future<String> playIntoThird(ProviderContainer c) async {
+    final id = await create(c);
+    await match(c).kickoff();
+    for (var n = 1; n <= 2; n++) {
+      now += 10 * minute;
+      await match(c).endPeriod();
+      await match(c).startNextPeriod();
+    }
+    now += 5 * minute;
+    return id;
+  }
+
+  test('a match is recovered in its third period', () async {
+    final first = container();
+    final id = await playIntoThird(first);
+    await match(first).mark(const MarkDraft(title: 'a'));
+    final periods = matchPeriodsOf(project(first));
+    first.dispose();
+
+    now += minute;
+    final c = container();
+    await match(c).recover();
+    expect(project(c).id, id);
+    expect(matchPeriodsOf(project(c)), periods);
+    expect((livePhase(project(c)), currentPeriodOf(project(c))), (LivePhase.playing, 3));
+    expect((clock(c), livePeriodMs(project(c), now)), (26 * minute, 6 * minute));
+    expect((await match(c).mark(const MarkDraft()))!.period, 3);
+  });
+
+  test('correcting the clock moves every period', () async {
+    final c = container();
+    await playIntoThird(c);
+    final before = matchPeriodsOf(project(c));
+    await match(c).shiftKickoff(minute);
+    expect(matchPeriodsOf(project(c)), [
+      for (final p in before)
+        MatchPeriod(
+          n: p.n,
+          startEpochMs: p.startEpochMs + minute,
+          endEpochMs: p.endEpochMs == null ? null : p.endEpochMs! + minute,
+        ),
+    ]);
+  });
+
+  test('a clock set back below a later period is noticed', () async {
+    final c = container();
+    await playIntoThird(c);
+    await LiveJournalStore(prefs).clearSeen(project(c).id);
+    now -= 8 * minute;
+    await match(c).observeClock();
+    expect(c.read(liveMatchProvider).clockDelta, -3 * minute, reason: 'the third period started at +20');
+  });
+
+  test('the anchors and sync mode of the video screens survive what the console writes', () async {
+    final c = container();
+    final id = await playIntoThird(c);
+    await repo().upsertProject((await repo().project(id))!.copyWith(
+          extraAnchorsJson: const Value('{"3":5000}'),
+          syncMode: const Value(VideoSyncMode.perPeriod),
+          updatedAt: DateTime.fromMillisecondsSinceEpoch(now),
+        ));
+    await settle();
+    now += minute;
+    await match(c).endPeriod();
+    final stored = (await repo().project(id))!;
+    expect((stored.extraAnchorsJson, stored.syncMode), ('{"3":5000}', VideoSyncMode.perPeriod));
+
+    // A newer journal that never saw them.
+    final journal = (await LiveJournalStore(prefs).read(id))!;
+    journal
+      ..project = journal.project.copyWith(
+          extraAnchorsJson: const Value(null),
+          syncMode: const Value(null),
+          updatedAt: DateTime.fromMillisecondsSinceEpoch(now + minute))
+      ..projectPending = true;
+    await LiveJournalStore(prefs).write(journal);
+    c.dispose();
+    await match(container()).recover();
+    final merged = (await repo().project(id))!;
+    expect((merged.extraAnchorsJson, merged.syncMode), ('{"3":5000}', VideoSyncMode.perPeriod));
+  });
+
+  test('a journal written before the periods existed is still read', () async {
+    final c = container();
+    final id = await create(c);
+    await match(c).kickoff();
+    final raw = jsonDecode(prefs.getString(LiveJournalStore.keyOf(id))!) as Map<String, dynamic>;
+    (raw['project'] as Map<String, dynamic>)
+      ..remove('periodCount')
+      ..remove('extraPeriodsJson')
+      ..remove('extraAnchorsJson')
+      ..remove('syncMode');
+    final old = LiveJournal.decode(jsonEncode(raw))!;
+    expect(matchFormatOf(old.project), MatchFormat.twoByThirty);
+    expect(livePhase(old.project), LivePhase.playing);
   });
 
   test('taking control of a match from another device lets this one finish it', () async {
@@ -325,7 +502,7 @@ void main() {
     await match(c).kickoff();
     await repo().upsertProject((await repo().project(id))!.copyWith(ownerDeviceId: const Value('other')));
     await settle();
-    final mine = await match(c).create(title: 'Otro', halfDurationMs: 20 * minute);
+    final mine = await match(c).create(title: 'Otro', format: MatchFormat.twoByTwentyFive);
     expect(mine, isNotNull);
     await match(c).open(mine!);
     await match(c).kickoff();

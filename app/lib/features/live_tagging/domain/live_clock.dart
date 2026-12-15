@@ -2,42 +2,52 @@
 /// "now" given by the caller: nothing is accumulated.
 library;
 
+import '../../analysis/data/project_periods.dart';
 import '../../analysis/domain/analysis_time.dart';
 import '../../library/data/library_database.dart' show AnalysisProjectRow;
 
-const kDefaultHalfMs = 30 * 60 * 1000;
-
-/// A match running longer than this is asked about.
+/// A match running longer than this is pointed out (nothing is changed).
 const kMaxMatchMs = 4 * 60 * 60 * 1000;
 
 /// Wall clock vs stopwatch difference that counts as a changed device clock.
 const kClockJumpMs = 5000;
 
-enum LivePhase { notStarted, firstHalf, halftime, secondHalf, finished }
+/// [paused] is the break between two periods.
+enum LivePhase { notStarted, playing, paused, finished }
 
 LivePhase livePhase(AnalysisProjectRow p) {
-  if (p.kickoffEpochMs == null) return LivePhase.notStarted;
+  final periods = matchPeriodsOf(p);
+  if (periods.isEmpty) return LivePhase.notStarted;
   if (p.matchEndEpochMs != null) return LivePhase.finished;
-  if (p.secondHalfKickoffEpochMs != null) return LivePhase.secondHalf;
-  if (p.firstHalfEndEpochMs != null) return LivePhase.halftime;
-  return LivePhase.firstHalf;
+  return periods.last.endEpochMs == null ? LivePhase.playing : LivePhase.paused;
 }
 
-/// Marking is possible between the kickoff and the final whistle (halftime counts as first half).
-bool liveCanMark(LivePhase phase) =>
-    phase == LivePhase.firstHalf || phase == LivePhase.halftime || phase == LivePhase.secondHalf;
+/// Marking is possible between the kickoff and the final whistle (a break counts as the period
+/// that has just ended).
+bool liveCanMark(LivePhase phase) => phase == LivePhase.playing || phase == LivePhase.paused;
 
-/// What the clock shows. The second half starts at the half duration; halftime and the end of the
-/// match freeze it. Never negative.
+int _since(int from, int to) {
+  final ms = matchElapsedMs(to, from);
+  return ms < 0 ? 0 : ms;
+}
+
+/// The big clock: time since the kickoff, breaks included. Only the final whistle freezes it.
 int liveClockMs(AnalysisProjectRow p, int nowEpochMs) {
   final kickoff = p.kickoffEpochMs;
-  if (kickoff == null) return 0;
-  final second = p.secondHalfKickoffEpochMs;
-  final end = p.matchEndEpochMs;
-  final ms = second != null
-      ? (p.halfDurationMs ?? kDefaultHalfMs) + matchElapsedMs(end ?? nowEpochMs, second)
-      : matchElapsedMs(p.firstHalfEndEpochMs ?? end ?? nowEpochMs, kickoff);
-  return ms < 0 ? 0 : ms;
+  return kickoff == null ? 0 : _since(kickoff, p.matchEndEpochMs ?? nowEpochMs);
+}
+
+/// Time played in the current (or last) period.
+int livePeriodMs(AnalysisProjectRow p, int nowEpochMs) {
+  final period = matchPeriodsOf(p).lastOrNull;
+  if (period == null) return 0;
+  return _since(period.startEpochMs, period.endEpochMs ?? p.matchEndEpochMs ?? nowEpochMs);
+}
+
+/// Time since the last period ended; 0 while one is being played.
+int liveBreakMs(AnalysisProjectRow p, int nowEpochMs) {
+  final end = matchPeriodsOf(p).lastOrNull?.endEpochMs;
+  return end == null ? 0 : _since(end, p.matchEndEpochMs ?? nowEpochMs);
 }
 
 /// A running match whose clock cannot be right: before its kickoff, or far too long.

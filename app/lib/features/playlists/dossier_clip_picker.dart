@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/navigation_leading.dart';
+import '../../app/vincere_app_bar.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/data/clip_meta.dart';
 import '../library/labels.dart';
@@ -66,9 +66,7 @@ class _DossierClipPickerState extends ConsumerState<DossierClipPicker> {
     final already = {for (final i in widget.dossier.items) i.clipId};
 
     return Scaffold(
-      appBar: AppBar(
-        leading: const VincereNavigationLeading(),
-        leadingWidth: 104,
+      appBar: VincereAppBar(
         title: const Text('Añadir clips'),
         actions: [
           if (!_filter.isEmpty)

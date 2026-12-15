@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/preferences.dart';
 import '../club/club_providers.dart';
 import '../library/data/library_database.dart';
 import '../library/library_providers.dart';
@@ -66,7 +66,7 @@ class TeamCatalog {
 
   /// The team list as stored in SharedPreferences (source of the v7 migration).
   static Future<List<TeamSummary>> loadLegacy() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await appPreferences();
     final raw = prefs.getString(teamsKey);
     if (raw == null) return const [];
     try {
@@ -88,7 +88,7 @@ class TeamCatalog {
   /// Every team with its players sorted by number. Positions come from the player categories.
   static Future<List<TeamRoster>> loadRosters({TeamRepository? repo}) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await appPreferences();
       final raw = prefs.getString(teamsKey);
       final decoded = raw == null ? const <dynamic>[] : jsonDecode(raw) as List<dynamic>;
       final blobs = <String, Map>{
@@ -125,7 +125,7 @@ class TeamCatalog {
   }
 
   static Future<Map<String, String>> assignments() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await appPreferences();
     final raw = prefs.getString(sessionTeamsKey);
     if (raw == null) return const {};
     try {
@@ -145,7 +145,7 @@ class TeamCatalog {
     if (teamId == null) return null;
     final wanted = labels.map((value) => value.trim().toLowerCase()).where((value) => value.isNotEmpty).toSet();
     if (wanted.isEmpty) return null;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await appPreferences();
     try {
       final decoded = jsonDecode(prefs.getString(teamsKey) ?? '[]');
       if (decoded is! List) return null;
@@ -171,7 +171,7 @@ class TeamCatalog {
   /// `sessions.team_id` in [db] (null where there is no library) and the preferences map.
   static Future<void> setSessionTeam(String sessionId, String? teamId, {required LibraryDatabase? db}) async {
     await db?.updateSessionTeam(sessionId, teamId);
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await appPreferences();
     // `assignments()` returns a const empty map before the first association; copy it
     // before adding/removing so the initial assignment is writable.
     final values = Map<String, String>.from(await assignments());

@@ -17,10 +17,12 @@ import 'domain/mark_draft.dart';
 
 export 'data/analysis_repository.dart';
 export 'data/mark_window.dart';
+export 'data/project_periods.dart';
 export 'domain/analysis_kind.dart';
 export 'domain/analysis_time.dart';
 export 'domain/mark_draft.dart';
 export 'domain/mark_format.dart';
+export 'domain/match_periods.dart';
 
 /// Null while this build has no library to keep projects in.
 final analysisRepositoryProvider = Provider<AnalysisRepository?>(

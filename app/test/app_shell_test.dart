@@ -72,13 +72,14 @@ void main() {
     expect(find.byKey(const Key('home-greeting')), findsOneWidget);
   });
 
-  testWidgets('YouTube menu opens the section with live and finished video options', (tester) async {
+  testWidgets('YouTube menu opens the section with the live and mark video options', (tester) async {
     await _pumpApp(tester);
     await tester.ensureVisible(find.text('YouTube Live'));
     await tester.tap(find.text('YouTube Live'));
     await tester.pumpAndSettle();
     expect(find.text('YouTube live'), findsOneWidget);
-    expect(find.text('Finished YouTube video'), findsOneWidget);
+    expect(find.text('Mark / analyse video'), findsOneWidget);
+    expect(find.text('Finished YouTube video'), findsNothing);
   });
 
   testWidgets('main menu opens the existing local clip library', (tester) async {

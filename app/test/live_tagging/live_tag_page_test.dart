@@ -151,7 +151,7 @@ void main() {
 
     await _tap(tester, const Key('live-reopen'));
     await _tap(tester, const Key('live-reopen-confirm'));
-    expect(find.byKey(const Key('live-halftime')), findsOneWidget);
+    expect(find.byKey(const Key('live-period-end')), findsOneWidget);
     await _close(tester, h);
   });
 
@@ -219,6 +219,66 @@ void main() {
     await _tap(tester, const Key('live-clock-away-fix'));
     expect(_clock(tester), '10:00');
     expect(find.byKey(const Key('live-clock-away')), findsNothing);
+    await _close(tester, h);
+  });
+
+  String periodClock(WidgetTester tester) =>
+      tester.widget<Text>(find.byKey(const Key('live-period-clock'))).data!;
+
+  testWidgets('4x10: period buttons, break, overtime and an extra period', (tester) async {
+    final h = await _pump(tester);
+    await _tap(tester, const Key('live-format-4x10'));
+    await _tap(tester, const Key('live-create'));
+    expect(find.text('Inicio Parte 1'), findsOneWidget);
+    expect(find.byKey(const Key('live-period-clock')), findsNothing);
+    await _tap(tester, const Key('live-kickoff'));
+
+    h.now += 11 * 60000;
+    await _settle(tester);
+    expect(periodClock(tester), 'P1 · 11:00 / 10:00');
+    expect(find.bySemanticsLabel(RegExp('Tiempo de la parte superado')), findsOneWidget);
+    await _tap(tester, const Key('live-period-end'));
+    h.now += 190000;
+    await _settle(tester);
+    expect(periodClock(tester), 'Descanso · 3:10');
+    expect(_clock(tester), '14:10', reason: 'the total keeps running');
+
+    for (var n = 2; n <= 4; n++) {
+      expect(find.text('Inicio Parte $n'), findsOneWidget);
+      await _tap(tester, const Key('live-period-start'));
+      await _tap(tester, const Key('markpad-mark'));
+      await _tap(tester, const Key('live-period-end'));
+    }
+    expect(find.text('Inicio Parte 5 (extra)'), findsOneWidget);
+    expect(find.textContaining('Parte 4'), findsOneWidget, reason: 'history');
+    expect(tester.takeException(), isNull);
+    await _close(tester, h);
+  });
+
+  testWidgets('custom and free formats; long matches are only pointed out', (tester) async {
+    final h = await _pump(tester, size: const Size(360, 800));
+    await _tap(tester, const Key('live-format-custom'));
+    await tester.enterText(find.byKey(const Key('live-format-count')), '13');
+    await _settle(tester);
+    expect(find.text('Escribe un número entre 1 y 12.'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byKey(const Key('live-create'))).onPressed, isNull);
+    await tester.enterText(find.byKey(const Key('live-format-count')), '3');
+    await tester.enterText(find.byKey(const Key('live-format-minutes')), '15');
+    await _settle(tester);
+    expect(tester.widget<FilledButton>(find.byKey(const Key('live-create'))).onPressed, isNotNull);
+    await _tap(tester, const Key('live-format-free'));
+    expect(find.byKey(const Key('live-format-count')), findsNothing);
+    await _tap(tester, const Key('live-create'));
+    await _tap(tester, const Key('live-kickoff'));
+
+    await _away(tester, h, 5 * 60 * 60000);
+    expect(periodClock(tester), 'P1 · 5:00:00');
+    expect(_clock(tester), '5:00:00');
+    expect(find.byKey(const Key('live-clock-away')), findsNothing);
+    expect(find.text('Ajustar pitido'), findsNothing);
+    await _tap(tester, const Key('live-period-end'));
+    expect(find.text('Inicio Parte 2'), findsOneWidget, reason: 'a free match has no extra periods');
+    expect(tester.takeException(), isNull);
     await _close(tester, h);
   });
 

@@ -48,8 +48,8 @@ class LiveMatchState {
   /// Something that only the journal had was restored.
   final bool recovered;
 
-  /// The wall clock minus the last time seen, when that cannot be right: negative, the clock went
-  /// back; positive, the match seems to have run for too long. Null when there is nothing to ask.
+  /// The wall clock minus the last time seen when the device clock went back (negative). Null when
+  /// there is nothing to ask.
   final int? clockDelta;
 
   LiveMatchState copyWith({
@@ -78,9 +78,6 @@ int _sec(DateTime d) => d.millisecondsSinceEpoch ~/ 1000;
 /// database never got it.
 bool _journalWins(DateTime journal, DateTime stored, {required bool pending}) =>
     _sec(journal) > _sec(stored) || (pending && _sec(journal) == _sec(stored));
-
-/// Time without news after which a too long match offers to go back to where it was.
-const _kClockAwayMs = 10 * 60 * 1000;
 
 /// The live match. Every operation takes the time at the tap, then runs in order: journal, database
 /// and only then the state the interface shows.
@@ -226,7 +223,7 @@ class LiveMatchNotifier extends Notifier<LiveMatchState> {
     return restored;
   }
 
-  /// Keeps what other screens own (player position, linked video, anchors).
+  /// Keeps what other screens own (player position, linked video, anchors, sync mode).
   AnalysisProjectRow _keepExternal(AnalysisProjectRow next, AnalysisProjectRow? stored) => stored == null
       ? next
       : next.copyWith(
@@ -235,6 +232,9 @@ class LiveMatchNotifier extends Notifier<LiveMatchState> {
           url: Value(next.url ?? stored.url),
           anchorFirstMs: Value(next.anchorFirstMs ?? stored.anchorFirstMs),
           anchorSecondMs: Value(next.anchorSecondMs ?? stored.anchorSecondMs),
+          // Only the video screens write these two, so the database copy is the right one.
+          extraAnchorsJson: Value(stored.extraAnchorsJson ?? next.extraAnchorsJson),
+          syncMode: Value(stored.syncMode ?? next.syncMode),
         );
 
   /// Opens [id] on the console or summary.
@@ -449,7 +449,7 @@ class LiveMatchNotifier extends Notifier<LiveMatchState> {
   }
 
   /// New match, not started. Null when another one is in progress or it cannot be stored.
-  Future<String?> create({required String title, String? teamId, String? opponent, required int halfDurationMs}) {
+  Future<String?> create({required String title, String? teamId, String? opponent, required MatchFormat format}) {
     final at = _now();
     return _run(() async {
       final id = liveProjectId(const Uuid().v4());
@@ -465,7 +465,8 @@ class LiveMatchNotifier extends Notifier<LiveMatchState> {
         clubId: _clubId(),
         authorName: _author(),
         ownerDeviceId: _device,
-        halfDurationMs: halfDurationMs,
+        periodCount: format.count,
+        halfDurationMs: format.periodMs,
         isMatchActive: false,
         createdAt: time,
         updatedAt: time,
@@ -550,11 +551,15 @@ class LiveMatchNotifier extends Notifier<LiveMatchState> {
     }
   }
 
-  Future<bool> endFirstHalf() => _change((p, at) =>
-      livePhase(p) != LivePhase.firstHalf ? null : p.copyWith(firstHalfEndEpochMs: Value(at)));
+  /// Ends the period being played.
+  Future<bool> endPeriod() => _change(
+      (p, at) => livePhase(p) != LivePhase.playing ? null : withPeriodEnded(p, currentPeriodOf(p), at));
 
-  Future<bool> startSecondHalf() => _change((p, at) =>
-      livePhase(p) != LivePhase.halftime ? null : p.copyWith(secondHalfKickoffEpochMs: Value(at)));
+  /// Starts the period after a break (also beyond the format, up to [kMaxPeriods]).
+  Future<bool> startNextPeriod() => _change((p, at) =>
+      livePhase(p) != LivePhase.paused || currentPeriodOf(p) >= kMaxPeriods
+          ? null
+          : withPeriodStarted(p, currentPeriodOf(p) + 1, at));
 
   Future<bool> finish() async {
     final id = state.project?.id;
@@ -598,7 +603,7 @@ class LiveMatchNotifier extends Notifier<LiveMatchState> {
         instantMs: instant < 0 ? 0 : instant,
         preMs: draft.preMs ?? margins.preMs,
         postMs: draft.postMs ?? margins.postMs,
-        period: project.secondHalfKickoffEpochMs == null ? 1 : 2,
+        period: currentPeriodOf(project),
         taggedAtEpochMs: at,
         authorName: _author(),
         createdAt: time,
@@ -668,9 +673,7 @@ class LiveMatchNotifier extends Notifier<LiveMatchState> {
     final seen = await _journal.seen(project.id);
     if (seen != null) return seen;
     return [
-      project.kickoffEpochMs,
-      project.firstHalfEndEpochMs,
-      project.secondHalfKickoffEpochMs,
+      for (final period in matchPeriodsOf(project)) ...[period.startEpochMs, period.endEpochMs],
       for (final mark in await _marks(project.id)) mark.taggedAtEpochMs,
     ].nonNulls.fold<int>(0, math.max);
   }
@@ -679,23 +682,22 @@ class LiveMatchNotifier extends Notifier<LiveMatchState> {
       _journal.setSeen(project.id, math.max(await _reference(project), at));
 
   /// Compares the wall clock with the last time seen (on opening, resuming and now and then while
-  /// the console is up). A suspicious difference goes to [LiveMatchState.clockDelta] and, until it
-  /// is answered, the time is not noted again. Nothing is corrected here.
+  /// the console is up). A clock that went back goes to [LiveMatchState.clockDelta] and, until it
+  /// is answered, the time is not noted again. Time passing, however long, is never a problem.
+  /// Nothing is corrected here.
   Future<void> observeClock() {
     final id = state.project?.id;
     return _run(() async {
       final project = id == null ? null : await _current(id);
-      final kickoff = project?.kickoffEpochMs;
-      if (project == null || kickoff == null || !project.isMatchActive || isReadOnly(project)) {
+      if (project == null ||
+          project.kickoffEpochMs == null ||
+          !project.isMatchActive ||
+          isReadOnly(project)) {
         return _set(state.copyWith(clockDelta: () => null));
       }
       final now = _now();
       final reference = await _reference(project);
-      final back = now < reference - kClockJumpMs;
-      final away = liveClockTooLong(project, now) &&
-          reference - kickoff <= kMaxMatchMs &&
-          now - reference > _kClockAwayMs;
-      if (back || away) {
+      if (now < reference - kClockJumpMs) {
         noteClockJump();
         return _set(state.copyWith(clockDelta: () => now - reference));
       }
@@ -723,17 +725,7 @@ class LiveMatchNotifier extends Notifier<LiveMatchState> {
   Future<void> shiftKickoff(int deltaMs) async {
     final since = _sinceJump;
     _sinceJump = null;
-    final done = await _change((p, _) {
-      final kickoff = p.kickoffEpochMs;
-      if (kickoff == null) return null;
-      int? shift(int? v) => v == null ? null : v + deltaMs;
-      return p.copyWith(
-        kickoffEpochMs: Value(kickoff + deltaMs),
-        firstHalfEndEpochMs: Value(shift(p.firstHalfEndEpochMs)),
-        secondHalfKickoffEpochMs: Value(shift(p.secondHalfKickoffEpochMs)),
-        matchEndEpochMs: Value(shift(p.matchEndEpochMs)),
-      );
-    });
+    final done = await _change((p, _) => p.kickoffEpochMs == null ? null : withShiftedClock(p, deltaMs));
     if (done) await acknowledgeClock();
     final project = state.project;
     if (!done || since == null || since.isEmpty || project == null) return;

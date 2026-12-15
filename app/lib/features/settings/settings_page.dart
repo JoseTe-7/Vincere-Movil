@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:vincere_handball/app/navigation_leading.dart';
+import '../../app/vincere_app_bar.dart';
 import 'package:vincere_handball/app/ui_kit.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -69,9 +69,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
 
     return Scaffold(
-      appBar: AppBar(
-        leading: const VincereNavigationLeading(),
-        leadingWidth: 104,
+      appBar: VincereAppBar(
         title: Text(l10n.settingsTitle),
       ),
       body: SafeArea(

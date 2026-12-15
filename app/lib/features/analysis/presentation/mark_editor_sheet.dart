@@ -114,7 +114,7 @@ class _EditorState extends ConsumerState<_Editor> {
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         Text(l10n.livetagEditorTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
-        Text(l10n.livetagEditorInstant(markTime(markClockMs(widget.mark, project))),
+        Text(l10n.livetagEditorInstant(markClockLabel(l10n, widget.mark, project)),
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         const SizedBox(height: 16),
         TextField(

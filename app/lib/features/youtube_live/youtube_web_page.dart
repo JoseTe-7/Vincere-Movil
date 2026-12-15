@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/navigation_leading.dart';
 import '../../app/responsive_scaffold.dart';
 import '../../app/ui_kit.dart';
+import '../../app/vincere_app_bar.dart';
 import '../../l10n/app_localizations.dart';
 import '../analysis/analysis_providers.dart';
 import '../library/library_providers.dart';
@@ -60,11 +60,7 @@ class _YoutubeWebPageState extends ConsumerState<YoutubeWebPage> {
     return ResponsiveScaffold(
       currentPath: '/youtube',
       child: Scaffold(
-        appBar: AppBar(
-          leading: const VincereNavigationLeading(),
-          leadingWidth: 104,
-          title: const Text('YouTube'),
-        ),
+        appBar: const VincereAppBar(title: Text('YouTube')),
         body: SafeArea(
           child: WideContentFrame(
             maxWidth: 720,

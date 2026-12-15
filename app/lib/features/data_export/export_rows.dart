@@ -27,6 +27,7 @@ class ExportRow {
     this.rating = '',
     this.note = '',
     this.collection = '',
+    this.period,
   });
 
   final String clipId;
@@ -47,6 +48,9 @@ class ExportRow {
   /// Name of the collection (recopilación) the clip is exported from, if any.
   final String collection;
 
+  /// Period of the match the clip belongs to (1, 2, 3...), when it comes from one.
+  final int? period;
+
   double get endSeconds => startSeconds + durationSeconds;
 
   ExportRow copyWith({String? collection}) => ExportRow(
@@ -63,6 +67,7 @@ class ExportRow {
         rating: rating,
         note: note,
         collection: collection ?? this.collection,
+        period: period,
       );
 }
 

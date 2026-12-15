@@ -9,4 +9,7 @@ flutter_native_splash:
     icon_background_color: "#07111F"
   # The web Viewer keeps Flutter's own loader; app/web/index.html only sets the background colour.
   web: false
+  # iOS is kept by hand: Runner/Base.lproj/LaunchScreen.storyboard (same navy) and the LaunchImage set,
+  # 160/320/480 px copies of assets/branding/vincere_mark.png. The NormalTheme window background in
+  # the Android styles.xml files (@color/splash_background) is also hand-written.
   ios: false

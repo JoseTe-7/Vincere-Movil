@@ -112,6 +112,7 @@ Future<void> _export(
             groupNote: l10n.dataExportGroupNote,
             groupSession: l10n.dataExportGroupSession,
             groupTeam: l10n.dataExportGroupTeam,
+            groupPeriod: l10n.ytxFilterPeriod,
           ));
     messenger.hideCurrentSnackBar();
     await deliver(fileName, bytes, isCsv ? 'text/csv' : 'application/xml');

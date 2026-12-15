@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/navigation_leading.dart';
 import '../../../app/ui_kit.dart';
+import '../../../app/vincere_app_bar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../analysis/analysis_providers.dart';
 import '../../library/data/library_database.dart' show AnalysisProjectRow;
@@ -26,8 +27,25 @@ class _LiveSetupViewState extends ConsumerState<LiveSetupView> {
   final _opponent = TextEditingController();
   String? _teamId;
   bool _teamPicked = false;
-  int _halfMinutes = 30;
+  /// A preset or [MatchFormat.free]; ignored while [_custom].
+  MatchFormat _choice = MatchFormat.presets.first;
+  bool _custom = false;
+  final _count = TextEditingController(text: '2');
+  final _minutes = TextEditingController(text: '30');
   bool _creating = false;
+
+  /// Null while a custom format is not valid.
+  MatchFormat? get _format {
+    if (!_custom) return _choice;
+    final count = _inRange(_count, kMaxFormatPeriods), minutes = _inRange(_minutes, kMaxPeriodMinutes);
+    return count == null || minutes == null ? null : MatchFormat.minutes(count, minutes);
+  }
+
+  /// The number typed in [field] when it is within `1..max`.
+  int? _inRange(TextEditingController field, int max) {
+    final value = int.tryParse(field.text);
+    return value != null && value >= 1 && value <= max ? value : null;
+  }
 
   @override
   void didChangeDependencies() {
@@ -43,11 +61,14 @@ class _LiveSetupViewState extends ConsumerState<LiveSetupView> {
   void dispose() {
     _title.dispose();
     _opponent.dispose();
+    _count.dispose();
+    _minutes.dispose();
     super.dispose();
   }
 
   Future<void> _create(String? teamId, AnalysisProjectRow? elsewhere) async {
-    if (_creating) return;
+    final format = _format;
+    if (_creating || format == null) return;
     setState(() => _creating = true);
     final l10n = AppLocalizations.of(context);
     if (elsewhere != null) {
@@ -71,7 +92,7 @@ class _LiveSetupViewState extends ConsumerState<LiveSetupView> {
             title: title.isEmpty ? l10n.livetagTitle : title,
             teamId: teamId,
             opponent: _opponent.text,
-            halfDurationMs: _halfMinutes * 60 * 1000,
+            format: format,
           );
     } catch (e) {
       debugPrint('Could not create the match: $e');
@@ -128,17 +149,33 @@ class _LiveSetupViewState extends ConsumerState<LiveSetupView> {
     ];
     const gap = SizedBox(height: 12);
 
+    Widget formatChip(String key, String label, bool selected, VoidCallback onSelected) => ChoiceChip(
+          key: Key('live-format-$key'),
+          label: Text(label),
+          selected: selected,
+          onSelected: (_) => setState(onSelected),
+        );
+
+    Widget numberField(String key, String label, TextEditingController controller, int max) => TextField(
+          key: Key('live-format-$key'),
+          controller: controller,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            labelText: label,
+            errorText: _inRange(controller, max) == null ? l10n.livetagFormatRange(1, max) : null,
+            errorMaxLines: 4,
+          ),
+        );
+
     String date(DateTime d) {
       String two(int n) => n.toString().padLeft(2, '0');
       return '${two(d.day)}/${two(d.month)}/${d.year}';
     }
 
     return Scaffold(
-      appBar: AppBar(
-        leadingWidth: 104,
-        leading: const VincereNavigationLeading(),
-        title: Text(l10n.livetagTitle),
-      ),
+      appBar: VincereAppBar(title: Text(l10n.livetagTitle)),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -209,21 +246,42 @@ class _LiveSetupViewState extends ConsumerState<LiveSetupView> {
                       decoration: InputDecoration(labelText: l10n.livetagOpponentLabel),
                     ),
                     gap,
-                    Text(l10n.livetagHalfLabel, style: theme.textTheme.bodySmall),
+                    Text(l10n.livetagFormatLabel, style: theme.textTheme.bodySmall),
                     const SizedBox(height: 4),
                     Wrap(spacing: 8, runSpacing: 4, children: [
-                      for (final minutes in const [30, 25, 20])
-                        ChoiceChip(
-                          key: Key('live-half-$minutes'),
-                          label: Text(l10n.livetagMinutes(minutes)),
-                          selected: _halfMinutes == minutes,
-                          onSelected: (_) => setState(() => _halfMinutes = minutes),
+                      for (final f in MatchFormat.presets)
+                        formatChip(
+                          '${f.count}x${f.periodMs! ~/ 60000}',
+                          l10n.livetagFormatPreset(f.count, f.periodMs! ~/ 60000),
+                          !_custom && _choice == f,
+                          () {
+                            _custom = false;
+                            _choice = f;
+                          },
                         ),
+                      formatChip('custom', l10n.livetagFormatCustom, _custom, () => _custom = true),
+                      formatChip('free', l10n.livetagFormatFree, !_custom && _choice.isFree, () {
+                        _custom = false;
+                        _choice = MatchFormat.free;
+                      }),
                     ]),
+                    if (_custom) ...[
+                      gap,
+                      numberField('count', l10n.livetagFormatCount, _count, kMaxFormatPeriods),
+                      gap,
+                      numberField('minutes', l10n.livetagFormatMinutes, _minutes, kMaxPeriodMinutes),
+                    ],
+                    const SizedBox(height: 4),
+                    Text(
+                      !_custom && _choice.isFree ? l10n.livetagFormatFreeHint : l10n.livetagFormatHint,
+                      style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
                     const SizedBox(height: 20),
                     FilledButton(
                       key: const Key('live-create'),
-                      onPressed: _creating || !state.ready ? null : () => _create(teamId, elsewhere.firstOrNull),
+                      onPressed: _creating || !state.ready || _format == null
+                          ? null
+                          : () => _create(teamId, elsewhere.firstOrNull),
                       child: Text(l10n.livetagCreate),
                     ),
                   ],

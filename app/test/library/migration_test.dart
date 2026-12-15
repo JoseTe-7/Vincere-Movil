@@ -2,7 +2,10 @@ import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vincere_handball/features/analysis/data/mark_window.dart';
+import 'package:vincere_handball/features/analysis/data/project_periods.dart';
 import 'package:vincere_handball/features/analysis/domain/analysis_kind.dart';
+import 'package:vincere_handball/features/analysis/domain/match_periods.dart';
 import 'package:vincere_handball/features/club/club_role.dart';
 import 'package:vincere_handball/features/library/data/library_database.dart';
 
@@ -439,7 +442,7 @@ void main() {
     );
     final db = LibraryDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 12);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
 
     final projects = {for (final p in await db.select(db.analysisProjects).get()) p.id: p};
     expect(projects.keys, unorderedEquals(['yt:abc', 'yt:xyz']));
@@ -467,10 +470,61 @@ void main() {
     );
     final db = LibraryDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 12);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
     expect((await db.clip('c1'))!.filePath, '/f/c1.mp4');
     expect(await db.select(db.analysisProjects).get(), isEmpty);
     expect(await db.select(db.linkedMoments).get(), isEmpty);
+  });
+
+  test('v12 → v13: projects keep their data, the new columns are empty and the windows identical', () async {
+    final schema = await verifier.schemaAt(12);
+    final raw = schema.rawDatabase;
+    raw.execute(
+      'INSERT INTO analysis_projects (id, kind, title, kickoff_epoch_ms, first_half_end_epoch_ms, '
+      'second_half_kickoff_epoch_ms, match_end_epoch_ms, half_duration_ms, anchor_first_ms, anchor_second_ms, '
+      'is_match_active, created_at, updated_at) VALUES '
+      "('live:1', 'live', 'Final', 1000000, 2800000, 3400000, 5200000, 1800000, 120000, 2700000, 0, 100, 200)",
+    );
+    raw.execute(
+      'INSERT INTO linked_moments (id, session_id, source_type, source_ref, start_ms, end_ms, tag_ids_json, '
+      'instant_ms, pre_ms, post_ms, period, created_at, updated_at) VALUES '
+      "('a', 'live:1', 'live', 'live:1', 170000, 183000, '[]', 60000, 10000, 3000, 1, 100, 200), "
+      "('b', 'live:1', 'live', 'live:1', 2790000, 2803000, '[]', 2500000, 10000, 3000, 2, 100, 200)",
+    );
+    final db = LibraryDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
+
+    final p = (await db.select(db.analysisProjects).get()).single;
+    expect((p.title, p.kickoffEpochMs, p.halfDurationMs, p.anchorFirstMs, p.anchorSecondMs),
+        ('Final', 1000000, 1800000, 120000, 2700000));
+    expect((p.periodCount, p.extraPeriodsJson, p.extraAnchorsJson, p.syncMode), (null, null, null, null));
+    expect(matchFormatOf(p), MatchFormat.twoByThirty);
+    for (final mark in await db.select(db.linkedMoments).get()) {
+      expect(resolveMarkWindow(mark, p), (startMs: mark.startMs, endMs: mark.endMs), reason: mark.id);
+    }
+  });
+
+  test('v1 → v13 in one step creates the projects table once, with every column', () async {
+    final schema = await verifier.schemaAt(1);
+    schema.rawDatabase.execute("INSERT INTO sessions (id, name, type, started_at) VALUES ('s1', 'S', 'match', 1761825600)");
+    final db = LibraryDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 13);
+    expect((await db.session('s1'))!.name, 'S');
+    expect(await db.select(db.analysisProjects).get(), isEmpty);
+    final columns = {
+      for (final r in await db.customSelect('PRAGMA table_info(analysis_projects)').get()) r.read<String>('name'),
+    };
+    expect(columns, containsAll(['period_count', 'extra_periods_json', 'extra_anchors_json', 'sync_mode']));
+  });
+
+  test('v13 is idempotent: a column that already exists is not added twice', () async {
+    final schema = await verifier.schemaAt(12);
+    schema.rawDatabase.execute('ALTER TABLE analysis_projects ADD COLUMN period_count INTEGER NULL');
+    final db = LibraryDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 13);
   });
 
   test('linked moments: ordered by start, upserted and deleted', () async {

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vincere_handball/app/navigation_leading.dart';
+import '../../app/vincere_app_bar.dart';
 
 import '../../l10n/app_localizations.dart';
 import 'role.dart';
@@ -17,9 +17,7 @@ class RolePlaceholderPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(
-        leading: const VincereNavigationLeading(),
-        leadingWidth: 104,
+      appBar: VincereAppBar(
         title: Text(title),
         actions: [
           IconButton(

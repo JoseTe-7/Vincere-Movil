@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:vincere_handball/app/navigation_leading.dart';
+import '../../app/vincere_app_bar.dart';
 import 'package:vincere_handball/app/responsive_scaffold.dart';
 
 import '../../core/capabilities.dart';
@@ -30,11 +30,8 @@ class ViewerPage extends ConsumerWidget {
     return ResponsiveScaffold(
       currentPath: '/viewer',
       child: Scaffold(
-      appBar: AppBar(
+      appBar: VincereAppBar(
         toolbarHeight: setup.paired ? 48 : null,
-        automaticallyImplyLeading: false,
-        leading: const VincereNavigationLeading(),
-        leadingWidth: 104,
         title: Text(
           camera == null ? l10n.roleViewer : _cameraTitle(camera.name, camera.profileId),
           overflow: TextOverflow.ellipsis,

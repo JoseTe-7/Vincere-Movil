@@ -366,9 +366,12 @@ class AnalysisProjects extends Table {
   IntColumn get firstHalfEndEpochMs => integer().nullable()();
   IntColumn get secondHalfKickoffEpochMs => integer().nullable()();
   IntColumn get matchEndEpochMs => integer().nullable()();
+
+  /// Length of each period (see [periodCount]); null in a free match.
   IntColumn get halfDurationMs => integer().nullable()();
 
   /// Video position of each kickoff, set when synchronizing a live project with its video.
+  /// Periods 1 and 2 only; the rest are in [extraAnchorsJson].
   IntColumn get anchorFirstMs => integer().nullable()();
   IntColumn get anchorSecondMs => integer().nullable()();
 
@@ -377,6 +380,22 @@ class AnalysisProjects extends Table {
   BoolColumn get isMatchActive => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
+
+  // v13. Once written they never go back to null (empty: `0`, `[]`, `{}`), so that the sync can
+  // leave nulls out.
+
+  /// Expected periods; null in older matches (two halves), 0 in a free match.
+  IntColumn get periodCount => integer().nullable()();
+
+  /// The end of the second period and the periods from the third on:
+  /// `[{"n":2,"e":ms},{"n":3,"s":ms,"e":ms}]` (epoch ms). See `project_periods.dart`.
+  TextColumn get extraPeriodsJson => text().nullable()();
+
+  /// Video position of the periods from the third on: `{"3":ms}`.
+  TextColumn get extraAnchorsJson => text().nullable()();
+
+  /// How the linked video was recorded; null: not chosen (see `videoSyncModeOf`).
+  TextColumn get syncMode => textEnum<VideoSyncMode>().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -538,8 +557,9 @@ class LibraryDatabase extends _$LibraryDatabase {
   /// 10: club at scale: team gender/Drive folder, published scope/kind, [contentLinks], clip provenance.
   /// 11: Drive sync journal and remote state, media assets and linked (YouTube) moments.
   /// 12: analysis projects (YouTube and live matches) and the v12 columns of the moments.
+  /// 13: analysis projects: any number of periods and the video sync mode.
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -568,6 +588,7 @@ class LibraryDatabase extends _$LibraryDatabase {
           if (from < 10 && to >= 10) await _migrateClubScale(m);
           if (from < 11 && to >= 11) await _migrateSync(m);
           if (from < 12 && to >= 12) await _migrateAnalysis(m);
+          if (from < 13 && to >= 13) await _migratePeriods(m);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -1278,6 +1299,22 @@ class LibraryDatabase extends _$LibraryDatabase {
       if (!columns.contains(column.name)) await m.addColumn(linkedMoments, column);
     }
     await insertMissingAnalysisProjects();
+  }
+
+  /// v12 to v13: four nullable columns of [analysisProjects]. Idempotent (PRAGMA table_info): the
+  /// v12 step of this same upgrade already creates the table with them.
+  Future<void> _migratePeriods(Migrator m) async {
+    final columns = {
+      for (final r in await customSelect('PRAGMA table_info(analysis_projects)').get()) r.read<String>('name'),
+    };
+    for (final column in <GeneratedColumn<Object>>[
+      analysisProjects.periodCount,
+      analysisProjects.extraPeriodsJson,
+      analysisProjects.extraAnchorsJson,
+      analysisProjects.syncMode,
+    ]) {
+      if (!columns.contains(column.name)) await m.addColumn(analysisProjects, column);
+    }
   }
 
   /// Creates the project of every mark that has none (older data, or marks received by sync from

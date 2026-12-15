@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'navigation_leading.dart';
+import 'vincere_app_bar.dart';
 
 /// A destination the Web App offers but whose screen is not functional in the browser yet.
 class WebPendingPage extends StatelessWidget {
@@ -16,7 +17,7 @@ class WebPendingPage extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Scaffold(
-      appBar: AppBar(leading: const VincereNavigationLeading(), leadingWidth: 104, title: Text(title)),
+      appBar: VincereAppBar(title: Text(title)),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(

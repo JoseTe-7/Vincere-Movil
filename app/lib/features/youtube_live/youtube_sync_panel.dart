@@ -14,31 +14,10 @@ import 'youtube_player.dart';
 import 'youtube_projects.dart';
 import 'youtube_url.dart';
 
-/// Milliseconds from the first kickoff to the second one; null without a second half.
-int? secondHalfOffsetMs(AnalysisProjectRow project) {
-  final first = project.kickoffEpochMs, second = project.secondHalfKickoffEpochMs;
-  return first == null || second == null ? null : second - first;
-}
-
-/// Far from zero, so that a base before the start of the video survives the clamping of
-/// [resolveWindow] (and stays exact on the web).
-const _far = 1000000000000;
-
 /// Where the instant of [mark] falls in the video, before margins and fine tuning (may be negative).
-int markBaseMs(LinkedMomentRow mark, AnalysisProjectRow project) {
-  final live = mark.sourceType == liveSourceType;
-  return resolveWindow(
-        instantMs: mark.instantMs ?? mark.startMs,
-        preMs: 0,
-        postMs: 0,
-        adjustMs: _far,
-        period: mark.period ?? 1,
-        anchorFirstMs: live ? project.anchorFirstMs : null,
-        anchorSecondMs: live ? project.anchorSecondMs : null,
-        secondHalfOffsetMs: live ? secondHalfOffsetMs(project) : null,
-      ).startMs -
-      _far;
-}
+int markBaseMs(LinkedMomentRow mark, AnalysisProjectRow project) =>
+    (mark.instantMs ?? mark.startMs) +
+    (mark.sourceType == liveSourceType ? videoShiftOf(project, mark.period ?? 1) : 0);
 
 /// Gives a mark from before projects the instant and margins it did not have.
 LinkedMomentRow _withInstant(LinkedMomentRow m) => m.instantMs != null
@@ -51,15 +30,13 @@ Future<void> linkProjectVideo(AnalysisRepository repo, AnalysisProjectRow stale,
   final project = await repo.project(stale.id);
   if (project == null || project.videoId == videoId) return;
   final now = DateTime.now();
-  await repo.upsertProject(project.copyWith(
+  await repo.upsertProject(withoutAnchors(project).copyWith(
     videoId: Value(videoId),
     url: Value(youtubeUrl(videoId)),
-    anchorFirstMs: const Value(null),
-    anchorSecondMs: const Value(null),
     lastPositionMs: const Value(null),
     updatedAt: now,
   ));
-  if (project.anchorFirstMs == null) return;
+  if (periodAnchorsOf(project).isEmpty) return;
   for (final mark in await repo.marks(project.id)) {
     await repo.upsertMark(mark.copyWith(updatedAt: now));
   }
@@ -117,7 +94,8 @@ class _LinkDialogState extends State<_LinkDialog> {
   }
 }
 
-/// Synchronization of a live project: link the video, then mark where each kickoff is in it.
+/// Synchronization of a live project: link the video, say whether it has cuts, then mark where the
+/// match (or each of its periods) starts in it.
 class YoutubeSyncPanel extends ConsumerWidget {
   const YoutubeSyncPanel({super.key, required this.project, required this.marks, required this.player});
 
@@ -131,8 +109,13 @@ class YoutubeSyncPanel extends ConsumerWidget {
     if (videoId != null && repo != null) await linkProjectVideo(repo, project, videoId);
   }
 
-  /// Takes the current video position as the kickoff of half [half].
-  Future<void> _sync(BuildContext context, WidgetRef ref, int half) async {
+  Future<void> _setMode(WidgetRef ref, VideoSyncMode mode) async {
+    HapticFeedback.selectionClick();
+    await ref.read(analysisRepositoryProvider)?.applyAnchors(project.id, mode: mode);
+  }
+
+  /// Takes the current video position as the start of period [period].
+  Future<void> _sync(BuildContext context, WidgetRef ref, int period) async {
     final repo = ref.read(analysisRepositoryProvider);
     final player = this.player;
     if (repo == null || player == null || !player.ready) return;
@@ -140,7 +123,7 @@ class YoutubeSyncPanel extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final position = player.positionMs;
     var reset = false;
-    if (half == 1 && project.anchorFirstMs != null) {
+    if (period == 1 && project.anchorFirstMs != null) {
       final choice = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -165,8 +148,7 @@ class YoutubeSyncPanel extends ConsumerWidget {
       reset = choice;
     }
     HapticFeedback.mediumImpact();
-    await repo.applyAnchors(project.id,
-        first: half == 1 ? position : null, second: half == 2 ? position : null, resetAdjust: reset);
+    await repo.applyAnchors(project.id, anchors: {period: position}, resetAdjust: reset);
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(l10n.ytsyncDone)));
@@ -201,8 +183,7 @@ class YoutubeSyncPanel extends ConsumerWidget {
       builder: (context, _) {
         final ready = player.ready && player.errorCode == null;
         final first = project.anchorFirstMs;
-        final second = project.anchorSecondMs;
-        final hasSecondHalf = project.secondHalfKickoffEpochMs != null;
+        final mode = videoSyncModeOf(project);
         final duration = ready ? player.durationMs : 0;
         final outside = first == null || duration <= 0
             ? 0
@@ -210,52 +191,93 @@ class YoutubeSyncPanel extends ConsumerWidget {
                 final w = resolveMarkWindow(m, project, durationMs: duration);
                 return w.endMs - w.startMs < kMinClipMs;
               }).length;
+        final anchors = periodAnchorsOf(project);
+        // Before the kickoff there is still the first period to place.
+        final started = [for (final p in matchPeriodsOf(project)) p.n];
+        final periods = started.isEmpty ? const [1] : started;
+        const tall = Size(48, 48);
+        Widget periodRow(int n) {
+          final at = anchors[n];
+          return Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Text(
+                  at == null ? l10n.ytsyncModePeriodPending(n) : l10n.ytsyncModePeriodAt(n, markTime(at)),
+                  style: theme.textTheme.titleSmall,
+                ),
+                FilledButton.tonal(
+                  key: ValueKey('ytsync-period-$n'),
+                  style: FilledButton.styleFrom(minimumSize: tall),
+                  onPressed: ready ? () => _sync(context, ref, n) : null,
+                  child: Text(l10n.ytsyncModePeriodHere(n)),
+                ),
+              ],
+            ),
+          );
+        }
+
         return body([
-          if (first == null) ...[
+          Text(l10n.ytsyncModeLabel, style: theme.textTheme.labelLarge),
+          const SizedBox(height: 4),
+          SegmentedButton<VideoSyncMode>(
+            key: const ValueKey('ytsync-mode'),
+            showSelectedIcon: false,
+            style: SegmentedButton.styleFrom(minimumSize: tall),
+            segments: [
+              ButtonSegment(value: VideoSyncMode.single, label: Text(l10n.ytsyncModeSingle)),
+              ButtonSegment(value: VideoSyncMode.perPeriod, label: Text(l10n.ytsyncModePerPeriod)),
+            ],
+            selected: {mode},
+            onSelectionChanged: (values) => _setMode(ref, values.first),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            mode == VideoSyncMode.single ? l10n.ytsyncModeSingleHint : l10n.ytsyncModePerPeriodHint,
+            style: muted,
+          ),
+          const SizedBox(height: 8),
+          if (mode == VideoSyncMode.perPeriod) ...[
+            if (first == null) Text(l10n.ytsyncModeFirstRequired, style: muted),
+            if (!ready) Text(l10n.ytsyncPlayerNotReady, style: muted),
+            for (final n in periods) periodRow(n),
+            if (first != null) ...[
+              const SizedBox(height: 8),
+              for (final n in periods)
+                if (anchors[n] == null) Text(l10n.ytsyncModeMissingAnchor(n), style: muted),
+              Text(l10n.ytsyncReview, style: muted),
+            ],
+          ] else if (first == null) ...[
             Text(l10n.ytsyncInstruction, style: theme.textTheme.titleSmall),
             const SizedBox(height: 4),
             Text(ready ? l10n.ytsyncSeekHint : l10n.ytsyncPlayerNotReady, style: muted),
             const SizedBox(height: 8),
             FilledButton.icon(
               key: const ValueKey('ytsync-start'),
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+              style: FilledButton.styleFrom(minimumSize: tall),
               onPressed: ready ? () => _sync(context, ref, 1) : null,
               icon: const Icon(Icons.sync_rounded),
               label: Text(l10n.ytsyncStartHere),
             ),
           ] else ...[
-            Text(
-              [
-                l10n.ytsyncStartAt(markTime(first)),
-                if (second != null) l10n.ytsyncSecondAt(markTime(second)),
-              ].join(' · '),
-              style: theme.textTheme.titleSmall,
-            ),
+            Text(l10n.ytsyncStartAt(markTime(first)), style: theme.textTheme.titleSmall),
             const SizedBox(height: 4),
             Text(l10n.ytsyncReview, style: muted),
-            if (hasSecondHalf && second == null) ...[
-              const SizedBox(height: 4),
-              Text(
-                marks.any((m) => m.period == 2) ? l10n.ytsyncSecondHalfMissing : l10n.ytsyncSecondHalfHint,
-                style: muted,
-              ),
-            ],
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              if (hasSecondHalf)
-                FilledButton.tonal(
-                  key: const ValueKey('ytsync-second'),
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-                  onPressed: ready ? () => _sync(context, ref, 2) : null,
-                  child: Text(l10n.ytsyncSecondHalfHere),
-                ),
-              TextButton(
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
                 key: const ValueKey('ytsync-resync'),
-                style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+                style: TextButton.styleFrom(minimumSize: tall),
                 onPressed: ready ? () => _sync(context, ref, 1) : null,
                 child: Text(l10n.ytsyncResync),
               ),
-            ]),
+            ),
+          ],
+          if (first != null) ...[
             if (ready && duration <= 0) Text(l10n.ytsyncLiveStream, style: muted),
             if (outside > 0)
               Text(
@@ -322,14 +344,18 @@ class YoutubeMarkTuner extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final done = AppLocalizations.of(context).ytsyncDone;
     final instant = mark.instantMs ?? mark.startMs;
-    final offset = secondHalfOffsetMs(project);
-    final secondHalf = mark.period == 2 && offset != null && project.anchorFirstMs != null;
+    // With cuts, the period of the mark gets its own anchor; else the first one places everything.
+    var period = 1, sinceKickoff = 0;
+    final kickoff = project.kickoffEpochMs;
+    if (videoSyncModeOf(project) == VideoSyncMode.perPeriod && project.anchorFirstMs != null && kickoff != null) {
+      final own = matchPeriodsOf(project).where((p) => p.n == mark.period).firstOrNull;
+      if (own != null && own.n > 1) {
+        period = own.n;
+        sinceKickoff = own.startEpochMs - kickoff;
+      }
+    }
     HapticFeedback.mediumImpact();
-    await repo.applyAnchors(
-      project.id,
-      first: secondHalf ? null : player.positionMs - instant,
-      second: secondHalf ? player.positionMs - (instant - offset) : null,
-    );
+    await repo.applyAnchors(project.id, anchors: {period: player.positionMs - instant + sinceKickoff});
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(done)));

@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:vincere_handball/app/navigation_leading.dart';
+import '../../app/vincere_app_bar.dart';
 import 'package:vincere_handball/app/ui_kit.dart';
 
 import '../../core/app_info.dart';
@@ -154,9 +154,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final appBar = AppBar(
-      leading: const VincereNavigationLeading(),
-      leadingWidth: 104,
+    final appBar = VincereAppBar(
       title: Text(_l.l10nFixProfileTitle),
     );
     final profile = ref.watch(analystProfileProvider);

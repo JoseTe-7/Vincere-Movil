@@ -60,4 +60,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('no tiene acceso remoto'), findsOneWidget);
   });
+
+  testWidgets('the retired finished-video link lands on the YouTube section', (tester) async {
+    final c = await pump(tester);
+    c.read(routerProvider).go('/youtube/finished');
+    await tester.pumpAndSettle();
+    expect(c.read(routerProvider).routerDelegate.currentConfiguration.uri.path, '/youtube');
+    expect(find.byKey(const ValueKey('web-yt-link')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

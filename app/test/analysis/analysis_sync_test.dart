@@ -60,6 +60,41 @@ void main() {
     expect(await repo.marks('yt:a'), hasLength(1));
   });
 
+  test('the v13 columns are left out while empty, and a row without them keeps the values here', () async {
+    const added = ['periodCount', 'extraPeriodsJson', 'extraAnchorsJson', 'syncMode'];
+    final a = await device('device-a');
+    final repo = AnalysisRepository(a.db);
+    await repo.upsertProject(project('live:1'));
+    final store = DriftSyncStores(a.db).analysisProjects;
+    var data = (await store.readAll())['live:1']!;
+    for (final key in added) {
+      expect(data.containsKey(key), isFalse, reason: key);
+    }
+    // Other nullable columns still travel as null (a cleared value must reach the other devices).
+    expect(data.containsKey('videoId'), isTrue);
+    await a.sync();
+    expect(remote.files[sessionsIndexFile], isNot(contains('periodCount')));
+    final old = data;
+
+    await repo.upsertProject(project('live:1').copyWith(
+      periodCount: const Value(4),
+      extraPeriodsJson: const Value('[{"n":2,"e":5}]'),
+      extraAnchorsJson: const Value('{"3":7}'),
+      syncMode: const Value(VideoSyncMode.single),
+      updatedAt: DateTime(2026, 2),
+    ));
+    await a.sync();
+    final b = await device('device-b');
+    await b.sync();
+    final there = (await AnalysisRepository(b.db).project('live:1'))!;
+    expect((there.periodCount, there.extraPeriodsJson, there.extraAnchorsJson, there.syncMode),
+        (4, '[{"n":2,"e":5}]', '{"3":7}', VideoSyncMode.single));
+
+    await store.apply({'live:1': old}, const {});
+    data = (await store.readAll())['live:1']!;
+    expect([for (final key in added) data[key]], [4, '[{"n":2,"e":5}]', '{"3":7}', 'single']);
+  });
+
   test('the columns added by the upgrade do not count as a change while empty', () async {
     final a = await device('device-a');
     final store = DriftSyncStores(a.db).linkedMoments;

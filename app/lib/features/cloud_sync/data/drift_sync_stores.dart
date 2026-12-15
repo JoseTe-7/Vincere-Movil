@@ -19,6 +19,7 @@ class TableSyncStore<T extends Table, R extends DataClass> extends LocalSyncStor
     this.localColumns = const {},
     this.newRowDefaults = const {},
     this.addedColumns = const {},
+    this.omitWhenNull = const {},
     this.stampOf,
     this.canDelete,
     this.beforeUpsert,
@@ -43,6 +44,10 @@ class TableSyncStore<T extends Table, R extends DataClass> extends LocalSyncStor
   /// Nullable columns added by a later schema: while null they do not count as a change, or every
   /// row would be stamped anew by the upgrade and win over edits made on other devices.
   final Set<String> addedColumns;
+
+  /// Columns that are not even sent while null: a received row without them keeps its values.
+  /// Only for columns that never go back to null once written.
+  final Set<String> omitWhenNull;
 
   @override
   Map<String, Object?> hashedData(Map<String, Object?> data) => addedColumns.isEmpty
@@ -72,7 +77,10 @@ class TableSyncStore<T extends Table, R extends DataClass> extends LocalSyncStor
 
   Map<String, Object?> _data(R row) => {
         for (final e in row.toJson().entries)
-          if (!idColumns.contains(e.key) && !localColumns.contains(e.key)) e.key: e.value,
+          if (!idColumns.contains(e.key) &&
+              !localColumns.contains(e.key) &&
+              (e.value != null || !omitWhenNull.contains(e.key)))
+            e.key: e.value,
       };
 
   @override
@@ -277,6 +285,9 @@ class DriftSyncStores {
     fromJson: AnalysisProjectRow.fromJson,
     localColumns: const {'lastPositionMs'},
     newRowDefaults: const {'lastPositionMs': null},
+    addedColumns: const {'periodCount', 'extraPeriodsJson', 'extraAnchorsJson', 'syncMode'},
+    // A device that never got them (an older app in between) must not erase them elsewhere.
+    omitWhenNull: const {'periodCount', 'extraPeriodsJson', 'extraAnchorsJson', 'syncMode'},
     stampOf: (p) => p.updatedAt.millisecondsSinceEpoch,
   );
 

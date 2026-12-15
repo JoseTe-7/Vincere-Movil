@@ -48,7 +48,7 @@ class MarkHistory extends ConsumerWidget {
         title: markName(l10n, mark, tags),
         meta: [
           markTime(markClockMs(mark, project)),
-          if (mark.period == 2) l10n.livetagPhaseSecond,
+          if (markPeriod(mark) case final period?) l10n.livetagPeriodName(period),
           ...markPlayerLabels(mark, players),
           mark.note?.trim() ?? '',
         ],

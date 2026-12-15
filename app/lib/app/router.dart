@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/capabilities.dart';
+import '../core/preferences.dart' show degradedRetryProvider;
 import 'app_drawer.dart' show kClubRoute;
+import 'boot/degraded_page.dart';
 import 'navigation_leading.dart' show navL10n;
 import 'web_pending_page.dart';
 import '../features/camera/camera_page.dart';
@@ -23,7 +25,6 @@ import '../features/youtube_live/youtube_live_page.dart';
 import '../features/youtube_live/youtube_project_page.dart';
 import '../features/youtube_live/youtube_section_page.dart';
 import '../features/youtube_live/youtube_web_page.dart';
-import '../features/youtube_live/youtube_finished_video_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -38,7 +39,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
         routes: [
           GoRoute(path: 'live', builder: (_, _) => const YoutubeLivePage()),
-          GoRoute(path: 'finished', builder: (_, _) => const YoutubeFinishedVideoPage()),
+          // Removed screen: old links land on the section.
+          GoRoute(path: 'finished', redirect: (_, _) => '/youtube'),
           GoRoute(
             path: 'project/:id',
             builder: (_, state) => YoutubeProjectPage(projectId: state.pathParameters['id']!),
@@ -79,7 +81,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         '/' => null,
         '/camera' when !caps.canCapture => '/',
         final path when path.startsWith('/youtube') && !caps.canUseYoutubeSection => '/',
-        '/youtube/live' || '/youtube/finished' when !caps.canCaptureYoutube => '/youtube',
+        '/youtube/live' when !caps.canCaptureYoutube => '/youtube',
         final path when path.startsWith('/live-tag') && !caps.canTagLive => '/',
         final path when path.startsWith('/library') && !caps.hasPersistentLibrary => '/',
         '/lab' when !(kDebugMode && caps.canCapture) => '/',
@@ -92,6 +94,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 });
 
 /// [page] once the library database works on this build; until then (the Web App) a clear notice.
+/// After a degraded start the notice says so and offers to retry.
 class _NeedsLibrary extends ConsumerWidget {
   const _NeedsLibrary(this.page);
 
@@ -101,6 +104,8 @@ class _NeedsLibrary extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(libraryStorageAvailableProvider)) return page;
     final l10n = navL10n(context);
+    final retry = ref.watch(degradedRetryProvider);
+    if (retry != null) return DegradedPage(title: l10n.navLibrary, onRetry: retry);
     return WebPendingPage(title: l10n.navLibrary, message: l10n.webShellLibraryPending);
   }
 }

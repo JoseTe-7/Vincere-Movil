@@ -89,11 +89,11 @@ void main() {
     await repo.upsertMark(mark('b', 'live:1', instant: 2100000, source: liveSourceType, period: 2));
     await repo.upsertMark(mark('v', 'live:1', instant: 500000));
 
-    await repo.applyAnchors('live:1', first: 120000);
+    await repo.applyAnchors('live:1', anchors: {1: 120000});
     Future<Map<String, int>> starts() async => {for (final m in await repo.marks('live:1')) m.id: m.startMs};
     expect(await starts(), {'a': 171000, 'b': 2210000, 'v': 490000});
 
-    await repo.applyAnchors('live:1', second: 2500000);
+    await repo.applyAnchors('live:1', anchors: {2: 2500000});
     expect(await starts(), {'a': 171000, 'b': 2590000, 'v': 490000});
 
     await repo.applyAnchors('live:1', resetAdjust: true);

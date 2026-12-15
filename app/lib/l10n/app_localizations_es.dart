@@ -3635,18 +3635,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get l10nFixYtLiveTitle => 'Directo de YouTube';
 
   @override
-  String get l10nFixYtFinishedTitle => 'Vídeo terminado de YouTube';
-
-  @override
-  String get l10nFixYtFinishedDefaultTitle => 'Vídeo de YouTube';
-
-  @override
   String get l10nFixYtSectionLiveDesc =>
       'Conéctate a un directo y guarda jugadas mientras se emite.';
-
-  @override
-  String get l10nFixYtSectionFinishedDesc =>
-      'Introduce la URL de un vídeo, revísalo a distintas velocidades y crea cortes etiquetados.';
 
   @override
   String get l10nFixYtLiveInterrupted => 'Se ha interrumpido el directo.';
@@ -3679,9 +3669,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get l10nFixYtChangeSessionOrTemplate => 'Cambiar sesión o plantilla';
-
-  @override
-  String get l10nFixYtChangeSession => 'Cambiar sesión';
 
   @override
   String l10nFixYtSecondsLabel(int seconds) {
@@ -3735,107 +3722,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get l10nFixYtLiveNote =>
       'La tablet obtiene el vídeo directamente desde YouTube. No necesita la IP de AutomaticTV ni un ordenador adicional. Los clips guardados contienen vídeo, sin pista de audio.';
-
-  @override
-  String get l10nFixYtInvalidUrl => 'Introduce una URL válida de YouTube.';
-
-  @override
-  String get l10nFixYtDownloadFailed => 'No se pudo descargar el vídeo.';
-
-  @override
-  String get l10nFixYtMinSelection =>
-      'Selecciona un fragmento de al menos 0,3 segundos.';
-
-  @override
-  String get l10nFixYtCutSaved =>
-      'Corte guardado en una nueva sesión de la biblioteca.';
-
-  @override
-  String l10nFixYtCutSaveFailed(String error) {
-    return 'No se pudo guardar el corte: $error';
-  }
-
-  @override
-  String get l10nFixYtWaitCutSaving =>
-      'Espera a que termine de guardarse el corte.';
-
-  @override
-  String get l10nFixYtPasteUrl =>
-      'Pega la URL de un vídeo de YouTube que ya haya terminado.';
-
-  @override
-  String get l10nFixYtVideoUrl => 'URL del vídeo';
-
-  @override
-  String get l10nFixYtRecentVideos => 'Vídeos recientes';
-
-  @override
-  String l10nFixYtDownloadProgress(String percent) {
-    return 'Descarga $percent%';
-  }
-
-  @override
-  String l10nFixYtDownloadEta(int seconds) {
-    return ' · quedan aprox. ${seconds}s';
-  }
-
-  @override
-  String get l10nFixYtDownloading => 'Descargando vídeo…';
-
-  @override
-  String get l10nFixYtLoadVideo => 'Cargar vídeo';
-
-  @override
-  String get l10nFixYtDownloadNote =>
-      'El vídeo se descarga temporalmente en el dispositivo. Solo los cortes que guardes se incorporan a la biblioteca.';
-
-  @override
-  String l10nFixYtSession(String name) {
-    return 'Sesión: $name';
-  }
-
-  @override
-  String get l10nFixYtBack10 => 'Retroceder 10 segundos';
-
-  @override
-  String get l10nFixYtForward10 => 'Avanzar 10 segundos';
-
-  @override
-  String get l10nFixYtSelectCut => 'Selecciona el corte';
-
-  @override
-  String l10nFixYtStartAt(String time) {
-    return 'Inicio $time';
-  }
-
-  @override
-  String l10nFixYtEndAt(String time) {
-    return 'Fin $time';
-  }
-
-  @override
-  String get l10nFixYtMarkStart => 'Marcar inicio aquí';
-
-  @override
-  String get l10nFixYtMarkEnd => 'Marcar fin aquí';
-
-  @override
-  String get l10nFixYtNoTeam => 'Sin equipo';
-
-  @override
-  String get l10nFixYtTagTemplate => 'Plantilla de etiquetas';
-
-  @override
-  String get l10nFixYtSelectPreset => 'Seleccionar preset';
-
-  @override
-  String get l10nFixYtSavingCut => 'Guardando corte…';
-
-  @override
-  String get l10nFixYtSaveCut => 'Guardar corte en la biblioteca';
-
-  @override
-  String get l10nFixYtLoadAnother => 'Cargar otro vídeo';
 
   @override
   String get viewerLayoutSave => 'Guardar';
@@ -4726,7 +4612,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ytpKindLive => 'Partido en vivo';
 
   @override
-  String get ytpSectionMarkTitle => 'Marcar un vídeo';
+  String get ytpSectionMarkTitle => 'Marcar / analizar vídeo';
 
   @override
   String get ytpSectionMarkDesc =>
@@ -5062,17 +4948,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ytsyncStartHere => 'Sincronizar Inicio Aquí';
 
   @override
-  String get ytsyncSecondHalfHere => 'Sincronizar 2ª parte aquí';
-
-  @override
-  String get ytsyncSecondHalfHint =>
-      'Opcional: busca el inicio de la 2ª parte para ajustarla mejor.';
-
-  @override
-  String get ytsyncSecondHalfMissing =>
-      'Sin punto de 2ª parte: se usa el pitido inicial y puede haber desfase.';
-
-  @override
   String get ytsyncDone => 'Marcas sincronizadas';
 
   @override
@@ -5081,11 +4956,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String ytsyncStartAt(String time) {
     return 'Pitido inicial en $time';
-  }
-
-  @override
-  String ytsyncSecondAt(String time) {
-    return '2ª parte en $time';
   }
 
   @override
@@ -5194,9 +5064,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get livetagOpponentLabel => 'Rival';
 
   @override
-  String get livetagHalfLabel => 'Duración de cada parte';
-
-  @override
   String livetagMinutes(int count) {
     return '$count min';
   }
@@ -5257,16 +5124,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'El marcado en vivo necesita la biblioteca, que no está disponible aquí.';
 
   @override
-  String get livetagKickoff => 'Pitido Inicial';
-
-  @override
   String get livetagKickoffHint => 'Púlsalo justo cuando pite el árbitro.';
 
   @override
   String get livetagHalftime => 'Descanso';
-
-  @override
-  String get livetagSecondHalf => 'Inicio 2ª parte';
 
   @override
   String get livetagFinish => 'Finalizar Partido';
@@ -5293,13 +5154,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get livetagPhaseNotStarted => 'Sin empezar';
 
   @override
-  String get livetagPhaseFirst => '1ª parte';
-
-  @override
   String get livetagPhaseHalftime => 'Descanso';
-
-  @override
-  String get livetagPhaseSecond => '2ª parte';
 
   @override
   String get livetagPhaseFinished => 'Finalizado';
@@ -5309,7 +5164,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get livetagMarkDisabled =>
-      'Pulsa Pitido Inicial para empezar a marcar.';
+      'Pulsa Inicio Parte 1 para empezar a marcar.';
 
   @override
   String livetagMarkSaved(String time) {
@@ -5444,11 +5299,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String livetagClockAwayBody(String gap, String time) {
-    return 'El partido no se actualizaba desde hace $gap. Si la hora del dispositivo ha cambiado, ajusta el pitido inicial para seguir desde $time.';
-  }
-
-  @override
   String get livetagClockAdjust => 'Ajustar pitido';
 
   @override
@@ -5547,4 +5397,134 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get livetagEditorSaveFailed => 'No se pudo guardar la marca.';
+
+  @override
+  String get livetagFormatLabel => 'Formato del partido';
+
+  @override
+  String livetagFormatPreset(int count, int minutes) {
+    return '$count × $minutes min';
+  }
+
+  @override
+  String get livetagFormatCustom => 'Personalizado';
+
+  @override
+  String get livetagFormatFree => 'Libre';
+
+  @override
+  String get livetagFormatCount => 'Número de partes';
+
+  @override
+  String get livetagFormatMinutes => 'Minutos por parte';
+
+  @override
+  String livetagFormatRange(int min, int max) {
+    return 'Escribe un número entre $min y $max.';
+  }
+
+  @override
+  String get livetagFormatHint =>
+      'Es orientativo: puedes añadir partes y el reloj no se detiene solo.';
+
+  @override
+  String get livetagFormatFreeHint =>
+      'Sin duración prevista: abre y cierra las partes cuando quieras.';
+
+  @override
+  String livetagPeriodStart(int n) {
+    return 'Inicio Parte $n';
+  }
+
+  @override
+  String livetagPeriodStartExtra(int n) {
+    return 'Inicio Parte $n (extra)';
+  }
+
+  @override
+  String livetagPeriodEnd(int n) {
+    return 'Fin Parte $n';
+  }
+
+  @override
+  String livetagPeriodName(int n) {
+    return 'Parte $n';
+  }
+
+  @override
+  String livetagPeriodClock(int n, String elapsed, String length) {
+    return 'P$n · $elapsed / $length';
+  }
+
+  @override
+  String livetagPeriodClockFree(int n, String elapsed) {
+    return 'P$n · $elapsed';
+  }
+
+  @override
+  String livetagPeriodBreak(String time) {
+    return 'Descanso · $time';
+  }
+
+  @override
+  String get livetagPeriodOvertime => 'Tiempo de la parte superado';
+
+  @override
+  String get livetagPeriodTotal => 'Tiempo total';
+
+  @override
+  String livetagPeriodLimit(int count) {
+    return 'Máximo de $count partes.';
+  }
+
+  @override
+  String get ytsyncModeLabel => 'Tipo de vídeo';
+
+  @override
+  String get ytsyncModeSingle => 'Vídeo seguido';
+
+  @override
+  String get ytsyncModePerPeriod => 'Vídeo con cortes';
+
+  @override
+  String get ytsyncModeSingleHint =>
+      'El vídeo no se ha cortado: basta con el inicio de la Parte 1.';
+
+  @override
+  String get ytsyncModePerPeriodHint =>
+      'Indica dónde empieza cada parte en el vídeo.';
+
+  @override
+  String ytsyncModePeriodHere(int n) {
+    return 'Inicio Parte $n aquí';
+  }
+
+  @override
+  String ytsyncModePeriodAt(int n, String time) {
+    return 'Parte $n en $time';
+  }
+
+  @override
+  String ytsyncModePeriodPending(int n) {
+    return 'Parte $n: sin punto';
+  }
+
+  @override
+  String ytsyncModeMissingAnchor(int n) {
+    return 'Sin punto en la Parte $n: se usa el de una parte anterior y puede haber desfase.';
+  }
+
+  @override
+  String get ytsyncModeFirstRequired =>
+      'Indica el inicio de la Parte 1 para poder exportar.';
+
+  @override
+  String get splashLoading => 'Cargando...';
+
+  @override
+  String get splashDegraded =>
+      'No se han podido cargar tus datos: la biblioteca y la sincronización están desactivadas.';
+
+  @override
+  String get splashRetry => 'Reintentar';
 }

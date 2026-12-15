@@ -122,7 +122,7 @@ class _YoutubeExportSheetState extends ConsumerState<YoutubeExportSheet> {
     final usedTags = {for (final m in marks) ...markTagIds(m.tagIdsJson)}.where(tags.containsKey).toList();
     final usedPlayers = {for (final m in marks) ...markTagIds(m.playerIdsJson)}.where(players.containsKey).toList();
     final usedRatings = [for (final r in ClipRating.values) if (marks.any((m) => m.rating == r.name)) r];
-    final periods = {for (final m in marks) m.period ?? 1};
+    final periods = {for (final m in marks) m.period ?? 1}.toList()..sort();
 
     Widget group(String label, List<Widget> chips) => Padding(
           padding: const EdgeInsets.only(bottom: 8),
@@ -158,7 +158,7 @@ class _YoutubeExportSheetState extends ConsumerState<YoutubeExportSheet> {
         ]),
       if (periods.length > 1)
         group(l10n.ytxFilterPeriod, [
-          for (final period in <int?>[null, 1, 2])
+          for (final period in <int?>[null, ...periods])
             ChoiceChip(
               key: ValueKey('ytx-filter-period-${period ?? 0}'),
               label: Text(period == null ? l10n.ytxFilterAll : '$period'),
