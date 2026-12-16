@@ -41,6 +41,35 @@ Future<String?> _thumbnailFor(String videoPath) async {
   return null;
 }
 
+/// Writes a small JPEG preview of [videoPath] to [outputPath] and returns its path (null when it
+/// could not be made). For publishing: [maxEdge] and [quality] are sent to the native side, which
+/// uses them when it supports them (older native builds produce their default size).
+Future<String?> generateClipThumbnailTo(
+  String videoPath,
+  String outputPath, {
+  int maxEdge = 320,
+  int quality = 70,
+}) async {
+  try {
+    if (!await File(videoPath).exists()) return null;
+    final generated = await _thumbnailChannel.invokeMethod<String>('generate', {
+      'videoPath': videoPath,
+      'outputPath': outputPath,
+      'maxEdge': maxEdge,
+      'quality': quality,
+    });
+    final file = File(generated ?? outputPath);
+    if (await file.exists() && await file.length() > 0) return file.path;
+  } on PlatformException catch (error) {
+    debugPrint('No se pudo generar la miniatura de $videoPath: ${error.message}');
+  } on MissingPluginException {
+    // No native thumbnailer on this platform.
+  } on FileSystemException catch (error) {
+    debugPrint('No se pudo leer la miniatura de $videoPath: $error');
+  }
+  return null;
+}
+
 /// Generates a cached preview once, when a clip first becomes visible in the library.
 class ClipThumbnail extends StatefulWidget {
   const ClipThumbnail({super.key, required this.filePath});

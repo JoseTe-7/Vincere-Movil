@@ -17,6 +17,7 @@ const csvHeader = [
   'rating',
   'note',
   'recopilacion',
+  'period',
 ];
 
 /// ';' for locales that write decimals with a comma (es, ca, fr, de…), ',' otherwise, so Excel
@@ -74,6 +75,7 @@ String buildCsv(List<ExportRow> rows, {String separator = ';'}) {
       r.rating,
       r.note,
       r.collection,
+      r.period?.toString() ?? '',
     ]);
   }
   return out.toString();

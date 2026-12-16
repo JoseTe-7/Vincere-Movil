@@ -36,13 +36,13 @@ final clubProvider = StreamProvider<ClubRow?>((ref) async* {
 final clubCoachesProvider = StreamProvider<List<CoachProfileRow>>((ref) {
   final club = ref.watch(clubProvider).value;
   if (club == null) return Stream.value(const []);
-  return ref.watch(clubRepositoryProvider).watchCoaches(club.id);
+  return ref.watch(clubRepositoryProvider).watchCoaches();
 });
 
 final clubAssignmentsProvider = StreamProvider<List<TeamAssignmentRow>>((ref) {
   final club = ref.watch(clubProvider).value;
   if (club == null) return Stream.value(const []);
-  return ref.watch(clubRepositoryProvider).watchAssignments(club.id);
+  return ref.watch(clubRepositoryProvider).watchAssignments();
 });
 
 /// The coach profile the app is used as. Null: the owner of this device's profile.
@@ -76,13 +76,24 @@ final activeCoachProvider = Provider<CoachProfileRow?>((ref) {
       coaches.first;
 });
 
-/// What the active coach may see. [ClubScope.open] until the club is loaded.
+/// What the active coach may see.
+///
+/// Fail-closed: while the club, its coaches or their assignments load, and when reading them
+/// fails, the scope is [ClubScope.closed]. It is [ClubScope.open] only once the club has resolved
+/// to null (there is no library, so no club to apply).
 final clubScopeProvider = Provider<ClubScope>((ref) {
-  final club = ref.watch(clubProvider).value;
+  final clubAsync = ref.watch(clubProvider);
+  final coachesAsync = ref.watch(clubCoachesProvider);
+  final assignmentsAsync = ref.watch(clubAssignmentsProvider);
+  if (clubAsync.hasError || coachesAsync.hasError || assignmentsAsync.hasError) return ClubScope.closed;
+  if (!clubAsync.hasValue) return ClubScope.closed;
+  final club = clubAsync.value;
+  if (club == null) return ClubScope.open;
   final coach = ref.watch(activeCoachProvider);
-  if (club == null || coach == null) return ClubScope.open;
+  final all = assignmentsAsync.value;
+  // An empty list still loading is the placeholder of "no club yet", not an answer.
+  if (coach == null || all == null || (assignmentsAsync.isLoading && all.isEmpty)) return ClubScope.closed;
   final device = ref.watch(analystProfileProvider.select((p) => p.analystId));
-  final all = ref.watch(clubAssignmentsProvider).value ?? const <TeamAssignmentRow>[];
   return ClubScope(
     clubId: club.id,
     coachId: coach.id,

@@ -338,7 +338,7 @@ class _SocketStream implements _Stream, TunnelSocket {
 
 /// One [TunnelConnection] per remote Camera (room), created on first use.
 class TunnelRegistry {
-  TunnelRegistry({required this.relayFor, PipeConnector? connect}) : _connect = connect;
+  TunnelRegistry({required this.relayFor, this._connect});
 
   /// Relay base URL known for a room (stored when the Camera was paired); null if unknown.
   final Uri? Function(String roomId) relayFor;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vincere_handball/core/preferences.dart';
+import 'package:vincere_handball/features/library/library_providers.dart';
 import 'package:vincere_handball/features/viewer/clips/clip_transfers.dart';
 import 'package:vincere_handball/features/viewer/tags/tags.dart';
 import 'package:vincere_handball/features/viewer/ui/clip_list.dart';
@@ -11,7 +12,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 Future<ProviderContainer> _container([Map<String, Object> prefs = const {}]) async {
   SharedPreferences.setMockInitialValues(prefs);
   final p = await SharedPreferences.getInstance();
-  final c = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(p)]);
+  // No library: its database would need the path_provider plugin, which unit tests do not have.
+  final c = ProviderContainer(overrides: [
+    sharedPreferencesProvider.overrideWithValue(p),
+    libraryStorageAvailableProvider.overrideWithValue(false),
+  ]);
   addTearDown(c.dispose);
   return c;
 }

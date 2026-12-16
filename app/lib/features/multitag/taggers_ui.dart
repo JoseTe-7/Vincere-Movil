@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:replay_protocol/replay_protocol.dart';
 
+import '../../app/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../camera/invite_sheet.dart';
 import '../club/club_author_chip.dart';
@@ -11,6 +12,7 @@ import '../club/club_role.dart';
 import '../remote/remote_providers.dart' show scannedRemoteInfoProvider;
 import '../viewer/scan/qr_scan_page.dart';
 import '../viewer/tags/tags.dart';
+import 'multitag_adapters.dart' show taggerSinkProvider, taggerUnsavedProvider;
 import 'multitag_host_providers.dart';
 import 'multitag_providers.dart';
 import 'tagger_client.dart';
@@ -30,7 +32,7 @@ class _TaggerTile extends StatelessWidget {
     return ListTile(
       key: ValueKey('tagger-${info.deviceId}'),
       contentPadding: EdgeInsets.zero,
-      leading: Icon(Icons.circle, size: 12, color: info.online ? const Color(0xFF3DDC84) : scheme.outline),
+      leading: Icon(Icons.circle, size: 12, color: info.online ? VincerePalette.of(context).success : scheme.outline),
       title: Align(
         alignment: AlignmentDirectional.centerStart,
         child: ClubAuthorChip(name: info.name, role: ClubRole.parse(info.role)),
@@ -56,10 +58,15 @@ class TaggersHostChip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final online = ref.watch(taggerRosterProvider).value?.where((t) => t.online).length ?? 0;
-    return GestureDetector(
-      key: const Key('camera-taggers-chip'),
-      onTap: () => showTaggersHostSheet(context),
-      child: builder('${l10n.taggersTitle} $online'),
+    return Semantics(
+      button: true,
+      label: '${l10n.taggersTitle} $online',
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: const Key('camera-taggers-chip'),
+        onTap: () => showTaggersHostSheet(context),
+        child: builder('${l10n.taggersTitle} $online'),
+      ),
     );
   }
 }
@@ -87,7 +94,7 @@ class TaggersHostSheet extends ConsumerWidget {
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(l10n.taggersTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(l10n.taggersTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           Text(l10n.taggersHostHint, style: theme.textTheme.bodySmall),
           const SizedBox(height: 12),
@@ -110,6 +117,10 @@ class TaggersHostSheet extends ConsumerWidget {
             Text(l10n.taggersDiscarded(discards), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
           ],
           const SizedBox(height: 12),
+          Text(l10n.multitagFlowActivityTitle, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          _ActivityFeed(events: ref.watch(taggerActivityProvider).value ?? host.activity),
+          const SizedBox(height: 12),
           FilledButton.tonalIcon(
             key: const Key('taggers-show-qr'),
             onPressed: () {
@@ -122,6 +133,54 @@ class TaggersHostSheet extends ConsumerWidget {
         ]),
       ),
     );
+  }
+}
+
+/// What the taggers did lately, newest first, each line with its author.
+class _ActivityFeed extends StatelessWidget {
+  const _ActivityFeed({required this.events});
+
+  final List<TagEvent> events;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    if (events.isEmpty) {
+      return Text(l10n.multitagFlowActivityEmpty, key: const Key('taggers-activity-empty'), style: theme.textTheme.bodySmall);
+    }
+    final latest = events.reversed.take(8).toList();
+    return Column(key: const Key('taggers-activity'), crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (final e in latest)
+        Padding(
+          key: ValueKey('activity-${e.id}'),
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(children: [
+            Icon(
+              switch (e.kind) {
+                TagEventKind.tagAdd => Icons.add_circle_outline_rounded,
+                TagEventKind.tagRemove => Icons.remove_circle_outline_rounded,
+                TagEventKind.clipTitle => Icons.edit_outlined,
+              },
+              size: 16,
+              color: e.tagColor == null ? theme.colorScheme.onSurfaceVariant : Color(e.tagColor!),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                switch (e.kind) {
+                  TagEventKind.tagAdd => l10n.multitagFlowActivityAdded(e.authorName, e.tagName ?? e.tagId ?? ''),
+                  TagEventKind.tagRemove => l10n.multitagFlowActivityRemoved(e.authorName, e.tagName ?? e.tagId ?? ''),
+                  TagEventKind.clipTitle => l10n.multitagFlowActivityTitleSet(e.authorName, e.title ?? ''),
+                },
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+          ]),
+        ),
+    ]);
   }
 }
 
@@ -141,16 +200,18 @@ class TaggersButton extends ConsumerWidget {
     final session = ref.watch(taggerSessionProvider);
     final joined = session.client.phase == TaggerPhase.joined;
     final online = session.client.roster.where((t) => t.online).length;
+    final unsaved = ref.watch(taggerUnsavedProvider).length;
     return IconButton(
       key: const ValueKey('live-console-taggers'),
       tooltip: l10n.taggersTitle,
       color: color,
       onPressed: () => showTaggersSheet(context),
       padding: EdgeInsets.zero,
-      constraints: const BoxConstraints.tightFor(width: 40, height: 44),
+      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
       icon: Badge(
-        isLabelVisible: joined && online > 0,
-        label: Text('$online'),
+        isLabelVisible: (joined && online > 0) || unsaved > 0,
+        backgroundColor: unsaved > 0 ? Theme.of(context).colorScheme.error : null,
+        label: Text(unsaved > 0 ? '!' : '$online'),
         child: Icon(joined ? Icons.groups_rounded : Icons.groups_outlined),
       ),
     );
@@ -224,13 +285,14 @@ class TaggersSheet extends ConsumerWidget {
     final theme = Theme.of(context);
     final session = ref.watch(taggerSessionProvider);
     final c = session.client;
+    final unsaved = ref.watch(taggerUnsavedProvider).length;
     final scannerAvailable = ref.watch(qrScannerAvailableProvider).value ?? false;
     final failed = c.phase == TaggerPhase.rejected || c.phase == TaggerPhase.kicked;
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(l10n.taggersTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(l10n.taggersTitle, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 10),
           if (!session.hasKey)
             Text(l10n.taggersNeedKey, style: theme.textTheme.bodyMedium)
@@ -243,6 +305,19 @@ class TaggersSheet extends ConsumerWidget {
             if (c.pending > 0) ...[
               const SizedBox(height: 4),
               Text(l10n.taggersPending(c.pending), style: theme.textTheme.bodySmall),
+            ],
+            if (unsaved > 0) ...[
+              const SizedBox(height: 4),
+              Row(key: const Key('taggers-unsaved'), children: [
+                Icon(Icons.warning_amber_rounded, size: 16, color: theme.colorScheme.error),
+                const SizedBox(width: 6),
+                Expanded(child: Text(l10n.multitagFixUnsaved(unsaved), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error))),
+                TextButton(
+                  key: const Key('taggers-unsaved-retry'),
+                  onPressed: () => unawaited(ref.read(taggerSinkProvider).retryUnsaved()),
+                  child: Text(l10n.multitagFixRetry),
+                ),
+              ]),
             ],
             const SizedBox(height: 8),
             for (final t in c.roster) _TaggerTile(info: t),

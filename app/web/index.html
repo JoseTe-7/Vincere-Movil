@@ -32,10 +32,47 @@
   <title>VincereHandball</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#07111F">
-  <!-- VincereHandball navy background, matching the Android splash. -->
-  <style>html, body { background: #07111F; }</style>
+  <!-- Splash shown until Flutter draws its first frame, matching the native and in-app ones. Only
+       local files: this bundle is also served on a LAN with no Internet. -->
+  <style>
+    html, body { background: #07111F; margin: 0; }
+    #splash { position: fixed; inset: 0; z-index: 10; background: #07111F; color: #FFF; font: 14px/1.4 Roboto, system-ui, sans-serif; text-align: center; }
+    /* .86 of min(45vmin, 240px): the size the in-app splash starts growing from. */
+    #splash img { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(38.7vmin, 206px); height: auto; }
+    #splash div { position: absolute; left: 16px; right: 16px; bottom: 24px; }
+    #splash-loading { opacity: .72; }
+    #splash button { margin-top: 12px; min-width: 120px; min-height: 48px; border: 0; border-radius: 12px; background: #FFF; color: #07111F; font: 500 14px Roboto, system-ui, sans-serif; cursor: pointer; }
+    #splash [hidden] { display: none; }
+  </style>
 </head>
 <body>
+  <div id="splash">
+    <img src="assets/assets/branding/vincere_mark.png" alt="VincereHandball">
+    <div role="status">
+      <span id="splash-loading" hidden>Cargando...</span><br>
+      <button id="splash-reload" type="button" hidden>Recargar</button>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var english = (navigator.language || '').toLowerCase().indexOf('en') === 0;
+      var loading = document.getElementById('splash-loading');
+      var reload = document.getElementById('splash-reload');
+      if (english) {
+        loading.textContent = 'Loading...';
+        reload.textContent = 'Reload';
+      }
+      var timers = [
+        setTimeout(function () { loading.hidden = false; }, 1000),
+        setTimeout(function () { reload.hidden = false; }, 15000)
+      ];
+      reload.addEventListener('click', function () { location.reload(); });
+      window.addEventListener('flutter-first-frame', function () {
+        timers.forEach(clearTimeout);
+        document.getElementById('splash').remove();
+      }, { once: true });
+    })();
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../app/ui_kit.dart';
 import '../../../l10n/app_localizations.dart';
 import '../data/library_database.dart';
 import '../data/templates.dart';
 import '../labels.dart';
 import '../library_providers.dart';
+import '../../teams/active_team_provider.dart';
 import '../../teams/team_catalog.dart';
 
 /// Session picker (SPEC §5.1.3), between pairing and the live screen on Android: continue the
@@ -24,8 +26,17 @@ class _SessionPickerViewState extends ConsumerState<SessionPickerView> {
 
   /// Null until the user picks one: then the default follows the latest session.
   String? _templateId;
+
+  /// Explicit team choice (null = "no team"); only honoured once [_teamTouched]. Until then the
+  /// new session follows the app-wide active team.
   String? _teamId;
+  bool _teamTouched = false;
   bool _busy = false;
+
+  String? _effectiveTeamId(List<TeamSummary> teams) {
+    final id = _teamTouched ? _teamId : ref.read(activeTeamIdProvider);
+    return teams.any((t) => t.id == id) ? id : null;
+  }
 
   @override
   void dispose() {
@@ -52,12 +63,12 @@ class _SessionPickerViewState extends ConsumerState<SessionPickerView> {
     return templates.firstOrNull?.id;
   }
 
-  Future<void> _startSession(String name, String? templateId) =>
+  Future<void> _startSession(String name, String? templateId, String? teamId) =>
       ref.read(activeSessionProvider.notifier).start(
         name: name,
         type: _type,
         templateId: templateId,
-        teamId: _teamId,
+        teamId: teamId,
       );
 
   @override
@@ -67,6 +78,8 @@ class _SessionPickerViewState extends ConsumerState<SessionPickerView> {
     final sessions = ref.watch(librarySessionsProvider);
     final templates = ref.watch(libraryTemplatesProvider).value ?? const <TemplateRow>[];
     final teams = ref.watch(teamCatalogProvider).value ?? const <TeamSummary>[];
+    ref.watch(activeTeamIdProvider);
+    final teamId = _effectiveTeamId(teams);
     final latest = sessions.value?.firstOrNull;
     final templateId = _templateId ?? _defaultTemplate(templates, latest?.session);
     final defaultName = l10n.librarySessionDefaultName(
@@ -84,7 +97,12 @@ class _SessionPickerViewState extends ConsumerState<SessionPickerView> {
               Text(l10n.librarySessionLatest, style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
               Card(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(kControlRadius),
+                  side: BorderSide(color: theme.colorScheme.outlineVariant),
+                ),
                 child: ListTile(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kControlRadius)),
                   minTileHeight: 72,
                   title: Text(latest.session.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Text(sessionSubtitle(l10n, latest)),
@@ -121,27 +139,23 @@ class _SessionPickerViewState extends ConsumerState<SessionPickerView> {
               onSelectionChanged: (s) => setState(() => _type = s.first),
             ),
             const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              key: ValueKey('session-team-${_teamId ?? ''}'),
-              initialValue: _teamId ?? '',
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Equipo (opcional)'),
-              items: [
-                const DropdownMenuItem(value: '', child: Text('Sin equipo')),
-                for (final team in teams) DropdownMenuItem(value: team.id, child: Text(team.name)),
-              ],
-              onChanged: (id) => setState(() => _teamId = id?.isEmpty == true ? null : id),
+            PickerField<String>(
+              key: const ValueKey('session-team'),
+              label: l10n.libraryTeamOptional,
+              noneLabel: l10n.libraryNoTeam,
+              selected: teamId,
+              items: [for (final team in teams) PickerItem(value: team.id, label: team.name)],
+              onChanged: (id) => setState(() {
+                _teamTouched = true;
+                _teamId = id;
+              }),
             ),
             const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
+            PickerField<String>(
               key: ValueKey('session-template-$templateId'),
-              initialValue: templateId,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: l10n.librarySessionTemplate),
-              items: [
-                for (final t in templates)
-                  DropdownMenuItem(value: t.id, child: Text(templateLabel(l10n, t), overflow: TextOverflow.ellipsis)),
-              ],
+              label: l10n.librarySessionTemplate,
+              selected: templateId,
+              items: [for (final t in templates) PickerItem(value: t.id, label: templateLabel(l10n, t))],
               onChanged: (id) => setState(() => _templateId = id),
             ),
             const SizedBox(height: 24),
@@ -154,6 +168,7 @@ class _SessionPickerViewState extends ConsumerState<SessionPickerView> {
                     : () => _run(() => _startSession(
                           _name.text.trim().isEmpty ? defaultName : _name.text.trim(),
                           templateId,
+                          teamId,
                         )),
                 icon: const Icon(Icons.play_arrow),
                 label: Text(l10n.librarySessionStart, style: const TextStyle(fontSize: 18)),

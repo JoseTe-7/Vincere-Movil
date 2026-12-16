@@ -24,6 +24,7 @@ class ClubRepository {
           // New club: everything created before it (sessions of a fresh install) belongs to it.
           await _db.customStatement('UPDATE sessions SET club_id = ? WHERE club_id IS NULL', [club.id]);
         }
+        await _db.adoptOrphanTeams(club.id);
         final ownerId = seed?.ownerAnalystId;
         if (ownerId != null) await _ensureOwner(club.id, ownerId, seed?.ownerName ?? '');
         return club;
@@ -31,7 +32,7 @@ class ClubRepository {
 
   /// A coach profile carries the device's analyst id: adopt a nameless one or create it.
   Future<void> _ensureOwner(String clubId, String analystId, String name) async {
-    final coaches = await (_db.select(_db.coachProfiles)..where((c) => c.clubId.equals(clubId))).get();
+    final coaches = await _db.select(_db.coachProfiles).get();
     if (coaches.any((c) => c.analystId == analystId)) return;
     final free = coaches.where((c) => c.analystId == null).firstOrNull;
     if (free != null && coaches.length == 1) {
@@ -45,7 +46,7 @@ class ClubRepository {
   }
 
   Stream<ClubRow?> watchClub() => (_db.select(_db.clubs)
-        ..orderBy([(c) => OrderingTerm.asc(c.createdAt)])
+        ..orderBy([(c) => OrderingTerm.asc(c.createdAt), (c) => OrderingTerm.asc(c.id)])
         ..limit(1))
       .watchSingleOrNull();
 
@@ -55,8 +56,9 @@ class ClubRepository {
     return (_db.update(_db.clubs)..where((c) => c.id.equals(id))).write(ClubsCompanion(name: Value(clean)));
   }
 
-  Stream<List<CoachProfileRow>> watchCoaches(String clubId) => (_db.select(_db.coachProfiles)
-        ..where((c) => c.clubId.equals(clubId))
+  /// Every coach: two clubs with names of their own can reach one install through sync, and none
+  /// of their people may disappear from the app.
+  Stream<List<CoachProfileRow>> watchCoaches() => (_db.select(_db.coachProfiles)
         ..orderBy([(c) => OrderingTerm.asc(c.createdAt), (c) => OrderingTerm.asc(c.id)]))
       .watch();
 
@@ -86,8 +88,7 @@ class ClubRepository {
         await (_db.delete(_db.coachProfiles)..where((c) => c.id.equals(id))).go();
       });
 
-  Stream<List<TeamAssignmentRow>> watchAssignments(String clubId) => (_db.select(_db.teamAssignments)
-        ..where((a) => a.clubId.equals(clubId))
+  Stream<List<TeamAssignmentRow>> watchAssignments() => (_db.select(_db.teamAssignments)
         ..orderBy([(a) => OrderingTerm.asc(a.id)]))
       .watch();
 

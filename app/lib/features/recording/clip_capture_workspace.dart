@@ -26,7 +26,7 @@ class ClipCaptureWorkspace extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (recordingBar != null) recordingBar!,
+            ?recordingBar,
             controlsBuilder(compact, tight),
           ],
         ),

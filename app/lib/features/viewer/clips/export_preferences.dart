@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/preferences.dart';
 import '../../../core/gallery_permissions.dart';
 import '../../../l10n/app_localizations.dart';
 import '../tags/tags.dart';
@@ -57,7 +58,7 @@ class ClipExportPreferences {
   String? notesLogoPath;
 
   static Future<ClipExportPreferences> load() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await appPreferences();
     try {
       final decoded = jsonDecode(prefs.getString(storageKey) ?? '{}');
       if (decoded is Map<String, dynamic>) {
@@ -100,7 +101,7 @@ class ClipExportPreferences {
   }
 
   Future<void> save() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await appPreferences();
     await prefs.setString(storageKey, jsonEncode({
       'useGeneralIntro': useGeneralIntro,
       'generalIntroPath': generalIntroPath,
@@ -207,7 +208,7 @@ class ClipExportRunOptions {
 }
 
 class ExportColorHexField extends StatelessWidget {
-  const ExportColorHexField({required this.label, required this.value, required this.onChanged});
+  const ExportColorHexField({super.key, required this.label, required this.value, required this.onChanged});
   final String label;
   final int value;
   final ValueChanged<String> onChanged;
@@ -253,7 +254,7 @@ Future<void> showClipExportSettingsDialog(
 }) async {
   final settings = await ClipExportPreferences.load();
   if (!context.mounted) return;
-  final supportsDrawingExport = defaultTargetPlatform == TargetPlatform.android;
+  final supportsDrawingExport = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   final replacedImages = <String>[];
   final tags = [...availableTags]..sort(
       (a, b) => a.label(AppLocalizations.of(context)).compareTo(b.label(AppLocalizations.of(context))),
@@ -542,7 +543,7 @@ Future<ClipExportRunOptions?> showClipExportModeDialog(
   var notesAfter = settings.notesAfterClip;
   var useGeneralIntro = settings.useGeneralIntro;
   var useTagIntros = settings.useTagIntros;
-  final supportsDrawingExport = defaultTargetPlatform == TargetPlatform.android;
+  final supportsDrawingExport = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   var includeDrawings = supportsDrawingExport && settings.includeDrawings;
   var drawingPauseSeconds = settings.drawingPauseSeconds.clamp(1, 5).toInt();
   var outputFormat = 0;

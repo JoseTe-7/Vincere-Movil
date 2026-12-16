@@ -1,9 +1,10 @@
-import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+
+import 'package:vincere_handball/app/ui_kit.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../remote/remote_access_ui.dart';
@@ -13,32 +14,37 @@ import '../server/server_controller.dart';
 String spacedPairingCode(String code) => code.length == 6 ? '${code.substring(0, 3)} ${code.substring(3)}' : code;
 
 /// Opens the quick-invitation card (QR + pairing code) over the camera viewfinder.
-Future<void> showInviteSheet(BuildContext context) => showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 720),
-      builder: (_) => const InviteSheet(),
-    );
+Future<void> showInviteSheet(BuildContext context) =>
+    showAppSheet<void>(context, builder: (_) => const InviteSheet());
 
 /// Quick invitation card of the camera HUD: a large white-framed QR next to the 6-digit code, with
 /// the live viewer count and the remote-access switch below. It replaces the pairing block that
 /// used to sit permanently in the setup panel.
-class InviteSheet extends ConsumerWidget {
+///
+/// A segmented switch picks what the invitation grants. "Viewer" (default, least privilege) carries
+/// no multi-tagger secret: whoever scans it can watch and save clips. "Tagger" adds the team key,
+/// so a second analyst scanning it joins the tagging session and tags alongside the host.
+class InviteSheet extends ConsumerStatefulWidget {
   const InviteSheet({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<InviteSheet> createState() => _InviteSheetState();
+}
+
+class _InviteSheetState extends ConsumerState<InviteSheet> {
+  bool _tagger = false;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final server = ref.watch(cameraServerProvider);
-    final url = server.url;
+    final url = server.urlFor(tagger: _tagger);
 
     final Widget qr = server.running && url != null
         ? ClipRRect(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(kControlRadius),
             child: QrImageView(
               key: const Key('camera-pairing-qr'),
               data: url,
@@ -80,12 +86,12 @@ class InviteSheet extends ConsumerWidget {
           ),
         ),
         IconButton(
-          tooltip: 'Copiar código',
+          tooltip: l10n.l10nFixCameraCopyCode,
           icon: const Icon(Icons.copy_rounded),
           onPressed: () async {
             final messenger = ScaffoldMessenger.of(context);
             await Clipboard.setData(ClipboardData(text: server.code));
-            messenger.showSnackBar(const SnackBar(content: Text('Código copiado')));
+            messenger.showSnackBar(SnackBar(content: Text(l10n.l10nFixCameraCodeCopied)));
           },
         ),
       ]),
@@ -94,6 +100,39 @@ class InviteSheet extends ConsumerWidget {
         avatar: Icon(Icons.people_alt_rounded, size: 18, color: scheme.primary),
         label: Text(l10n.cameraViewersConnected(server.viewers)),
       ),
+      const SizedBox(height: 10),
+      SegmentedButton<bool>(
+        key: const Key('invite-mode'),
+        showSelectedIcon: false,
+        segments: [
+          ButtonSegment(
+            value: false,
+            icon: const Icon(Icons.visibility_outlined, size: 18),
+            label: Text(l10n.multitagFlowInviteViewer),
+          ),
+          ButtonSegment(
+            value: true,
+            icon: const Icon(Icons.groups_rounded, size: 18),
+            label: Text(l10n.multitagFlowInviteTagger),
+            enabled: server.taggerSecret != null,
+          ),
+        ],
+        selected: {_tagger},
+        onSelectionChanged: (v) => setState(() => _tagger = v.first),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        _tagger ? l10n.multitagFlowInviteTaggerHint : l10n.multitagFlowInviteViewerHint,
+        key: const Key('invite-mode-hint'),
+        style: theme.textTheme.bodySmall,
+      ),
+      if (_tagger) ...[
+        const SizedBox(height: 4),
+        Text(
+          l10n.multitagFlowInviteTaggerWarn,
+          style: theme.textTheme.bodySmall?.copyWith(color: scheme.tertiary),
+        ),
+      ],
       const SizedBox(height: 10),
       if (server.error != null)
         Text(l10n.serverStartFailed(server.error!), style: TextStyle(color: scheme.error))
@@ -104,13 +143,25 @@ class InviteSheet extends ConsumerWidget {
       else ...[
         Text(l10n.cameraPairingScanHint, style: theme.textTheme.bodySmall),
         SelectableText(url, key: const Key('camera-pairing-url'), style: theme.textTheme.bodyMedium),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            key: const Key('invite-copy-link'),
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              await Clipboard.setData(ClipboardData(text: url));
+              messenger.showSnackBar(SnackBar(content: Text(l10n.multitagFlowLinkCopied)));
+            },
+            icon: const Icon(Icons.link_rounded, size: 18),
+            label: Text(l10n.multitagFlowCopyLink),
+          ),
+        ),
       ],
     ]);
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(
             l10n.cameraPairingTitle,
             style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
@@ -131,10 +182,9 @@ class InviteSheet extends ConsumerWidget {
             ]);
           }),
           const SizedBox(height: 8),
-          const Divider(),
+          const Divider(height: 1),
           const RemoteAccessSwitch(),
         ]),
-      ),
     );
   }
 }

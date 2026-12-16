@@ -12,6 +12,26 @@ enum ClipMedia {
     let color: Int
   }
 
+  /// When a stroke is shown, on the trimmed-clip axis R (before speed changes). Mirrors the Dart
+  /// `telestratorVisible` rule and Android's `ClipEditExporter.Visibility`: a "window" shows for
+  /// `startMs <= t < endMs` (t is the held frame during a freeze); a "freeze" shows only during the
+  /// hold of the frame at `atMs`. A stroke without visibility is always shown (legacy payloads).
+  struct Visibility: Hashable {
+    let kind: String
+    var startMs: Int64 = 0
+    var endMs: Int64 = 0
+    var atMs: Int64 = 0
+  }
+
+  static func isVisible(_ visibility: Visibility?, sourceMs: Int64, held: Bool) -> Bool {
+    guard let visibility else { return true }
+    switch visibility.kind {
+    case "freeze": return held && sourceMs == visibility.atMs
+    case "window": return sourceMs >= visibility.startMs && sourceMs < visibility.endMs
+    default: return true
+    }
+  }
+
   struct Stroke {
     let color: Int
     let points: [CGPoint]
@@ -27,6 +47,17 @@ enum ClipMedia {
     var anchor: CGPoint? = nil
     var role: String? = nil
     var group: String? = nil
+    /// Temporal telestrator: nil = always visible.
+    var visibility: Visibility? = nil
+    /// Layer model (all optional): layer id, painting order (higher on top) and element kind.
+    var layerId: String? = nil
+    var z: Int = 0
+    var kind: String? = nil
+  }
+
+  /// Bottom-to-top painting order of the layers; stable, so strokes of one layer keep their order.
+  static func orderByZ(_ strokes: [Stroke]) -> [Stroke] {
+    strokes.enumerated().sorted { ($0.element.z, $0.offset) < ($1.element.z, $1.offset) }.map { $0.element }
   }
 
   /// Position of an element over time. Mirrors the Dart `MotionTrack` (see its NATIVE CONTRACT) and
@@ -110,7 +141,7 @@ enum ClipMedia {
   }
 
   /// Splits strokes into static ones and moving elements (own track, or the group master's).
-  private static func splitMotion(_ strokes: [Stroke]) -> (static: [Stroke], moving: [MovingElement]) {
+  private static func splitMotion(_ strokes: [Stroke]) -> (fixed: [Stroke], moving: [MovingElement]) {
     var masters: [String: (track: MotionTrack, startMs: Int64, anchor: CGPoint)] = [:]
     func anchorOf(_ s: Stroke, _ t: MotionTrack) -> CGPoint {
       s.anchor ?? t.keys.first.map { CGPoint(x: $0.x, y: $0.y) } ?? .zero
@@ -147,6 +178,172 @@ enum ClipMedia {
     return (staticStrokes, order.compactMap { moving[$0] })
   }
 
+
+  /// `visibility` entry of a stroke map (`window` with startMs/endMs, `freeze` with atMs).
+  static func parseVisibility(_ v: [String: Any]?) -> Visibility? {
+    guard let v else { return nil }
+    if v["kind"] as? String == "window",
+      let vs = (v["startMs"] as? NSNumber)?.int64Value, let ve = (v["endMs"] as? NSNumber)?.int64Value {
+      return Visibility(kind: "window", startMs: vs, endMs: ve)
+    }
+    if v["kind"] as? String == "freeze", let at = (v["atMs"] as? NSNumber)?.int64Value {
+      return Visibility(kind: "freeze", atMs: at)
+    }
+    return nil
+  }
+
+  /// One stroke map of the channel payload (colour, points, width, opacity, track, anchor, group,
+  /// role). `startMs` is where the element's own clock starts (track `t` is relative to it).
+  /// Returns nil for a stroke without points. Mirrors Android's `TelestratorPayload.parseStroke`.
+  static func parseStroke(
+    _ item: [String: Any], startMs: Int64, visibility: Visibility?,
+    layerId: String? = nil, z: Int? = nil, kind: String? = nil
+  ) -> Stroke? {
+    let color = (item["color"] as? NSNumber)?.intValue ?? 0xffff0000
+    var points: [CGPoint] = []
+    for entry in item["points"] as? [Any] ?? [] {
+      guard let pair = entry as? [Any], pair.count >= 2,
+        let x = (pair[0] as? NSNumber)?.doubleValue, let y = (pair[1] as? NSNumber)?.doubleValue
+      else { continue }
+      points.append(CGPoint(x: min(1, max(0, x)), y: min(1, max(0, y))))
+    }
+    guard !points.isEmpty else { return nil }
+    var stroke = Stroke(color: color, points: points)
+    if let width = (item["width"] as? NSNumber)?.doubleValue, width > 0 { stroke.width = CGFloat(width) }
+    if let opacity = (item["opacity"] as? NSNumber)?.doubleValue { stroke.opacity = CGFloat(min(1, max(0, opacity))) }
+    var keys: [MotionTrack.Key] = []
+    for entry in item["track"] as? [Any] ?? [] {
+      guard let k = entry as? [Any], k.count >= 3,
+        let t = (k[0] as? NSNumber)?.int64Value, let x = (k[1] as? NSNumber)?.doubleValue,
+        let y = (k[2] as? NSNumber)?.doubleValue
+      else { continue }
+      keys.append(MotionTrack.Key(t: t, x: x, y: y))
+    }
+    let track = MotionTrack(keys: keys)
+    if !track.isEmpty { stroke.track = track }
+    if let a = item["anchor"] as? [Any], a.count >= 2,
+      let ax = (a[0] as? NSNumber)?.doubleValue, let ay = (a[1] as? NSNumber)?.doubleValue {
+      stroke.anchor = CGPoint(x: ax, y: ay)
+    }
+    stroke.startMs = startMs
+    stroke.role = item["role"] as? String
+    stroke.group = item["group"] as? String
+    stroke.visibility = visibility
+    // The stroke's own layer fields win; the overlay route passes the layer's as fallback.
+    stroke.layerId = (item["layerId"] as? String) ?? layerId
+    stroke.z = (item["z"] as? NSNumber)?.intValue ?? z ?? 0
+    stroke.kind = (item["kind"] as? String) ?? kind
+    return stroke
+  }
+
+  /// A rasterized layer (text) provided by Dart as a PNG on disk; `x/y/w/h` are fractions of the
+  /// OUTPUT frame (top-left origin). Same visibility semantics as strokes (nil = always visible).
+  /// Mirrors Android's `ClipEditExporter.BitmapLayer`.
+  struct BitmapLayer {
+    let path: String
+    let x: Double
+    let y: Double
+    let w: Double
+    let h: Double
+    var z: Int = 0
+    var layerId: String? = nil
+    var kind: String? = nil
+    var visibility: Visibility? = nil
+  }
+
+  /// Tolerant parser (mirrors `TelestratorPayload.parseBitmap`): nil when the path or rect is
+  /// missing/invalid; unknown fields are ignored. The file itself is checked at load time.
+  static func parseBitmap(_ item: [String: Any]) -> BitmapLayer? {
+    guard let path = item["path"] as? String,
+      !path.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+    func num(_ key: String) -> Double? {
+      guard let v = (item[key] as? NSNumber)?.doubleValue, v.isFinite else { return nil }
+      return v
+    }
+    guard let x = num("x"), let y = num("y"), let w = num("w"), let h = num("h"), w > 0, h > 0
+    else { return nil }
+    return BitmapLayer(
+      path: path, x: x, y: y, w: w, h: h,
+      z: (item["z"] as? NSNumber)?.intValue ?? 0,
+      layerId: item["layerId"] as? String,
+      kind: item["kind"] as? String,
+      visibility: parseVisibility(item["visibility"] as? [String: Any]))
+  }
+
+  static func parseBitmaps(_ raw: Any?) -> [BitmapLayer] {
+    (raw as? [Any] ?? []).compactMap { ($0 as? [String: Any]).flatMap(parseBitmap) }
+  }
+
+  /// Decodes the PNG once and places it (scaled to its normalized rect) over an overlay of
+  /// `width`x`height`. Core Image's origin is bottom-left, hence the inverted y. nil when the file
+  /// is missing or unreadable: that layer is simply omitted.
+  private static func loadBitmapImage(_ layer: BitmapLayer, width: Int, height: Int) -> CIImage? {
+    guard FileManager.default.fileExists(atPath: layer.path),
+      let cg = UIImage(contentsOfFile: layer.path)?.cgImage, cg.width > 0, cg.height > 0
+    else { return nil }
+    let boxW = layer.w * Double(width)
+    let boxH = layer.h * Double(height)
+    let scaleX = CGFloat(boxW / Double(cg.width))
+    let scaleY = CGFloat(boxH / Double(cg.height))
+    let tx = CGFloat(layer.x * Double(width))
+    let ty = CGFloat(Double(height) - (layer.y * Double(height) + boxH))
+    return CIImage(cgImage: cg)
+      .transformed(by: CGAffineTransform(scaleX: scaleX, y: scaleY))
+      .transformed(by: CGAffineTransform(translationX: tx, y: ty))
+  }
+
+  /// Turns the `drawings` of the overlay route (sidecar layers) into temporal strokes plus the
+  /// freeze points that hold the video, on the source axis (the overlay route never trims).
+  /// A `freeze` layer holds its frame (its own hold, else `pauseMs`) and is visible only then; a
+  /// `window` layer never pauses and is visible for `startMs <= t < endMs`, also during a hold.
+  static func drawingPayload(
+    drawings: [[String: Any]], pauseMs: Int64, lengthMs: Int64
+  ) -> (strokes: [Stroke], analysis: Analysis) {
+    var strokes: [Stroke] = []
+    var holds: [Int64: Int64] = [:]
+    for item in drawings {
+      let atRaw = (item["atMs"] as? NSNumber)?.int64Value ?? 0
+      let timing = item["timing"] as? [String: Any]
+      let timingStart = max(0, (timing?["startMs"] as? NSNumber)?.int64Value ?? atRaw)
+      var layer: [Stroke] = []
+      let layerId = item["id"] as? String
+      let layerZ = (item["z"] as? NSNumber)?.intValue
+      let layerKind = item["kind"] as? String
+      let isWindow = (timing?["mode"] as? String) == "window"
+      if isWindow {
+        let rawEnd = (timing?["endMs"] as? NSNumber)?.int64Value ?? 0
+        let end = rawEnd > timingStart ? rawEnd : timingStart + 2500
+        let visibility = Visibility(kind: "window", startMs: timingStart, endMs: end)
+        for case let raw as [String: Any] in item["strokes"] as? [Any] ?? [] {
+          if let stroke = parseStroke(
+            raw, startMs: timingStart, visibility: visibility, layerId: layerId, z: layerZ, kind: layerKind) {
+            layer.append(stroke)
+          }
+        }
+      } else {
+        let at = min(max(atRaw, 0), max(lengthMs, 0))
+        let visibility = Visibility(kind: "freeze", atMs: at)
+        for case let raw as [String: Any] in item["strokes"] as? [Any] ?? [] {
+          // A freeze is a still: its track is ignored (spec section 2), the strokes stay where drawn.
+          if var stroke = parseStroke(
+            raw, startMs: at, visibility: visibility, layerId: layerId, z: layerZ, kind: layerKind) {
+            stroke.track = nil
+            layer.append(stroke)
+          }
+        }
+        guard !layer.isEmpty else { continue }
+        let requested = (item["holdMs"] as? NSNumber)?.int64Value
+          ?? (timing?["freezeMs"] as? NSNumber)?.int64Value ?? pauseMs
+        let hold = min(5000, max(1000, requested))
+        holds[at] = max(holds[at] ?? 0, hold)
+      }
+      strokes.append(contentsOf: layer)
+    }
+    var analysis = Analysis()
+    analysis.freezePoints = holds.keys.sorted().map { FreezePoint(atMs: $0, holdMs: holds[$0] ?? 0) }
+    return (strokes, analysis)
+  }
+
   // Times are relative to the trimmed clip, before speed changes.
   struct SpeedSegment { let startMs: Int64; let endMs: Int64; let rate: Double }
   struct FreezePoint { let atMs: Int64; let holdMs: Int64 }
@@ -156,7 +353,98 @@ enum ClipMedia {
     var isEmpty: Bool { speedSegments.isEmpty && freezePoints.isEmpty }
   }
 
-  private enum Piece {
+  // MARK: Tactical zoom
+  // Mirrors the Dart `zoomRectAt` / `ZoomRegion.fromJson` and Android's `ZoomPlan`; the three share
+  // the vectors in app/test/vectors/zoom_vectors.json. Times are on the trimmed-clip axis (before
+  // speed changes), so they use the same `sourceMs(at:in:)` clock as the drawings.
+
+  /// Crop rectangle in video fractions, top-left origin; aspect locked (`w == h`).
+  struct ZoomRect: Equatable { var x: Double; var y: Double; var w: Double; var h: Double }
+  struct ZoomRegion {
+    let startMs: Int64
+    let endMs: Int64
+    let rect: ZoomRect
+    var easeInMs: Int64 = 300
+    var easeOutMs: Int64 = 300
+  }
+  static let zoomFull = ZoomRect(x: 0, y: 0, w: 1, h: 1)
+  static let zoomMinSize = 0.2
+
+  /// Aspect-locked (larger side wins), at least `zoomMinSize`, inside the frame.
+  static func lockZoomRect(x: Double, y: Double, w: Double, h: Double) -> ZoomRect {
+    let s = min(1, max(zoomMinSize, (w.isFinite && h.isFinite) ? max(w, h) : 1))
+    let nx = min(max(x.isFinite ? x : 0, 0), 1 - s)
+    let ny = min(max(y.isFinite ? y : 0, 0), 1 - s)
+    return ZoomRect(x: nx, y: ny, w: s, h: s)
+  }
+
+  /// Tolerant parser of the optional `zooms` payload: damaged entries are skipped, absent or
+  /// wrong-typed input gives `[]`; the result is sorted and trimmed so regions never overlap.
+  static func parseZooms(_ raw: Any?) -> [ZoomRegion] {
+    guard let list = raw as? [Any] else { return [] }
+    var regions: [ZoomRegion] = []
+    for case let m as [String: Any] in list {
+      func num(_ key: String) -> Double? {
+        guard let v = (m[key] as? NSNumber)?.doubleValue, v.isFinite else { return nil }
+        return v
+      }
+      guard let start = num("startMs"), let end = num("endMs"), end > start,
+        let x = num("x"), let y = num("y"), let w = num("w"), let h = num("h") else { continue }
+      func ease(_ key: String) -> Int64 { min(5000, max(0, Int64(num(key) ?? 300))) }
+      regions.append(ZoomRegion(
+        startMs: Int64(start), endMs: Int64(end), rect: lockZoomRect(x: x, y: y, w: w, h: h),
+        easeInMs: ease("easeInMs"), easeOutMs: ease("easeOutMs")))
+    }
+    regions.sort { ($0.startMs, $0.endMs) < ($1.startMs, $1.endMs) }
+    var out: [ZoomRegion] = []
+    var cursor: Int64 = 0
+    for r in regions {
+      let start = max(r.startMs, cursor)
+      if r.endMs <= start { continue }
+      out.append(ZoomRegion(startMs: start, endMs: r.endMs, rect: r.rect, easeInMs: r.easeInMs, easeOutMs: r.easeOutMs))
+      cursor = r.endMs
+    }
+    return out
+  }
+
+  /// Rectangle shown at `ms` of the trimmed clip: the full frame outside every region, smoothstep
+  /// ease in / hold / ease out inside (eases shrink proportionally when they do not fit).
+  static func zoomRect(at ms: Double, in regions: [ZoomRegion]) -> ZoomRect {
+    for r in regions where ms >= Double(r.startMs) && ms < Double(r.endMs) {
+      let duration = Double(r.endMs - r.startMs)
+      var ein = Double(max(0, r.easeInMs)), eout = Double(max(0, r.easeOutMs))
+      if ein + eout > duration {
+        let k = duration / (ein + eout)
+        ein *= k
+        eout *= k
+      }
+      var u = 1.0
+      if ein > 0 && ms < Double(r.startMs) + ein {
+        u = (ms - Double(r.startMs)) / ein
+      } else if eout > 0 && ms >= Double(r.endMs) - eout {
+        u = 1 - (ms - (Double(r.endMs) - eout)) / eout
+      }
+      u = min(1, max(0, u))
+      let t = u * u * (3 - 2 * u)
+      let f = zoomFull
+      return ZoomRect(
+        x: f.x + (r.rect.x - f.x) * t, y: f.y + (r.rect.y - f.y) * t,
+        w: f.w + (r.rect.w - f.w) * t, h: f.h + (r.rect.h - f.h) * t)
+    }
+    return zoomFull
+  }
+
+  /// Core Image transform that maps the crop `rect` (top-left fractions) of a frame with `extent`
+  /// onto the whole extent. Core Image's origin is bottom-left, hence the inverted y.
+  static func zoomTransform(_ rect: ZoomRect, extent: CGRect) -> CGAffineTransform {
+    let originX = extent.minX + CGFloat(rect.x) * extent.width
+    let originY = extent.minY + CGFloat(1 - rect.y - rect.h) * extent.height
+    return CGAffineTransform(translationX: -originX, y: -originY)
+      .concatenating(CGAffineTransform(scaleX: CGFloat(1 / rect.w), y: CGFloat(1 / rect.h)))
+      .concatenating(CGAffineTransform(translationX: extent.minX, y: extent.minY))
+  }
+
+  enum Piece {
     case play(startMs: Int64, endMs: Int64, rate: Double)
     case freeze(atMs: Int64, holdMs: Int64)
   }
@@ -170,7 +458,7 @@ enum ClipMedia {
   }
 
   /// Splits the trimmed clip at every speed boundary and freeze point.
-  private static func plan(lengthMs: Int64, analysis: Analysis) -> [Piece] {
+  static func plan(lengthMs: Int64, analysis: Analysis) -> [Piece] {
     let segments = analysis.speedSegments.compactMap { s -> SpeedSegment? in
       let a = min(max(s.startMs, 0), lengthMs), b = min(max(s.endMs, 0), lengthMs)
       return b > a && s.rate > 0 ? SpeedSegment(startMs: a, endMs: b, rate: s.rate) : nil
@@ -220,7 +508,18 @@ enum ClipMedia {
         let range = CMTimeRange(start: CMTimeAdd(base, CMTime(milliseconds: a)), duration: CMTime(milliseconds: b - a))
         guard CMTimeCompare(range.duration, .zero) > 0 else { continue }
         try outVideo.insertTimeRange(range, of: videoTrack, at: cursor)
-        if let srcAudio, let outAudio { try? outAudio.insertTimeRange(range, of: srcAudio, at: cursor) }
+        if let srcAudio, let outAudio {
+          // Never ask for audio beyond what the track holds; report a real failure instead of
+          // silently dropping the sound.
+          let audioRange = range.intersection(srcAudio.timeRange)
+          if CMTimeCompare(audioRange.duration, .zero) > 0 {
+            do {
+              try outAudio.insertTimeRange(audioRange, of: srcAudio, at: CMTimeAdd(cursor, CMTimeSubtract(audioRange.start, range.start)))
+            } catch {
+              throw mediaError("No se pudo añadir el audio del recorte: \(error.localizedDescription)")
+            }
+          }
+        }
         let outSeconds = Double(b - a) / 1000.0 / rate
         let outDuration = CMTime(seconds: outSeconds, preferredTimescale: 600)
         if abs(rate - 1) > 0.0001 {
@@ -249,6 +548,24 @@ enum ClipMedia {
   private static func sourceMs(at seconds: Double, in timeline: [TimelineEntry]) -> Double {
     guard let entry = timeline.last(where: { $0.outStart <= seconds + 1e-6 }) ?? timeline.first else { return 0 }
     return entry.srcStartMs + max(0, seconds - entry.outStart) * 1000.0 * entry.rate
+  }
+
+  /// True while the entry under `seconds` is a held (frozen) frame.
+  private static func isHeld(at seconds: Double, in timeline: [TimelineEntry]) -> Bool {
+    guard let entry = timeline.last(where: { $0.outStart <= seconds + 1e-6 }) ?? timeline.first else { return false }
+    return entry.rate == 0
+  }
+
+  /// Composites a moving element's layer translated to where its track puts it at `ms`.
+  private static func placeMoving(
+    _ element: MovingElement, _ layer: CIImage, ms: Int64, extent: CGRect, width: Int, height: Int, over frame: CIImage
+  ) -> CIImage {
+    let pos = element.track.at(ms - element.startMs)
+    let dx = CGFloat((pos.x - Double(element.anchor.x)) * Double(width))
+    let dy = CGFloat((pos.y - Double(element.anchor.y)) * Double(height))
+    // Core Image's origin is bottom-left, so a downward move is a negative y translation.
+    return layer.transformed(by: CGAffineTransform(translationX: extent.minX + dx, y: extent.minY - dy))
+      .composited(over: frame)
   }
 
   static func thumbnail(videoPath: String, outputPath: String, result: @escaping FlutterResult) {
@@ -287,6 +604,8 @@ enum ClipMedia {
     notesAfterClip: Bool,
     showTitle: Bool,
     showTags: Bool,
+    drawings: [[String: Any]] = [],
+    drawingPauseSeconds: Int = 3,
     includeWatermark: Bool = true,
     notesTemplate: String = "tactical_board",
     notesBackgroundColor: Int = Int(0xff071426),
@@ -294,6 +613,7 @@ enum ClipMedia {
     notesTextColor: Int = Int(0xffeaf2fa),
     notesBackgroundImagePath: String? = nil,
     notesLogoPath: String? = nil,
+    bitmaps: [BitmapLayer] = [],
     result: @escaping FlutterResult
   ) {
     DispatchQueue.global(qos: .userInitiated).async {
@@ -370,18 +690,58 @@ enum ClipMedia {
         }
         if let notesPath, !notesAfterClip { sequence.append(notesPath) }
 
+        // Telestrator layers (spec section 4): freeze layers hold their frame, window layers follow
+        // their time range. The whole clip is rendered (no trim), so the R axis is the source axis.
+        var drawingStrokes: [Stroke] = []
+        var drawingAnalysis: Analysis?
+        var clipLengthMs: Int64?
+        var drawingBitmaps: [BitmapLayer] = []
+        if !drawings.isEmpty || !bitmaps.isEmpty {
+          let asset = AVURLAsset(url: source)
+          let seconds = CMTimeGetSeconds(asset.duration)
+          guard seconds.isFinite, seconds > 0 else {
+            throw mediaError("No se pudo determinar la duración del vídeo para insertar los dibujos")
+          }
+          let length = Int64(seconds * 1000)
+          let pauseMs = Int64(min(5, max(1, drawingPauseSeconds))) * 1000
+          let payload = drawingPayload(drawings: drawings, pauseMs: pauseMs, lengthMs: length)
+          // A `freeze` bitmap holds its frame like a freeze drawing (clamped to the clip); a hold that
+          // already exists at that instant is reused.
+          var analysis = payload.analysis
+          var layers: [BitmapLayer] = []
+          for var layer in bitmaps {
+            if let v = layer.visibility, v.kind == "freeze" {
+              let at = min(max(v.atMs, 0), length)
+              layer.visibility = Visibility(kind: "freeze", atMs: at)
+              if !analysis.freezePoints.contains(where: { $0.atMs == at }) {
+                analysis.freezePoints.append(FreezePoint(atMs: at, holdMs: pauseMs))
+              }
+            }
+            layers.append(layer)
+          }
+          analysis.freezePoints.sort { $0.atMs < $1.atMs }
+          if !payload.strokes.isEmpty || !layers.isEmpty {
+            drawingStrokes = payload.strokes
+            drawingAnalysis = analysis
+            drawingBitmaps = layers
+            clipLengthMs = length
+          }
+        }
+
         var clipPath = input
-        if includeWatermark || (showTitle && !title.isEmpty) || (showTags && !tags.isEmpty) {
+        if includeWatermark || (showTitle && !title.isEmpty) || (showTags && !tags.isEmpty) || clipLengthMs != nil {
           let renderedURL = work.appendingPathComponent("clip-overlay.mp4")
           try renderOverlayVideo(
             inputPath: input,
             outputURL: renderedURL,
             title: showTitle ? title : "",
             tags: showTags ? tags : [],
-            strokes: [],
-            startMs: nil,
-            endMs: nil,
-            includeWatermark: includeWatermark)
+            strokes: drawingStrokes,
+            startMs: clipLengthMs == nil ? nil : 0,
+            endMs: clipLengthMs,
+            includeWatermark: includeWatermark,
+            analysis: drawingAnalysis,
+            bitmaps: drawingBitmaps)
           clipPath = renderedURL.path
         }
         sequence.append(clipPath)
@@ -412,6 +772,8 @@ enum ClipMedia {
     strokes: [Stroke],
     includeWatermark: Bool = true,
     analysis: Analysis? = nil,
+    bitmaps: [BitmapLayer] = [],
+    zooms: [ZoomRegion] = [],
     result: @escaping FlutterResult
   ) {
     DispatchQueue.global(qos: .userInitiated).async {
@@ -426,7 +788,9 @@ enum ClipMedia {
           startMs: startMs,
           endMs: endMs,
           includeWatermark: includeWatermark,
-          analysis: analysis)
+          analysis: analysis,
+          bitmaps: bitmaps,
+          zooms: zooms)
         try verifyOutput(output)
         DispatchQueue.main.async { result(output) }
       } catch {
@@ -465,7 +829,9 @@ enum ClipMedia {
     endMs: Int64?,
     includeWatermark: Bool = true,
     customLogoPath: String? = nil,
-    analysis: Analysis? = nil
+    analysis: Analysis? = nil,
+    bitmaps: [BitmapLayer] = [],
+    zooms: [ZoomRegion] = []
   ) throws {
     if includeWatermark && brandMark() == nil {
       throw mediaError("No se pudo cargar el logo oficial de VincereHandball")
@@ -485,17 +851,59 @@ enum ClipMedia {
     let height = max(2, Int(abs(natural.height).rounded(.up)))
     // Moving elements (dynamic telestrator) are drawn once into their own layer and translated per
     // frame; everything else stays in the single static overlay, so without tracks nothing changes.
-    let split = splitMotion(strokes)
+    // Strokes with a `visibility` (temporal layers) are evaluated per frame; the rest keep the
+    // original path, so a payload without visibility renders exactly as before.
+    // Strokes are painted bottom to top by layer z (stable), like the editor preview. Fixed strokes
+    // (no visibility) stay under the temporal layers, which are stacked by their lowest z.
+    let strokes = orderByZ(strokes)
+    let split = splitMotion(strokes.filter { $0.visibility == nil })
+    var temporalKeys: [Visibility] = []
+    for stroke in strokes {
+      if let v = stroke.visibility, !temporalKeys.contains(v) { temporalKeys.append(v) }
+    }
     let overlaySize = CGSize(width: CGFloat(width), height: CGFloat(height))
+    // Every overlay bitmap (static, moving and temporal layers) is rasterised at most ~1920 px on the
+    // long side and scaled back up in Core Image, so many layers do not each hold a full-resolution bitmap.
+    let layerCap = 1920.0
+    let layerScale = min(1.0, layerCap / Double(max(width, height)))
+    let layerSize = CGSize(width: max(2, (Double(width) * layerScale).rounded()), height: max(2, (Double(height) * layerScale).rounded()))
+    func scaledCI(_ image: UIImage) -> CIImage? {
+      guard let ci = CIImage(image: image) else { return nil }
+      return layerScale < 1
+        ? ci.transformed(by: CGAffineTransform(scaleX: overlaySize.width / layerSize.width, y: overlaySize.height / layerSize.height))
+        : ci
+    }
     let overlayImage = makeOverlayImage(
-      size: overlaySize, title: title, tags: tags,
-      strokes: split.static, includeWatermark: includeWatermark, customLogoPath: customLogoPath)
-    let overlayCI = CIImage(image: overlayImage)
+      size: layerSize, title: title, tags: tags,
+      strokes: split.fixed, includeWatermark: includeWatermark, customLogoPath: customLogoPath)
+    let overlayCI = scaledCI(overlayImage)
     let movingLayers: [(element: MovingElement, image: CIImage)] = split.moving.compactMap { element in
       let layer = makeOverlayImage(
-        size: overlaySize, title: "", tags: [], strokes: element.strokes, includeWatermark: false)
-      return CIImage(image: layer).map { (element, $0) }
+        size: layerSize, title: "", tags: [], strokes: element.strokes, includeWatermark: false)
+      return scaledCI(layer).map { (element, $0) }
     }
+    func temporalLayer(_ layerStrokes: [Stroke]) -> CIImage? {
+      scaledCI(makeOverlayImage(size: layerSize, title: "", tags: [], strokes: layerStrokes, includeWatermark: false))
+    }
+    let temporalLayers: [(visibility: Visibility, still: CIImage?, moving: [(element: MovingElement, image: CIImage)])] =
+      temporalKeys.map { key in
+        let parts = splitMotion(strokes.filter { $0.visibility == key })
+        let still: CIImage? = parts.fixed.isEmpty ? nil : temporalLayer(parts.fixed)
+        let moving: [(element: MovingElement, image: CIImage)] = parts.moving.compactMap { element in
+          temporalLayer(element.strokes).map { (element, $0) }
+        }
+        return (key, still, moving)
+      }
+    // Rasterized text layers: decoded once, positioned in the output frame, painted by z between the
+    // stroke stages below. Missing/unreadable PNGs are skipped. The CIImages (and their CGImages)
+    // live only as long as this export's handler, so nothing is retained after it finishes.
+    let bitmapLayers: [(z: Int, visibility: Visibility?, image: CIImage)] = bitmaps.enumerated()
+      .sorted { ($0.element.z, $0.offset) < ($1.element.z, $1.offset) }
+      .compactMap { entry -> (z: Int, visibility: Visibility?, image: CIImage)? in
+        loadBitmapImage(entry.element, width: width, height: height).map { (z: entry.element.z, visibility: entry.element.visibility, image: $0) }
+      }
+    let movingZ: [Int] = movingLayers.map { $0.element.strokes.map { $0.z }.min() ?? 0 }
+    let temporalZ: [Int] = temporalKeys.map { key in strokes.filter { $0.visibility == key }.map { $0.z }.min() ?? 0 }
 
     // Speed segments and freezes need a composition; the trim is then baked into it.
     var workAsset: AVAsset = asset
@@ -503,6 +911,7 @@ enum ClipMedia {
     let activeAnalysis = analysis.flatMap { $0.isEmpty ? nil : $0 }
     let hasTimeEffects = !(activeAnalysis?.speedSegments.isEmpty ?? true) || !(activeAnalysis?.freezePoints.isEmpty ?? true)
     if let activeAnalysis, hasTimeEffects, let startMs, let endMs {
+      guard asset.duration.isNumeric else { throw mediaError("No se pudo determinar la duración del vídeo") }
       let cap = min(CMTimeGetSeconds(asset.duration) * 1000, Double(endMs))
       let clampedEnd = max(startMs + 1, Int64(cap))
       let built = try buildAnalysisComposition(
@@ -523,17 +932,49 @@ enum ClipMedia {
           frame = overlayCI.transformed(by: CGAffineTransform(translationX: extent.minX, y: extent.minY))
             .composited(over: frame)
         }
-        if !movingLayers.isEmpty {
+        if !movingLayers.isEmpty || !temporalLayers.isEmpty || !bitmapLayers.isEmpty {
           // Source time on the trimmed clip's timeline; a held frame advances at rate 0, so moving
           // elements stay put while the picture is frozen.
-          let ms = Int64(sourceMs(at: request.compositionTime.seconds, in: frameTimeline))
-          for (element, layer) in movingLayers {
-            let pos = element.track.at(ms - element.startMs)
-            let dx = (pos.x - Double(element.anchor.x)) * Double(width)
-            let dy = (pos.y - Double(element.anchor.y)) * Double(height)
-            // Core Image's origin is bottom-left, so a downward move is a negative y translation.
-            frame = layer.transformed(by: CGAffineTransform(translationX: extent.minX + dx, y: extent.minY - dy))
-              .composited(over: frame)
+          let seconds = request.compositionTime.seconds
+          let ms = Int64(sourceMs(at: seconds, in: frameTimeline))
+          let heldNow = isHeld(at: seconds, in: frameTimeline)
+          // Bitmap layers go on top of every stage whose z is not above theirs (bottom to top).
+          var bitmapIndex = 0
+          func paintBitmaps(below z: Int?, _ target: inout CIImage) {
+            while bitmapIndex < bitmapLayers.count, z == nil || bitmapLayers[bitmapIndex].z < z! {
+              let item = bitmapLayers[bitmapIndex]
+              bitmapIndex += 1
+              guard isVisible(item.visibility, sourceMs: ms, held: heldNow) else { continue }
+              target = item.image.transformed(by: CGAffineTransform(translationX: extent.minX, y: extent.minY))
+                .composited(over: target)
+            }
+          }
+          for (index, (element, layer)) in movingLayers.enumerated() {
+            paintBitmaps(below: movingZ[index], &frame)
+            frame = placeMoving(element, layer, ms: ms, extent: extent, width: width, height: height, over: frame)
+          }
+          if !temporalLayers.isEmpty {
+            let held = heldNow
+            for (index, layer) in temporalLayers.enumerated() where isVisible(layer.visibility, sourceMs: ms, held: held) {
+              paintBitmaps(below: temporalZ[index], &frame)
+              if let still = layer.still {
+                frame = still.transformed(by: CGAffineTransform(translationX: extent.minX, y: extent.minY))
+                  .composited(over: frame)
+              }
+              for (element, image) in layer.moving {
+                frame = placeMoving(element, image, ms: ms, extent: extent, width: width, height: height, over: frame)
+              }
+            }
+          }
+          paintBitmaps(below: nil, &frame)
+        }
+        if !zooms.isEmpty {
+          // The frame already holds the video plus every drawing and text, so they zoom with it.
+          // Same clock as the layers above (trimmed axis, rate 0 while a frame is held).
+          let zoomMs = sourceMs(at: request.compositionTime.seconds, in: frameTimeline)
+          let rect = zoomRect(at: zoomMs, in: zooms)
+          if rect != zoomFull {
+            frame = frame.transformed(by: zoomTransform(rect, extent: extent)).cropped(to: extent)
           }
         }
         request.finish(with: frame, context: nil)

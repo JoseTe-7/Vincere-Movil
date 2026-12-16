@@ -88,6 +88,10 @@ class FrameTimeline {
     return lo;
   }
 
+  /// Whole-millisecond start of the frame shown at [positionMs] (floor, like [seekTarget] for
+  /// [SeekRule.atOrAfter]). Used to align persisted times to the frame grid.
+  int alignMs(int positionMs) => _startsUs[indexAt(Duration(milliseconds: positionMs))] ~/ 1000;
+
   /// [frame] moved by [delta] frames, kept inside the clip.
   int step(int frame, int delta) => (frame + delta).clamp(0, length - 1);
 

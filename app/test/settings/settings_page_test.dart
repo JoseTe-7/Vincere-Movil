@@ -24,7 +24,9 @@ Future<SharedPreferences> _pumpViewer(WidgetTester tester, {Capabilities caps = 
     child: const VincereHandballApp(),
   ));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Configuración'));
+  await tester.tap(find.byTooltip('Open navigation'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Settings'));
   await tester.pumpAndSettle();
   return prefs;
 }
@@ -71,7 +73,7 @@ void main() {
     await tester.tap(find.byTooltip('Volver'));
     await tester.pumpAndSettle();
     expect(find.text('Ajustes'), findsNothing);
-    expect(find.text('Configuración'), findsOneWidget);
+    expect(find.byKey(const Key('home-greeting')), findsOneWidget);
   });
 
   testWidgets('the permissions section lists the critical permissions', (tester) async {
@@ -86,7 +88,7 @@ void main() {
   });
 
   testWidgets('web hides storage usage', (tester) async {
-    await _pumpViewer(tester, caps: Capabilities.web);
+    await _pumpViewer(tester, caps: Capabilities.lanViewer);
     expect(find.text('Settings'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const ValueKey('settings-section-recording')));
     await tester.tap(find.byKey(const ValueKey('settings-section-recording')));

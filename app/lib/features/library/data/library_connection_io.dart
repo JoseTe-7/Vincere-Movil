@@ -4,3 +4,5 @@ import 'package:path_provider/path_provider.dart';
 
 QueryExecutor openLibraryConnection() =>
     driftDatabase(name: 'library', native: const DriftNativeOptions(databaseDirectory: getApplicationSupportDirectory));
+
+const libraryStorageSupported = true;

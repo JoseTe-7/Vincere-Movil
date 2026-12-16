@@ -25,11 +25,12 @@ class TagButton extends StatelessWidget {
           minimumSize: large ? const Size(112, 56) : const Size(72, 48),
           padding: large ? const EdgeInsets.symmetric(horizontal: 20) : null,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          side: BorderSide(color: tag.colour, width: selected ? 3 : 1.5),
-          backgroundColor: selected ? tag.colour.withValues(alpha: 0.25) : null,
+          side: BorderSide.none,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
+          backgroundColor: tag.colour.withValues(alpha: selected ? 0.32 : 0.14),
         ),
         onPressed: onPressed,
-        icon: Icon(Icons.circle, size: large ? 18 : 14, color: tag.colour),
+        icon: Icon(selected ? Icons.check_circle : Icons.circle, size: large ? 18 : 14, color: tag.colour),
         label: Text(
           tag.label(AppLocalizations.of(context)),
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: large ? 18 : null),
@@ -71,7 +72,7 @@ Future<bool> showClipTagPicker(BuildContext context, String requestId, {ClipLabe
                         FilterChip(
                           key: ValueKey('clip-tag-select-${tag.id}'),
                           selected: selected.contains(tag.id),
-                          avatar: Icon(Icons.circle, size: 14, color: tag.colour),
+                          avatar: Icon(Icons.circle, size: 18, color: tag.colour),
                           label: Text(tag.label(l10n)),
                           onSelected: (value) => setSheetState(() {
                             if (value) {
@@ -220,7 +221,7 @@ class _PanelState extends ConsumerState<_Panel> {
                     FilterChip(
                       key: ValueKey('tag-${tag.id}'),
                       selected: _selected.contains(tag.id),
-                      avatar: Icon(Icons.circle, size: 15, color: tag.colour),
+                      avatar: Icon(Icons.circle, size: 18, color: tag.colour),
                       label: Text(tag.label(l10n)),
                       onSelected: (selected) => setState(() {
                         if (selected) {
@@ -245,7 +246,7 @@ class _PanelState extends ConsumerState<_Panel> {
                 for (final rating in ClipRating.values)
                   ChoiceChip(
                     key: ValueKey('tag-panel-rating-${rating.name}'),
-                    avatar: Icon(ratingIcon(rating), size: 17, color: ratingColor(context, rating)),
+                    avatar: Icon(ratingIcon(rating), size: 18, color: ratingColor(context, rating)),
                     label: Text(rating.label),
                     selected: ref.watch(clipMetaProvider.select((m) => m[widget.requestId]?.rating)) == rating,
                     onSelected: (value) {

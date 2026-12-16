@@ -66,6 +66,32 @@ class AppTaggerSink implements TaggerSink {
   /// A clip can reach this device after its tags did; the library write is retried a few times.
   final List<Duration> retryDelays;
 
+  bool _closed = false;
+  final _waits = <Timer, Completer<bool>>{};
+
+  /// Stops the pending retries (their timers are cancelled, not left to fire after the dispose).
+  void dispose() {
+    _closed = true;
+    for (final e in _waits.entries.toList()) {
+      e.key.cancel();
+      if (!e.value.isCompleted) e.value.complete(false);
+    }
+    _waits.clear();
+  }
+
+  /// Waits [d]; false when the sink was disposed meanwhile.
+  Future<bool> _wait(Duration d) {
+    if (_closed) return Future.value(false);
+    final done = Completer<bool>();
+    late final Timer t;
+    t = Timer(d, () {
+      _waits.remove(t);
+      done.complete(!_closed);
+    });
+    _waits[t] = done;
+    return done.future;
+  }
+
   @override
   Future<void> applyRemote(TagEvent event, {required bool present, TagEvent? addedBy}) async {
     final key = event.clipKey;
@@ -106,7 +132,7 @@ class AppTaggerSink implements TaggerSink {
   Future<void> ownAcked(TagEvent event, int hostSeq) async {
     final tagId = event.tagId;
     if (tagId == null || event.kind != TagEventKind.tagAdd) return;
-    await _withClip(event, (db, clipId) => db.stampTagEvent(clipId, tagId, eventId: event.id, hostSeq: hostSeq));
+    await _withClip(event, (db, clipId) => db.stampTagEvent(clipId, tagId, eventId: event.id, hostSeq: hostSeq), op: 'stamp');
   }
 
   void _learnLabel(TagEvent e) {
@@ -120,28 +146,101 @@ class AppTaggerSink implements TaggerSink {
     _ref.read(knownLabelsProvider.notifier).addAll({id: ViewerTag(id: id, name: name, color: color)});
   }
 
-  Future<void> _withClip(TagEvent event, Future<void> Function(LibraryDatabase db, String clipId) run) async {
-    if (!_ref.read(libraryEnabledProvider)) return;
+  /// Library writes that did not land (the clip never showed up, or the write failed), by
+  /// operation. The tag is already in memory, so they are surfaced ([taggerUnsavedProvider]) and
+  /// retried by [retryUnsaved] instead of being dropped silently.
+  final _unsaved = <String, _UnsavedWrite>{};
+
+  int get unsavedCount => _unsaved.length;
+
+  Future<void> _withClip(
+    TagEvent event,
+    Future<void> Function(LibraryDatabase db, String clipId) run, {
+    String op = 'clip',
+  }) async {
+    final opKey = '$op|${event.clipKey}|${event.tagId ?? ''}';
+    final result = await _tryWrite(event, run, retryDelays);
+    if (result == _Write.cancelled) return;
+    if (result == _Write.saved) {
+      if (_unsaved.remove(opKey) != null) _publishUnsaved();
+    } else {
+      _unsaved[opKey] = _UnsavedWrite(event, run, op);
+      _publishUnsaved();
+    }
+  }
+
+  Future<_Write> _tryWrite(
+    TagEvent event,
+    Future<void> Function(LibraryDatabase db, String clipId) run,
+    List<Duration> delays,
+  ) async {
+    if (!_ref.read(libraryEnabledProvider)) return _Write.saved; // Nothing to write to.
     final db = _ref.read(libraryDatabaseProvider);
     final key = event.clipKey;
-    for (var attempt = 0; attempt <= retryDelays.length; attempt++) {
+    for (var attempt = 0; attempt <= delays.length; attempt++) {
+      if (_closed) return _Write.cancelled;
       try {
         final clipId = await db.clipIdForRequest(key) ?? (event.clipId == null ? null : await db.clipIdForRequest(event.clipId!));
         if (clipId != null) {
           await run(db, clipId);
-          return;
+          return _Write.saved;
         }
       } catch (e) {
         debugPrint('multitag library write failed: $e');
-        return;
+        return _closed ? _Write.cancelled : _Write.failed;
       }
-      if (attempt == retryDelays.length) return;
-      await Future<void>.delayed(retryDelays[attempt]);
+      if (attempt == delays.length) break;
+      if (!await _wait(delays[attempt])) return _Write.cancelled;
     }
+    return _closed ? _Write.cancelled : _Write.failed;
+  }
+
+  /// Tries the writes that failed once more (one attempt each, no waiting). Call when the clip
+  /// may exist now: a reconnect, or the user pressing retry.
+  Future<void> retryUnsaved() async {
+    for (final entry in _unsaved.entries.toList()) {
+      if (_closed) return;
+      final w = entry.value;
+      final result = await _tryWrite(w.event, w.run, const []);
+      if (result == _Write.saved) _unsaved.remove(entry.key);
+    }
+    _publishUnsaved();
+  }
+
+  void _publishUnsaved() {
+    if (_closed) return;
+    _ref.read(taggerUnsavedProvider.notifier).set({for (final w in _unsaved.values) w.event.clipKey});
   }
 }
 
-final taggerSinkProvider = Provider.autoDispose<TaggerSink>((ref) => AppTaggerSink(ref));
+enum _Write { saved, failed, cancelled }
+
+class _UnsavedWrite {
+  const _UnsavedWrite(this.event, this.run, this.op);
+
+  final TagEvent event;
+  final Future<void> Function(LibraryDatabase db, String clipId) run;
+  final String op;
+}
+
+/// Clips (by request id) whose remote tags are shown but could not be saved to the library.
+class TaggerUnsavedNotifier extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void set(Set<String> keys) {
+    if (keys.length == state.length && keys.containsAll(state)) return;
+    state = keys;
+  }
+}
+
+final taggerUnsavedProvider = NotifierProvider<TaggerUnsavedNotifier, Set<String>>(TaggerUnsavedNotifier.new);
+
+final taggerSinkProvider = Provider.autoDispose<AppTaggerSink>((ref) {
+  final sink = AppTaggerSink(ref);
+  ref.onDispose(sink.dispose);
+  return sink;
+});
 final taggerStoreProvider = Provider<TaggerStateStore>((ref) => PrefsTaggerStore(ref));
 
 /// The viewer's [SessionLink] seen as a [TaggerTransport].

@@ -19,3 +19,12 @@ class _ThumbnailPlaceholder extends StatelessWidget {
         child: Center(child: Icon(Icons.movie_outlined, color: Theme.of(context).colorScheme.onSurfaceVariant)),
       );
 }
+
+/// No native thumbnailer on this platform.
+Future<String?> generateClipThumbnailTo(
+  String videoPath,
+  String outputPath, {
+  int maxEdge = 320,
+  int quality = 70,
+}) async =>
+    null;

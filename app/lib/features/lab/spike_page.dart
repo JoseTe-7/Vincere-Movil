@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:replay_capture_android/replay_capture_android.dart';
 
+import '../../app/ui_kit.dart';
 import '../../l10n/app_localizations.dart';
 import 'spike_server.dart';
 
@@ -180,11 +181,14 @@ class _SpikePageState extends State<SpikePage> {
       padding: const EdgeInsets.all(12),
       children: [
         Row(children: [
-          Text('${l10n.labProfileLabel}: '),
-          DropdownButton<String>(
-            value: _profileId,
-            items: [for (final p in _profiles) DropdownMenuItem(value: p.id, child: Text(p.id))],
-            onChanged: session == null ? (id) => setState(() => _profileId = id) : null,
+          Flexible(
+            child: PickerField<String>(
+              label: l10n.labProfileLabel,
+              items: [for (final p in _profiles) PickerItem<String>(value: p.id, label: p.id)],
+              selected: _profileId,
+              enabled: session == null,
+              onChanged: (id) => setState(() => _profileId = id),
+            ),
           ),
           const Spacer(),
           FilledButton(

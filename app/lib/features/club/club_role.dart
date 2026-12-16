@@ -6,7 +6,10 @@ enum ClubRole {
   headCoach,
   assistantCoach,
   analyst,
-  goalkeeperCoach;
+  goalkeeperCoach,
+
+  /// Added last: the database stores the enum by name, so existing rows are unaffected.
+  monitor;
 
   /// The club role that matches a device profile's [StaffRole]. A fitness coach has no role of
   /// their own and counts as an assistant.

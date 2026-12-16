@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:replay_protocol/replay_protocol.dart';
 
+import '../../../app/theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../recording/recording_widgets.dart';
 import '../data/session_link.dart';
@@ -48,8 +49,6 @@ String _problemText(AppLocalizations l10n, CameraProblem p, CameraStatus? s) => 
 class CameraStatusIndicator extends ConsumerWidget {
   const CameraStatusIndicator({super.key});
 
-  static const okColor = Color(0xFF43A047);
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -59,7 +58,7 @@ class CameraStatusIndicator extends ConsumerWidget {
     final (color, text) = health.connecting
         ? (scheme.outline, l10n.viewerLinkConnecting)
         : health.ok
-            ? (okColor, l10n.viewerStatusRec)
+            ? (VincerePalette.of(context).success, l10n.viewerStatusRec)
             : (scheme.error, _problemText(l10n, health.problems.first, link?.status));
     final more = health.problems.length > 1 ? ' +${health.problems.length - 1}' : '';
     return Tooltip(

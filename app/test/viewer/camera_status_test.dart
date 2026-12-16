@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vincere_handball/app/theme.dart';
 import 'package:vincere_handball/features/viewer/data/session_link.dart';
 import 'package:vincere_handball/features/viewer/ui/camera_status.dart';
 import 'package:vincere_handball/features/viewer/viewer_providers.dart';
@@ -62,7 +63,7 @@ void main() {
     await tester.pumpWidget(_app(_link(LinkPhase.connected, _status(battery: 80, plugged: true))));
     expect(find.text('REC'), findsOneWidget);
     final dot = tester.widget<Icon>(find.byIcon(Icons.fiber_manual_record));
-    expect(dot.color, CameraStatusIndicator.okColor);
+    expect(dot.color, VincerePalette.of(tester.element(find.byType(CameraStatusIndicator))).success);
 
     await tester.tap(find.byKey(const ValueKey('viewer-status')));
     await tester.pumpAndSettle();

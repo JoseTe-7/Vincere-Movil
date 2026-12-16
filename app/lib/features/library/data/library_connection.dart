@@ -4,3 +4,6 @@ import 'library_connection_io.dart' if (dart.library.js_interop) 'library_connec
 
 /// The library database file, `<app files>/library.sqlite` (Android). Web has no library (D15).
 QueryExecutor openLibraryConnection() => platform.openLibraryConnection();
+
+/// Whether [openLibraryConnection] works on this build.
+const bool isLibraryStorageSupported = platform.libraryStorageSupported;

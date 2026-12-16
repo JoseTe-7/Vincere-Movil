@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/vincere_app_bar.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/data/clip_meta.dart';
 import '../library/labels.dart';
@@ -65,7 +66,7 @@ class _DossierClipPickerState extends ConsumerState<DossierClipPicker> {
     final already = {for (final i in widget.dossier.items) i.clipId};
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: VincereAppBar(
         title: const Text('Añadir clips'),
         actions: [
           if (!_filter.isEmpty)
@@ -166,7 +167,7 @@ class _DossierClipPickerState extends ConsumerState<DossierClipPicker> {
                       padding: const EdgeInsetsDirectional.only(end: 8),
                       child: FilterChip(
                         key: ValueKey('dossier-rating-${rating.name}'),
-                        avatar: Icon(ratingIcon(rating), size: 16, color: ratingColor(context, rating)),
+                        avatar: Icon(ratingIcon(rating), size: 18, color: ratingColor(context, rating)),
                         label: Text(rating.label),
                         selected: _filter.ratings.contains(rating),
                         onSelected: (_) => _update(_filter.copyWith(ratings: toggled(_filter.ratings, rating))),

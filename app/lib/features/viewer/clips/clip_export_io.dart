@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'clip_export.dart';
 import 'clip_drawings.dart';
+import 'telestrator_bitmaps.dart';
 import 'clip_store.dart';
 import 'gallery_save_access.dart';
 
@@ -38,14 +39,22 @@ Future<File> _renderOverlay(
 }) async {
   final source = clip.filePath ?? (throw StateError('Clip ${clip.clipId} has no file'));
   final drawings = includeDrawings ? await ClipDrawingsStore.load(source) : const <Map<String, dynamic>>[];
-  if (!includeWatermark && introVideoPaths.isEmpty && !(showTitle || showTags) && !(includeNotesSlide && notes.trim().isNotEmpty) && drawings.isEmpty) {
-    return File(source);
-  }
-  final dir = await Directory('${(await getTemporaryDirectory()).path}/clip_export').create(recursive: true);
-  final safeName = p.basename(fileName);
-  final output = '${dir.path}/${DateTime.now().microsecondsSinceEpoch}_$safeName';
+  // Text layers are rasterised in Dart and sent as `bitmaps` beside `drawings`.
+  TelestratorBitmaps bitmaps = TelestratorBitmaps.empty;
+  var hasDrawings = drawings.isNotEmpty;
+  String output = '';
   try {
-    await _channel.invokeMethod<void>('overlay', {
+    if (includeDrawings) {
+      bitmaps = await telestratorBitmapsForClip(source, await ClipDrawingsStore.loadElements(source));
+    }
+    hasDrawings = drawings.isNotEmpty || !bitmaps.isEmpty;
+    if (!includeWatermark && introVideoPaths.isEmpty && !(showTitle || showTags) && !(includeNotesSlide && notes.trim().isNotEmpty) && !hasDrawings) {
+      return File(source);
+    }
+    final dir = await Directory('${(await getTemporaryDirectory()).path}/clip_export').create(recursive: true);
+    final safeName = p.basename(fileName);
+    output = '${dir.path}/${DateTime.now().microsecondsSinceEpoch}_$safeName';
+    final arguments = <String, Object?>{
       'input': source,
       'output': output,
       'title': title,
@@ -64,15 +73,19 @@ Future<File> _renderOverlay(
       'notesTextColor': notesTextColor,
       'notesBackgroundImagePath': notesBackgroundImagePath,
       'notesLogoPath': notesLogoPath,
-    });
+    };
+    bitmaps.addTo(arguments);
+    await _channel.invokeMethod<void>('overlay', arguments);
     final rendered = File(output);
     if (await rendered.exists() && await rendered.length() > 0) return rendered;
     throw FileSystemException('El renderizador no ha generado el vídeo exportado.', output);
   } catch (error, stackTrace) {
     debugPrint('VincereHandball: error al renderizar las herramientas del clip: $error\n$stackTrace');
     // An explicitly selected intro must never be silently omitted from an export.
-    if (includeWatermark || introVideoPaths.isNotEmpty || showTitle || showTags || (includeNotesSlide && notes.trim().isNotEmpty) || drawings.isNotEmpty) rethrow;
+    if (includeWatermark || introVideoPaths.isNotEmpty || showTitle || showTags || (includeNotesSlide && notes.trim().isNotEmpty) || hasDrawings) rethrow;
     // Never make an existing recording unavailable because the optional overlay renderer failed.
+  } finally {
+    await bitmaps.dispose();
   }
   // Safe fallback: export the original recording unchanged instead of failing or losing it.
   return File(source);

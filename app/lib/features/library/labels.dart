@@ -1,6 +1,7 @@
 import '../../l10n/app_localizations.dart';
 import 'data/library_database.dart';
 import 'data/templates.dart';
+import 'data/clip_meta.dart';
 
 /// The localized name of a built-in tag (`football.tag.goal`, `hockey.cat.attack`)
 /// or of the Viewer's original default tags (`good`, `bad`, `other`); null for any other id.
@@ -59,3 +60,9 @@ TemplateSpec resolveTemplateNames(AppLocalizations l10n, TemplateSpec spec) {
     tags: [for (final t in spec.tags) resolve(t)],
   );
 }
+
+String ratingLabel(AppLocalizations l10n, ClipRating rating) => switch (rating) {
+      ClipRating.positive => l10n.libraryRatingPositive,
+      ClipRating.negative => l10n.libraryRatingNegative,
+      ClipRating.favorite => l10n.libraryRatingFavorite,
+    };

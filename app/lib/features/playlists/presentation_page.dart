@@ -1,14 +1,19 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../app/theme.dart';
+import '../../app/ui_kit.dart';
+import '../../core/media/media_store.dart';
 import '../../core/orientation_lock.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/library_providers.dart';
+import '../library/presentation/clip_availability.dart';
 import '../viewer/clips/clip_drawings.dart';
 import '../viewer/tags/tags.dart';
 import '../viewer/ui/clip_list.dart';
@@ -122,11 +127,25 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
 
   int get _index => ref.read(presentationIndexProvider);
 
-  void _resolve(Dossier dossier, List<LibraryClip> clips) {
+  bool _resolving = false;
+
+  /// The browser store only answers asynchronously: look up which files are there first.
+  Future<void> _resolveWeb(Dossier dossier, List<LibraryClip> clips) async {
+    final store = ref.read(mediaStoreProvider);
+    final present = <String>{};
+    for (final c in clips) {
+      final path = c.entry.clip.filePath;
+      if (clipFileAvailable(path) && await store.exists(path)) present.add(path);
+    }
+    if (!mounted) return;
+    setState(() => _resolve(dossier, clips, present: present));
+  }
+
+  void _resolve(Dossier dossier, List<LibraryClip> clips, {Set<String>? present}) {
     final plan = planPresentation(
       dossier,
       {for (final c in clips) c.id: c},
-      exists: (c) => File(c.entry.clip.filePath).existsSync(),
+      exists: (c) => present?.contains(c.entry.clip.filePath) ?? File(c.entry.clip.filePath).existsSync(),
     );
     _plan = plan;
     if (plan.skipped > 0) {
@@ -159,8 +178,17 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
     await old?.dispose();
     if (!mounted || generation != _generation) return;
     final clip = plan.entries[index].clip.entry.clip;
-    final controller = VideoPlayerController.file(File(clip.filePath));
+    VideoPlayerController? opened;
     try {
+      // Web refs resolve to an object URL; native paths are opened as files.
+      opened = kIsWeb
+          ? VideoPlayerController.networkUrl(Uri.parse(await ref.read(mediaStoreProvider).playableUri(clip.filePath)))
+          : VideoPlayerController.file(File(clip.filePath));
+      final controller = opened;
+      if (!mounted || generation != _generation) {
+        await controller.dispose();
+        return;
+      }
       await controller.initialize();
       if (!mounted || generation != _generation) {
         await controller.dispose();
@@ -182,13 +210,13 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
       // Leave the state before disposing, so no frame renders a dead controller.
       if (mounted && generation == _generation) {
         setState(() {
-          if (identical(_controller, controller)) _controller = null;
+          if (identical(_controller, opened)) _controller = null;
           _loading = false;
           _failed = true;
           _controlsVisible = true;
         });
       }
-      await controller.dispose();
+      await opened?.dispose();
     }
   }
 
@@ -356,7 +384,14 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
     final dossier = ref.watch(dossiersProvider).where((d) => d.id == widget.dossierId).firstOrNull;
     final clips = ref.watch(libraryClipsProvider);
     final index = ref.watch(presentationIndexProvider);
-    if (_plan == null && dossier != null && clips.hasValue) _resolve(dossier, clips.requireValue);
+    if (_plan == null && dossier != null && clips.hasValue) {
+      if (!kIsWeb) {
+        _resolve(dossier, clips.requireValue);
+      } else if (!_resolving) {
+        _resolving = true;
+        unawaited(_resolveWeb(dossier, clips.requireValue));
+      }
+    }
     final plan = _plan;
 
     Widget body;
@@ -369,7 +404,7 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
     }
     return OrientationLock(
       orientations: const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight],
-      child: Scaffold(backgroundColor: Colors.black, body: body),
+      child: Scaffold(backgroundColor: VincerePalette.of(context).heroSurface, body: body),
     );
   }
 
@@ -398,7 +433,7 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
         ),
       if (_loading) const Center(child: CircularProgressIndicator()),
       if (_failed)
-        Center(child: Text(l10n.presentationError, style: const TextStyle(color: Colors.white, fontSize: 20))),
+        Center(child: Text(l10n.presentationError, style: TextStyle(color: VincerePalette.of(context).onHero, fontSize: 20))),
       if (!_drawMode)
         Positioned.fill(
           child: LayoutBuilder(
@@ -445,12 +480,12 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
               child: Container(
                 key: const ValueKey('presentation-note'),
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.72), borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: VincerePalette.of(context).heroSurface.withValues(alpha: 0.72), borderRadius: BorderRadius.circular(kControlRadius)),
                 child: Text(
                   note,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 24, height: 1.25, fontWeight: FontWeight.w600),
+                  style: TextStyle(color: VincerePalette.of(context).onHero, fontSize: 24, height: 1.25, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
@@ -481,13 +516,13 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
                     const SizedBox(width: 12),
                     Text('${index + 1}/${plan.entries.length}',
                         key: const ValueKey('presentation-counter'),
-                        style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+                        style: TextStyle(color: VincerePalette.of(context).onHero, fontSize: 18, fontWeight: FontWeight.w600)),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontSize: 18)),
+                          style: TextStyle(color: VincerePalette.of(context).onHero, fontSize: 18)),
                     ),
                     _speedToggle(context, l10n),
                     const SizedBox(width: 8),
@@ -541,8 +576,8 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       colors: VideoProgressColors(
                         playedColor: Theme.of(context).colorScheme.primary,
-                        bufferedColor: Colors.white24,
-                        backgroundColor: Colors.white12,
+                        bufferedColor: VincerePalette.of(context).onHero.withValues(alpha: 0.24),
+                        backgroundColor: VincerePalette.of(context).onHero.withValues(alpha: 0.12),
                       ),
                     ),
                   ),
@@ -588,7 +623,7 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
         tooltip: tooltip,
         iconSize: size * 0.55,
         constraints: BoxConstraints.tightFor(width: size, height: size),
-        style: IconButton.styleFrom(backgroundColor: Colors.black.withValues(alpha: 0.55), foregroundColor: Colors.white),
+        style: IconButton.styleFrom(backgroundColor: VincerePalette.of(context).heroSurface.withValues(alpha: 0.55), foregroundColor: VincerePalette.of(context).onHero),
         onPressed: onPressed,
         icon: Icon(icon),
       );
@@ -605,12 +640,12 @@ class _PresentationPageState extends ConsumerState<PresentationPage> with Widget
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                color: selected ? scheme.primary : Colors.black.withValues(alpha: 0.55),
+                color: selected ? scheme.primary : VincerePalette.of(context).heroSurface.withValues(alpha: 0.55),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(label,
                   style: TextStyle(
-                      color: selected ? scheme.onPrimary : Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
+                      color: selected ? scheme.onPrimary : VincerePalette.of(context).onHero, fontWeight: FontWeight.w600, fontSize: 16)),
             ),
           ),
         );
@@ -631,7 +666,7 @@ class _Message extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(text, style: const TextStyle(color: Colors.white, fontSize: 20)),
+          Text(text, style: TextStyle(color: VincerePalette.of(context).onHero, fontSize: 20)),
           const SizedBox(height: 16),
           FilledButton.tonal(onPressed: onClose, child: const Icon(Icons.close)),
         ]),

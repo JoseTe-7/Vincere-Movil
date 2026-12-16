@@ -42,6 +42,7 @@ String buildSportscodeXml(
   String groupNote = 'Nota',
   String groupSession = 'Sesión',
   String groupTeam = 'Equipo',
+  String groupPeriod = 'Parte',
 }) {
   final out = StringBuffer()
     ..writeln('<?xml version="1.0" encoding="UTF-8"?>')
@@ -74,6 +75,7 @@ String buildSportscodeXml(
       label(groupNote, r.note);
       label(groupSession, r.session);
       label(groupTeam, r.team);
+      label(groupPeriod, r.period?.toString() ?? '');
       out.writeln('</instance>');
     }
   }

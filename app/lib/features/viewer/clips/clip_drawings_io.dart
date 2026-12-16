@@ -1,66 +1,167 @@
 import 'dart:convert';
 import 'dart:io';
 
-/// Persistent drawing snapshot made over a paused frame of a clip.
+import 'package:uuid/uuid.dart';
+
+import 'telestrator_timing.dart';
+
+/// Persistent drawing layers made over frames of a clip.
 ///
 /// Drawings are stored beside the original MP4 in a small sidecar so they do not modify the
-/// recording, database schema or existing clip compatibility.
+/// recording, database schema or existing clip compatibility. Each `drawings[]` entry is a
+/// [TelestratorElement] (additive fields `id`, `timing`, `origin`; the file stays `version: 1`).
+/// Entries written by older releases are migrated while reading.
 abstract final class ClipDrawingsStorePlatform {
   static String sidecarPath(String clipPath) => '$clipPath.drawings.json';
 
-  static Future<List<Map<String, dynamic>>> load(String clipPath) async {
-    final file = File(sidecarPath(clipPath));
-    final backup = File('${file.path}.bak');
-    // Recover a previous write interrupted between staging the old file and publishing the new one.
-    if (!await file.exists() && await backup.exists()) {
-      try {
-        await backup.rename(file.path);
-      } on FileSystemException {
-        return <Map<String, dynamic>>[];
-      }
-    } else if (await file.exists() && await backup.exists()) {
-      try {
-        await backup.delete();
-      } on FileSystemException {
-        // The primary sidecar is present and remains authoritative.
-      }
+  /// Writes are chained per clip so concurrent read-modify-write cycles never lose a layer.
+  static final Map<String, Future<void>> _queues = {};
+
+  static Future<T> _serial<T>(String clipPath, Future<T> Function() action) {
+    final previous = _queues[clipPath] ?? Future<void>.value();
+    final run = previous.then((_) => action());
+    final tail = run.then<void>((_) {}, onError: (_) {});
+    _queues[clipPath] = tail;
+    tail.whenComplete(() {
+      if (identical(_queues[clipPath], tail)) _queues.remove(clipPath);
+    });
+    return run;
+  }
+
+  /// JSON maps of the layers. Besides the sidecar fields, a `freeze` layer with its own hold adds
+  /// `holdMs`, read by the native overlay export (share / gallery) as that pause's duration;
+  /// `window` layers reach that route as a pause on their first frame (it cannot animate them).
+  ///
+  /// This is the payload of the native overlay route (gallery / share): every stroke carries
+  /// `layerId`/`z`/`kind` and independent freezes of one frame form a single pause (see
+  /// [overlayDrawingsJson]); windows stay separate and are shown over their range natively.
+  static Future<List<Map<String, dynamic>>> load(String clipPath) async => [
+        for (final json in overlayDrawingsJson(await loadElements(clipPath))) Map<String, dynamic>.from(json),
+      ];
+
+  /// Inserts or replaces the layer with the same id (independent layers never fuse). Throws on
+  /// I/O errors so the caller can tell the user.
+  static Future<void> upsertLayer(String clipPath, TelestratorElement layer) => _serial(clipPath, () async {
+    final layers = await _readElements(clipPath);
+    final next = [
+      for (final l in layers)
+        if (l.id != layer.id) l,
+      _clean(layer.declared()),
+    ];
+    await _writeSnapshots(File(sidecarPath(clipPath)), next);
+  });
+
+  /// Removes the layer [id] (and the sidecar when it was the last one).
+  static Future<void> removeLayer(String clipPath, String id) => _serial(clipPath, () async {
+    final layers = await _readElements(clipPath);
+    final next = removeElementById(layers, id);
+    if (next.length == layers.length) return;
+    if (next.isEmpty) {
+      await delete(clipPath);
+    } else {
+      await _writeSnapshots(File(sidecarPath(clipPath)), next);
     }
-    if (!await file.exists()) return <Map<String, dynamic>>[];
+  });
+
+  /// Replaces the whole sidecar with [layers] (empty deletes it).
+  static Future<void> saveLayers(String clipPath, List<TelestratorElement> layers) => _serial(clipPath, () async {
+    if (layers.isEmpty) {
+      await delete(clipPath);
+    } else {
+      await _writeSnapshots(File(sidecarPath(clipPath)), [for (final l in layers) _clean(l.declared())]);
+    }
+  });
+
+  /// Deep, normalised copy of a layer (same strokes sanitising as [append]).
+  static TelestratorElement _clean(TelestratorElement e) => TelestratorElement(
+        id: e.id,
+        atMs: e.atMs,
+        strokes: [
+          for (final s in e.strokes)
+            _normalizeStroke({for (final entry in s.entries) if (entry.value != null) entry.key: entry.value!}),
+        ],
+        timing: e.timing,
+        endMs: e.endMs,
+        origin: e.origin,
+        kind: e.declaredKind,
+        z: e.z,
+        style: e.style,
+      );
+
+  /// Migrated, sanitised layers ordered by start time (same-frame freezes already merged).
+  ///
+  /// Queued behind any write of the same clip, so the `.bak` recovery in [_readElements] never
+  /// observes the sidecar missing in the middle of a publication.
+  static Future<List<TelestratorElement>> loadElements(String clipPath) =>
+      _serial(clipPath, () => _readElements(clipPath));
+  /// True when the sidecar (or its only `.bak`) exists but cannot be read: corrupt JSON or a version
+  /// this release does not know. Queued like [loadElements]. A missing sidecar is not unreadable.
+  static Future<bool> isUnreadable(String clipPath) => _serial(clipPath, () async => (await _load(clipPath)).unreadable);
+
+  /// Unqueued read (with `.bak` recovery); only for code already running inside [_serial].
+  /// A damaged sidecar reads as empty so it never makes the video unplayable or unexportable.
+  static Future<List<TelestratorElement>> _readElements(String clipPath) async => (await _load(clipPath)).layers;
+
+  /// Parses a sidecar file; null when it is corrupt or its version/shape is not understood.
+  static Future<List<TelestratorElement>?> _parse(File file) async {
     try {
       final decoded = jsonDecode(await file.readAsString());
-      if (decoded is! Map || decoded['version'] != 1 || decoded['drawings'] is! List) {
-        return <Map<String, dynamic>>[];
-      }
-      return _mergeSameFrameSnapshots(<Map<String, dynamic>>[
-        for (final raw in decoded['drawings'] as List)
-          if (raw is Map) _deepMutableMap(raw),
-      ]);
+      if (decoded is! Map || decoded['version'] != 1 || decoded['drawings'] is! List) return null;
+      return readLayers(decoded['drawings'] as List);
     } catch (_) {
-      // A damaged/old sidecar must never make the original video unplayable or unexportable.
-      return <Map<String, dynamic>>[];
+      return null;
     }
   }
 
-  static Map<String, dynamic> _deepMutableMap(Map raw) => {
-        for (final entry in raw.entries)
-          entry.key.toString(): entry.value is List
-              ? [
-                  for (final value in entry.value as List)
-                    value is Map
-                        ? _deepMutableMap(value)
-                        : value is List
-                            ? [for (final item in value) item]
-                            : value,
-                ]
-              : entry.value,
-      };
+  static Future<({List<TelestratorElement> layers, bool unreadable})> _load(String clipPath) async {
+    final file = File(sidecarPath(clipPath));
+    final backup = File('${file.path}.bak');
+    final hasFile = await file.exists();
+    final hasBackup = await backup.exists();
+    if (!hasFile && !hasBackup) return (layers: <TelestratorElement>[], unreadable: false);
+    if (hasFile) {
+      final primary = await _parse(file);
+      if (primary != null) {
+        if (hasBackup) {
+          try {
+            await backup.delete();
+          } on FileSystemException {
+            // The primary sidecar is present and remains authoritative.
+          }
+        }
+        return (layers: primary, unreadable: false);
+      }
+      // Unreadable primary: its `.bak` (if any) may be the only good copy and is never deleted here.
+      final fallback = hasBackup ? await _parse(backup) : null;
+      return (layers: fallback ?? <TelestratorElement>[], unreadable: true);
+    }
+    // Recover a previous write interrupted between staging the old file and publishing the new one.
+    final recovered = await _parse(backup);
+    if (recovered == null) return (layers: <TelestratorElement>[], unreadable: true);
+    try {
+      await backup.rename(file.path);
+    } on FileSystemException {
+      // Could not republish: the backup stays in place as the only copy and is used as is.
+    }
+    return (layers: recovered, unreadable: false);
+  }
+
+  /// Copies [source] to a `.corrupt` file that never overwrites an earlier one.
+  static Future<void> _preserveCopy(File source) async {
+    var target = File('${source.path}.corrupt');
+    var n = 1;
+    while (await target.exists()) {
+      target = File('${source.path}.corrupt-${n++}');
+    }
+    await source.copy(target.path);
+  }
 
   /// Optional per-stroke fields written by newer editors. Older sidecars simply lack them.
   static const _optionalStrokeKeys = ['width', 'opacity', 'style', 'shape', 'child', 'group', 'role', 'anchor', 'track'];
 
   /// Deep, growable copy of a stroke: colour and points are mandatory, the optional fields
   /// (thickness, opacity, editable-shape metadata) are preserved when present.
-  static Map<String, Object> _normalizeStroke(Map<String, Object> stroke) => <String, Object>{
+  static Map<String, Object?> _normalizeStroke(Map<String, Object?> stroke) => <String, Object?>{
         'color': stroke['color'] as int,
         'points': [
           for (final point in stroke['points'] as List) List<double>.from(point as List),
@@ -82,165 +183,148 @@ abstract final class ClipDrawingsStorePlatform {
     return value;
   }
 
-  /// Older releases stored one snapshot per tap, even when the coach drew again on the same
-  /// paused frame. Combine those snapshots so export creates one pause and one set of labels.
-  static List<Map<String, dynamic>> _mergeSameFrameSnapshots(
-    List<Map<String, dynamic>> snapshots,
-  ) {
-    final ordered = snapshots.map(_deepMutableMap).toList()
-      ..sort((a, b) => ((a['atMs'] as num?)?.toInt() ?? 0)
-          .compareTo((b['atMs'] as num?)?.toInt() ?? 0));
-    final merged = <Map<String, dynamic>>[];
-    for (final snapshot in ordered) {
-      final atMs = (snapshot['atMs'] as num?)?.toInt() ?? 0;
-      final previous = merged.isEmpty ? null : merged.last;
-      final previousAtMs = (previous?['atMs'] as num?)?.toInt() ?? -1000000;
-      if (previous != null && _sameFrame(previous, snapshot, previousAtMs, atMs)) {
-        final strokes = List<dynamic>.from(previous['strokes'] as List? ?? const [])
-          ..addAll(List<dynamic>.from(snapshot['strokes'] as List? ?? const []));
-        previous['strokes'] = strokes;
-        final nextEnd = (snapshot['endMs'] as num?)?.toInt();
-        final currentEnd = (previous['endMs'] as num?)?.toInt();
-        if (nextEnd != null && (currentEnd == null || nextEnd > currentEnd)) {
-          previous['endMs'] = nextEnd;
-        }
-      } else {
-        merged.add(snapshot);
-      }
-    }
-    return merged;
+  static TelestratorElement _build({
+    required String id,
+    required int atMs,
+    required int? endMs,
+    required List<Map<String, Object>> strokes,
+    required TelestratorTiming? timing,
+    String origin = 'authored',
+    TelestratorElement? keep,
+  }) {
+    final safeAt = atMs < 0 ? 0 : atMs;
+    final effective = timing ?? TelestratorTiming.freeze(startMs: safeAt);
+    final safeEnd = endMs != null && endMs > effective.startMs ? endMs : null;
+    return TelestratorElement(
+      id: id,
+      atMs: effective.startMs,
+      strokes: [for (final s in strokes) _normalizeStroke(s)],
+      timing: effective,
+      endMs: safeEnd,
+      origin: origin,
+      kind: keep?.declaredKind,
+      z: keep?.z ?? 0,
+      style: keep?.style,
+    );
   }
 
-  /// Prefer exact frame interval overlap when available; old sidecars only have a timestamp,
-  /// so they retain the one-millisecond compatibility tolerance.
-  static bool _sameFrame(
-    Map<String, dynamic> previous,
-    Map<String, dynamic> current,
-    int previousAtMs,
-    int currentAtMs,
-  ) {
-    if ((currentAtMs - previousAtMs).abs() <= 1) return true;
-    final previousEndMs = (previous['endMs'] as num?)?.toInt();
-    final currentEndMs = (current['endMs'] as num?)?.toInt();
-    return previousEndMs != null &&
-        currentEndMs != null &&
-        currentAtMs < previousEndMs &&
-        previousAtMs < currentEndMs;
+  /// Layer addressed by [id] or, for legacy callers, by the frame interval it covers.
+  ///
+  /// Without an id the frame holds one drawing for these callers (the whole union of its layers), so
+  /// every freeze layer of that frame is addressed, however many independent layers it has.
+  static List<TelestratorElement> _matching(List<TelestratorElement> layers, {String? id, required int atMs, int? endMs}) {
+    if (id != null) return [for (final l in layers) if (l.id == id) l];
+    final safeAt = atMs < 0 ? 0 : atMs;
+    final probe = TelestratorElement(
+      id: '',
+      atMs: safeAt,
+      strokes: const [],
+      timing: TelestratorTiming.freeze(startMs: safeAt),
+      endMs: endMs != null && endMs > safeAt ? endMs : null,
+    );
+    return [for (final l in layers) if (l.isFreeze && telestratorSameFrame(l, probe)) l];
   }
 
+  /// Adds a layer. Only `freeze` layers of the same frame fuse (strokes concatenated, longer hold
+  /// wins); a `window` layer is always stored as its own entry.
   static Future<void> append(
     String clipPath, {
     required int atMs,
     int? endMs,
     required List<Map<String, Object>> strokes,
+    String? id,
+    TelestratorTiming? timing,
   }) async {
     if (strokes.isEmpty) return;
-    final file = File(sidecarPath(clipPath));
-    await file.parent.create(recursive: true);
-    // load() may have returned a const/immutable snapshot in older versions. Always create a
-    // growable list and deep-copy the incoming points before appending/persisting.
-    final drawings = _mergeSameFrameSnapshots(await load(clipPath));
-    final mutableStrokes = <Map<String, Object>>[
-      for (final stroke in strokes) _normalizeStroke(stroke),
-    ];
-    final safeAtMs = atMs < 0 ? 0 : atMs;
-    final safeEndMs = endMs != null && endMs > safeAtMs ? endMs : null;
-    final matchingIndex = drawings.indexWhere((drawing) {
-      final existingAtMs = (drawing['atMs'] as num?)?.toInt() ?? -1;
-      return _sameFrame(
-        drawing,
-        {'atMs': safeAtMs, if (safeEndMs != null) 'endMs': safeEndMs},
-        existingAtMs,
-        safeAtMs,
+    await _serial(clipPath, () async {
+      final file = File(sidecarPath(clipPath));
+      await file.parent.create(recursive: true);
+      final layers = await _readElements(clipPath);
+      final element = _build(
+        id: id ?? const Uuid().v4(),
+        atMs: atMs,
+        endMs: endMs,
+        strokes: strokes,
+        timing: timing,
       );
+      await _writeSnapshots(file, mergeSameFrameFreezes([...layers, element]));
     });
-    if (matchingIndex >= 0) {
-      final existing = drawings[matchingIndex];
-      final mergedStrokes = List<Map<String, Object>>.from(
-        (existing['strokes'] as List? ?? const <Map<String, Object>>[])
-            .map((stroke) => Map<String, Object>.from(stroke as Map)),
-      )..addAll(mutableStrokes);
-      existing['strokes'] = mergedStrokes;
-      final previousEnd = (existing['endMs'] as num?)?.toInt();
-      if (safeEndMs != null) {
-        existing['endMs'] = previousEnd == null ? safeEndMs : (previousEnd > safeEndMs ? previousEnd : safeEndMs);
-      }
-    } else {
-      drawings.add({
-        'atMs': safeAtMs,
-        if (safeEndMs != null) 'endMs': safeEndMs,
-        'strokes': mutableStrokes,
-      });
-    }
-    drawings.sort((a, b) => ((a['atMs'] as num?)?.toInt() ?? 0)
-        .compareTo((b['atMs'] as num?)?.toInt() ?? 0));
-    await _writeSnapshots(file, drawings);
   }
 
-  /// Replaces the complete drawing for a frame. Used by the review screen when an existing
-  /// annotation is edited, so edits never leave a second snapshot at the same timestamp.
+  /// Replaces the layer [id] (or, without an id, the one covering the frame interval) with the
+  /// supplied drawing. An empty [strokes] list removes it.
   static Future<void> replaceAt(
     String clipPath, {
     required int atMs,
     int? endMs,
     required List<Map<String, Object>> strokes,
-  }) async {
+    String? id,
+    TelestratorTiming? timing,
+  }) => _serial(clipPath, () async {
     final file = File(sidecarPath(clipPath));
-    final drawings = _mergeSameFrameSnapshots(await load(clipPath));
-    final safeAtMs = atMs < 0 ? 0 : atMs;
-    final safeEndMs = endMs != null && endMs > safeAtMs ? endMs : null;
-    final matching = drawings.indexWhere((drawing) => _sameFrame(
-          drawing,
-          {'atMs': safeAtMs, if (safeEndMs != null) 'endMs': safeEndMs},
-          (drawing['atMs'] as num?)?.toInt() ?? -1,
-          safeAtMs,
-        ));
-    if (strokes.isEmpty) {
-      if (matching >= 0) drawings.removeAt(matching);
-    } else {
-      final normalizedStrokes = <Map<String, Object>>[
-        for (final stroke in strokes) _normalizeStroke(stroke),
-      ];
-      final snapshot = <String, dynamic>{
-        'atMs': safeAtMs,
-        if (safeEndMs != null) 'endMs': safeEndMs,
-        'strokes': normalizedStrokes,
-      };
-      if (matching >= 0) {
-        drawings[matching] = snapshot;
-      } else {
-        drawings.add(snapshot);
-      }
-      drawings.sort((a, b) => ((a['atMs'] as num?)?.toInt() ?? 0)
-          .compareTo((b['atMs'] as num?)?.toInt() ?? 0));
+    final layers = await _readElements(clipPath);
+    final matching = _matching(layers, id: id, atMs: atMs, endMs: endMs);
+    final existing = matching.firstOrNull;
+    var next = layers;
+    for (final m in matching) {
+      next = removeElementById(next, m.id);
     }
-    await _writeSnapshots(file, drawings);
-  }
-
-  /// Removes the annotation that overlaps the supplied frame interval.
-  static Future<void> removeAt(String clipPath, {required int atMs, int? endMs}) async {
-    final file = File(sidecarPath(clipPath));
-    final drawings = _mergeSameFrameSnapshots(await load(clipPath));
-    final safeAtMs = atMs < 0 ? 0 : atMs;
-    drawings.removeWhere((drawing) => _sameFrame(
-          drawing,
-          {'atMs': safeAtMs, if (endMs != null && endMs > safeAtMs) 'endMs': endMs},
-          (drawing['atMs'] as num?)?.toInt() ?? -1,
-          safeAtMs,
-        ));
-    if (drawings.isEmpty) {
+    if (strokes.isNotEmpty) {
+      next = mergeSameFrameFreezes([
+        ...next,
+        _build(
+          id: existing?.id ?? id ?? const Uuid().v4(),
+          atMs: atMs,
+          endMs: endMs,
+          strokes: strokes,
+          timing: timing ?? existing?.timing,
+          origin: existing?.origin ?? 'authored',
+          keep: id != null ? existing : null,
+        ),
+      ]);
+    }
+    if (next.isEmpty) {
       await delete(clipPath);
     } else {
-      await _writeSnapshots(file, drawings);
+      await _writeSnapshots(file, next);
     }
-  }
+  });
+
+  /// Removes the layer [id] or, without an id, the one that overlaps the supplied frame interval.
+  static Future<void> removeAt(String clipPath, {required int atMs, int? endMs, String? id}) => _serial(clipPath, () async {
+    final file = File(sidecarPath(clipPath));
+    final layers = await _readElements(clipPath);
+    var next = layers;
+    for (final m in _matching(layers, id: id, atMs: atMs, endMs: endMs)) {
+      next = removeElementById(next, m.id);
+    }
+    if (next.isEmpty) {
+      await delete(clipPath);
+    } else {
+      await _writeSnapshots(file, next);
+    }
+  });
 
   /// Atomic sidecar publication with recovery of the previous committed JSON on interruption.
-  static Future<void> _writeSnapshots(File file, List<Map<String, dynamic>> drawings) async {
+  static Future<void> _writeSnapshots(File file, List<TelestratorElement> drawings) async {
     await file.parent.create(recursive: true);
     final temporary = File('${file.path}.tmp');
     final backup = File('${file.path}.bak');
-    await temporary.writeAsString(jsonEncode({'version': 1, 'drawings': drawings}), flush: true);
+    await temporary.writeAsString(
+      jsonEncode({'version': 1, 'drawings': [for (final d in drawings) d.toJson()]}),
+      flush: true,
+    );
+    final hasFile = await file.exists();
+    // Never replace data this release cannot read without keeping a copy first (a failure here
+    // aborts the write).
+    if (hasFile) {
+      if (await _parse(file) == null) {
+        await _preserveCopy(file);
+        if (await backup.exists()) await _preserveCopy(backup);
+      }
+    } else if (await backup.exists()) {
+      await _preserveCopy(backup);
+    }
     if (await backup.exists()) {
       try {
         await backup.delete();
@@ -248,7 +332,7 @@ abstract final class ClipDrawingsStorePlatform {
         // A stale backup must not prevent a new drawing from being saved.
       }
     }
-    if (await file.exists()) await file.rename(backup.path);
+    if (hasFile) await file.rename(backup.path);
     try {
       await temporary.rename(file.path);
     } catch (_) {
@@ -259,7 +343,7 @@ abstract final class ClipDrawingsStorePlatform {
       try {
         await backup.delete();
       } on FileSystemException {
-        // load() removes a stale backup when the primary sidecar exists.
+        // _readElements() removes a stale backup when the primary sidecar exists.
       }
     }
     if (await temporary.exists()) {

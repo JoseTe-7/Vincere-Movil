@@ -236,7 +236,7 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
-        capabilitiesProvider.overrideWithValue(Capabilities.web),
+        capabilitiesProvider.overrideWithValue(Capabilities.lanViewer),
         libraryDatabaseProvider.overrideWith((_) => throw StateError('no library on web')),
         activeSessionProvider.overrideWith(_Active.new),
         viewerClipsProvider.overrideWith(() => live),

@@ -1,15 +1,43 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:drift/native.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vincere_handball/features/library/data/library_database.dart';
+import 'package:vincere_handball/features/library/library_providers.dart';
+import 'package:vincere_handball/core/preferences.dart';
+import 'package:vincere_handball/features/teams/active_team_provider.dart';
 import 'package:vincere_handball/features/teams/teams_page.dart';
+import 'package:vincere_handball/l10n/app_localizations.dart';
+
+Future<ProviderContainer> _pump(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(800, 1600);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  final prefs = await SharedPreferences.getInstance();
+  final db = LibraryDatabase(NativeDatabase.memory(), legacyTeamsJson: prefs.getString('vincerehandball.teams.v1'));
+  addTearDown(db.close);
+  final container = ProviderContainer(overrides: [
+    sharedPreferencesProvider.overrideWithValue(prefs),
+    libraryDatabaseProvider.overrideWithValue(db),
+  ]);
+  addTearDown(container.dispose);
+  await tester.pumpWidget(UncontrolledProviderScope(container: container, child: MaterialApp(
+    locale: const Locale('es'),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: const TeamsPage(),
+  )));
+  return container;
+}
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets('creates a team and starts with the desktop exercise catalog', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: TeamsPage()));
+    await _pump(tester);
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Nuevo equipo'));
@@ -41,7 +69,7 @@ void main() {
         },
       ]),
     });
-    await tester.pumpWidget(const MaterialApp(home: TeamsPage()));
+    await _pump(tester);
     await tester.pumpAndSettle();
 
     expect(find.text('Cadete'), findsOneWidget);
@@ -55,7 +83,7 @@ void main() {
 
 
   testWidgets('creates an exercise and player category without disposing live dialog inputs', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: TeamsPage()));
+    await _pump(tester);
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Nuevo equipo'));
@@ -97,7 +125,7 @@ void main() {
   });
 
   testWidgets('adds a player with a shirt number and category', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: TeamsPage()));
+    await _pump(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Nuevo equipo'));
     await tester.pumpAndSettle();
@@ -116,5 +144,22 @@ void main() {
     expect(find.text('Ana'), findsOneWidget);
     expect(find.text('Dorsal 7'), findsOneWidget);
     expect(find.text('Jugadores'), findsWidgets);
+  });
+
+  testWidgets('team picker selects the global active team and creates teams inline', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'vincerehandball.teams.v1': jsonEncode([
+        {'id': 'a', 'name': 'Alevin'},
+        {'id': 'b', 'name': 'Infantil'},
+      ]),
+    });
+    final container = await _pump(tester);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('team-picker')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Infantil').last);
+    await tester.pumpAndSettle();
+    expect(container.read(activeTeamIdProvider), 'b');
   });
 }

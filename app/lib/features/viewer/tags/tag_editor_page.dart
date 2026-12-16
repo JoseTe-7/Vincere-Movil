@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:vincere_handball/app/navigation_leading.dart';
+import '../../../app/vincere_app_bar.dart';
 
 import '../../../l10n/app_localizations.dart';
 import 'tags.dart';
@@ -16,9 +16,8 @@ class TagEditorPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(
-        leading: const VincereNavigationLeading(),
-        leadingWidth: 104,title: Text(l10n.viewerTagsTitle)),
+      appBar: VincereAppBar(
+        title: Text(l10n.viewerTagsTitle)),
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('tag-add'),
         onPressed: () async {
@@ -64,7 +63,7 @@ class _TagList extends ConsumerWidget {
               key: ValueKey(t.id),
               minTileHeight: 64,
               leading: Icon(Icons.circle, color: t.colour, size: 28),
-              title: Text(t.label(l10n), style: const TextStyle(fontSize: 18)),
+              title: Text(t.label(l10n), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
               onTap: () async {
                 final r = await showTagDialog(context, name: t.label(l10n), color: t.color);
                 // An untouched default keeps following the app language.
@@ -142,6 +141,7 @@ class _TagDialogState extends State<_TagDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       title: Text(widget.name.isEmpty ? l10n.viewerTagsAdd : l10n.viewerTagEdit),
       content: SingleChildScrollView(
         child: Column(
@@ -153,7 +153,7 @@ class _TagDialogState extends State<_TagDialog> {
               controller: _name,
               autofocus: true,
               textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: l10n.viewerTagName),
+              decoration: InputDecoration(labelText: l10n.viewerTagName, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _submit(),
             ),

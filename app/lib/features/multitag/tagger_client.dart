@@ -63,6 +63,8 @@ class TaggerClientState {
 /// Backoff of the resend of unacked events: 1 s doubling up to 30 s.
 Duration taggerResendDelay(int attempt) => Duration(seconds: [1, 2, 4, 8, 16, 30][attempt.clamp(0, 5)]);
 
+const _maxJoinRetries = 3;
+
 /// Client side of the multi-tagger mode. Joins the host after every (re)connect, sends events
 /// with a persistent queue, and applies what the host broadcasts. Without a host nothing blocks:
 /// [emit] queues, local tagging is the app's own business.
@@ -89,6 +91,10 @@ class TaggerClient {
   StreamSubscription<WsMessage>? _msgSub;
   StreamSubscription<bool>? _connSub;
   Timer? _resend;
+
+  /// Retry of a join the host refused as `stale_ts` (a clock skew or a delayed frame).
+  Timer? _joinRetry;
+  int _joinAttempts = 0;
   int _attempt = 0;
   bool _disposed = false;
 
@@ -107,17 +113,24 @@ class TaggerClient {
     int Function()? nowMs,
   }) {
     int nextSeq = 1;
+    final fp = fingerprint(secret);
     final raw = store.read();
     if (raw != null) {
       try {
         final j = jsonDecode(raw) as Map<String, Object?>;
-        final box = j['outbox']! as Map<String, Object?>;
-        if (box['deviceId'] == identity.deviceId) {
-          if (j['fp'] == fingerprint(secret)) {
-            return TaggerOutbox.fromJson(box, secret: secret, nowMs: nowMs)
-              ..identify(name: identity.name, role: identity.role);
+        final box = j['outbox'] as Map<String, Object?>?;
+        // Queues of the other cameras this device tagged for, kept apart by secret fingerprint.
+        final others = (j['others'] as Map<String, Object?>?) ?? const {};
+        final mine = j['fp'] == fp ? box : others[fp] as Map<String, Object?>?;
+        if (mine != null && mine['deviceId'] == identity.deviceId) {
+          return TaggerOutbox.fromJson(mine, secret: secret, nowMs: nowMs)
+            ..identify(name: identity.name, role: identity.role);
+        }
+        for (final b in [box, ...others.values.cast<Map<String, Object?>?>()]) {
+          if (b != null && b['deviceId'] == identity.deviceId) {
+            final n = (b['nextSeq'] as num?)?.toInt() ?? 1;
+            if (n > nextSeq) nextSeq = n;
           }
-          nextSeq = (box['nextSeq'] as num?)?.toInt() ?? 1;
         }
       } catch (_) {
         // Corrupt state: start clean.
@@ -137,9 +150,11 @@ class TaggerClient {
     _msgSub = transport.messages.listen(_onMessage);
     _connSub = transport.connection.listen((up) {
       if (up) {
+        _joinAttempts = 0;
         _join();
       } else {
         _resend?.cancel();
+        _joinRetry?.cancel();
         _set(_state.copyWith(phase: TaggerPhase.offline));
       }
     });
@@ -150,6 +165,7 @@ class TaggerClient {
   Future<void> dispose() async {
     _disposed = true;
     _resend?.cancel();
+    _joinRetry?.cancel();
     if (_state.phase == TaggerPhase.joined) transport.send(const TaggerLeave());
     await _msgSub?.cancel();
     await _connSub?.cancel();
@@ -234,9 +250,39 @@ class TaggerClient {
     });
   }
 
+  /// Most queues of other cameras kept besides the active one.
+  static const _maxOtherQueues = 5;
+
+  /// Saves the active queue. The queue of a previous camera (another secret) that still has
+  /// unacked events moves to `others` instead of being overwritten, so scanning a second camera
+  /// never loses what the first one has not received yet.
   void _persist() {
+    final fp = fingerprint(outbox.signer.secret);
+    final others = <String, Object?>{};
+    final raw = store.read();
+    if (raw != null) {
+      try {
+        final j = jsonDecode(raw) as Map<String, Object?>;
+        void keep(String? key, Object? box) {
+          if (key == null || key == fp || box is! Map<String, Object?>) return;
+          if (box['deviceId'] != outbox.deviceId) return;
+          if ((box['pending'] as List<Object?>? ?? const []).isEmpty) return;
+          others[key] = box;
+        }
+
+        for (final e in ((j['others'] as Map<String, Object?>?) ?? const {}).entries) {
+          keep(e.key, e.value);
+        }
+        keep(j['fp'] as String?, j['outbox']);
+      } catch (_) {
+        // Corrupt state: it is replaced.
+      }
+    }
+    while (others.length > _maxOtherQueues) {
+      others.remove(others.keys.first);
+    }
     unawaited(store
-        .write(jsonEncode({'fp': fingerprint(outbox.signer.secret), 'outbox': outbox.toJson()}))
+        .write(jsonEncode({'fp': fp, 'outbox': outbox.toJson(), if (others.isNotEmpty) 'others': others}))
         .catchError((Object e) => debugPrint('Could not save the tagger queue: $e')));
   }
 
@@ -249,6 +295,14 @@ class TaggerClient {
       case TaggerJoinAck(:final accepted, :final reason, :final epoch):
         if (!accepted) {
           _resend?.cancel();
+          if (reason == 'stale_ts' && _joinAttempts < _maxJoinRetries && !_disposed) {
+            // A fresh join carries a new timestamp; back off 1 s, 2 s, 4 s before giving up.
+            _joinRetry?.cancel();
+            _joinRetry = Timer(Duration(seconds: 1 << _joinAttempts++), () {
+              if (!_disposed && _state.phase == TaggerPhase.joining) _join();
+            });
+            return;
+          }
           _set(_state.copyWith(
             phase: reason == 'kicked' ? TaggerPhase.kicked : TaggerPhase.rejected,
             reason: () => reason,
@@ -263,6 +317,7 @@ class TaggerClient {
             ..lastHostSeq = 0;
         }
         _attempt = 0;
+        _joinAttempts = 0;
         _set(_state.copyWith(phase: TaggerPhase.joined, reason: () => null));
         _flush();
       case TagSnapshot(:final events, :final epoch, :final hostSeq, :final page, :final pages):

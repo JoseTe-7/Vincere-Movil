@@ -36,7 +36,7 @@ void main() {
   });
 
   testWidgets('web shows neither', (tester) async {
-    await pump(tester, Capabilities.web, _FileClip());
+    await pump(tester, Capabilities.lanViewer, _FileClip());
     expect(find.byKey(const ValueKey('review-gallery')), findsNothing);
     expect(find.byKey(const ValueKey('review-share')), findsNothing);
   });

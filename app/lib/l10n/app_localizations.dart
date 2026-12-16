@@ -2410,7 +2410,7 @@ abstract class AppLocalizations {
   /// No description provided for @clubRoleClubAdmin.
   ///
   /// In en, this message translates to:
-  /// **'Club administrator'**
+  /// **'Club admin'**
   String get clubRoleClubAdmin;
 
   /// No description provided for @clubRoleHeadCoach.
@@ -2428,7 +2428,7 @@ abstract class AppLocalizations {
   /// No description provided for @clubRoleAnalyst.
   ///
   /// In en, this message translates to:
-  /// **'Analyst'**
+  /// **'Staff / Analyst'**
   String get clubRoleAnalyst;
 
   /// No description provided for @clubRoleGoalkeeperCoach.
@@ -2436,6 +2436,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Goalkeeper coach'**
   String get clubRoleGoalkeeperCoach;
+
+  /// No description provided for @clubRoleMonitor.
+  ///
+  /// In en, this message translates to:
+  /// **'Monitor'**
+  String get clubRoleMonitor;
+
+  /// No description provided for @clubGenderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get clubGenderLabel;
+
+  /// No description provided for @clubGenderMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get clubGenderMale;
+
+  /// No description provided for @clubGenderFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get clubGenderFemale;
+
+  /// No description provided for @clubGenderMixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed'**
+  String get clubGenderMixed;
+
+  /// No description provided for @clubGenderNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get clubGenderNone;
+
+  /// No description provided for @clubTeamsMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My teams'**
+  String get clubTeamsMine;
+
+  /// No description provided for @clubTeamsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All teams'**
+  String get clubTeamsAll;
+
+  /// No description provided for @clubTeamsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search teams'**
+  String get clubTeamsSearch;
+
+  /// No description provided for @clubTeamsNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No teams match your search.'**
+  String get clubTeamsNoResults;
+
+  /// No description provided for @clubTeamsNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get clubTeamsNoCategory;
+
+  /// No description provided for @clubTeamsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 team} other{{count} teams}}'**
+  String clubTeamsCount(int count);
+
+  /// No description provided for @clubTeamSwitchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch team'**
+  String get clubTeamSwitchTitle;
+
+  /// No description provided for @clubTeamSwitchTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Change active team'**
+  String get clubTeamSwitchTooltip;
+
+  /// No description provided for @clubTeamSwitchNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No team'**
+  String get clubTeamSwitchNone;
+
+  /// No description provided for @clubAssignPickTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'Teams (one or more)'**
+  String get clubAssignPickTeams;
+
+  /// No description provided for @clubAssignSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Assign to 1 team} other{Assign to {count} teams}}'**
+  String clubAssignSelectedCount(int count);
 
   /// No description provided for @clubSectionHeader.
   ///
@@ -2724,6 +2826,6294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'a tag'**
   String get taggerUnknownTag;
+
+  /// No description provided for @youtubeLiveCaptureBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE ON CAPTURE'**
+  String get youtubeLiveCaptureBadge;
+
+  /// No description provided for @youtubeLiveBuffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Buffer: 75 s'**
+  String get youtubeLiveBuffer;
+
+  /// No description provided for @libraryUploadDriveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload to Google Drive'**
+  String get libraryUploadDriveTitle;
+
+  /// No description provided for @libraryExportSelectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export selection'**
+  String get libraryExportSelectionTitle;
+
+  /// No description provided for @dossierExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export dossier'**
+  String get dossierExportTitle;
+
+  /// No description provided for @libraryConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get libraryConfirmTitle;
+
+  /// No description provided for @telestratorModeFreeze.
+  ///
+  /// In en, this message translates to:
+  /// **'Freeze frame'**
+  String get telestratorModeFreeze;
+
+  /// No description provided for @telestratorModeWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'In motion'**
+  String get telestratorModeWindow;
+
+  /// No description provided for @telestratorModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'When the drawing shows'**
+  String get telestratorModeLabel;
+
+  /// No description provided for @telestratorSecondsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} s'**
+  String telestratorSecondsShort(String value);
+
+  /// No description provided for @telestratorWindowDecrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorten'**
+  String get telestratorWindowDecrease;
+
+  /// No description provided for @telestratorWindowIncrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Lengthen'**
+  String get telestratorWindowIncrease;
+
+  /// No description provided for @telestratorWindowDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible time'**
+  String get telestratorWindowDuration;
+
+  /// No description provided for @telestratorFreezeDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause length'**
+  String get telestratorFreezeDuration;
+
+  /// No description provided for @telestratorLayersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing layers'**
+  String get telestratorLayersTitle;
+
+  /// No description provided for @telestratorLayerFreeze.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause at {time}, {hold}'**
+  String telestratorLayerFreeze(String time, String hold);
+
+  /// No description provided for @telestratorLayerWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Window {start} to {end}'**
+  String telestratorLayerWindow(String start, String end);
+
+  /// No description provided for @telestratorLayerDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete layer'**
+  String get telestratorLayerDelete;
+
+  /// No description provided for @telestratorLayerStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust start'**
+  String get telestratorLayerStart;
+
+  /// No description provided for @telestratorLayerEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust end'**
+  String get telestratorLayerEnd;
+
+  /// No description provided for @telestratorLayerMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move layer'**
+  String get telestratorLayerMove;
+
+  /// No description provided for @telestratorLayerLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {count} drawing layers per clip'**
+  String telestratorLayerLimit(int count);
+
+  /// No description provided for @telestratorHoldsWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Pauses add up to more than 20 s'**
+  String get telestratorHoldsWarning;
+
+  /// No description provided for @telestratorKindSpot.
+  ///
+  /// In en, this message translates to:
+  /// **'Spotlight'**
+  String get telestratorKindSpot;
+
+  /// No description provided for @telestratorKindArrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow'**
+  String get telestratorKindArrow;
+
+  /// No description provided for @telestratorKindZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone'**
+  String get telestratorKindZone;
+
+  /// No description provided for @telestratorKindText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get telestratorKindText;
+
+  /// No description provided for @telestratorKindStroke.
+  ///
+  /// In en, this message translates to:
+  /// **'Stroke'**
+  String get telestratorKindStroke;
+
+  /// No description provided for @telestratorLayerEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit layer'**
+  String get telestratorLayerEdit;
+
+  /// No description provided for @telestratorLayerDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate layer'**
+  String get telestratorLayerDuplicate;
+
+  /// No description provided for @telestratorLayerForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring forward'**
+  String get telestratorLayerForward;
+
+  /// No description provided for @telestratorLayerBackward.
+  ///
+  /// In en, this message translates to:
+  /// **'Send backward'**
+  String get telestratorLayerBackward;
+
+  /// No description provided for @telestratorLayerEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'editing'**
+  String get telestratorLayerEditing;
+
+  /// No description provided for @telestratorTimelineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Layers · {count}'**
+  String telestratorTimelineTitle(int count);
+
+  /// No description provided for @telestratorTimelineEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No layers. Draw and tap \"Confirm layer\".'**
+  String get telestratorTimelineEmpty;
+
+  /// No description provided for @telestratorTimelineZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom timeline in'**
+  String get telestratorTimelineZoomIn;
+
+  /// No description provided for @telestratorTimelineZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom timeline out'**
+  String get telestratorTimelineZoomOut;
+
+  /// No description provided for @viewerDrawConfirmLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm layer'**
+  String get viewerDrawConfirmLayer;
+
+  /// No description provided for @clipEditOutsideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Layers outside the trim'**
+  String get clipEditOutsideTitle;
+
+  /// No description provided for @clipEditOutsideOne.
+  ///
+  /// In en, this message translates to:
+  /// **'One layer is outside the trim and will not be included in the new clip. It stays in the original clip. Continue?'**
+  String get clipEditOutsideOne;
+
+  /// No description provided for @clipEditOutsideMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} layers are outside the trim and will not be included in the new clip. They stay in the original clip. Continue?'**
+  String clipEditOutsideMany(int count);
+
+  /// No description provided for @clipEditCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get clipEditCancel;
+
+  /// No description provided for @clipEditContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get clipEditContinue;
+
+  /// No description provided for @clipEditSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the drawings on the device. {detail}'**
+  String clipEditSaveError(String detail);
+
+  /// No description provided for @clipEditRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get clipEditRetry;
+
+  /// No description provided for @navHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Main menu'**
+  String get navHome;
+
+  /// No description provided for @navCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get navCamera;
+
+  /// No description provided for @navViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay'**
+  String get navViewer;
+
+  /// No description provided for @navYoutube.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube'**
+  String get navYoutube;
+
+  /// No description provided for @navLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get navLibrary;
+
+  /// No description provided for @navTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'Teams and players'**
+  String get navTeams;
+
+  /// No description provided for @navProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get navProfile;
+
+  /// No description provided for @navSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get navSettings;
+
+  /// No description provided for @navBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get navBack;
+
+  /// No description provided for @navOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open navigation'**
+  String get navOpen;
+
+  /// No description provided for @navTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation'**
+  String get navTitle;
+
+  /// No description provided for @navClub.
+  ///
+  /// In en, this message translates to:
+  /// **'Club management'**
+  String get navClub;
+
+  /// No description provided for @navActiveTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Active team'**
+  String get navActiveTeam;
+
+  /// No description provided for @navNoTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'No team'**
+  String get navNoTeam;
+
+  /// No description provided for @navNoTeamsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No teams yet'**
+  String get navNoTeamsYet;
+
+  /// No description provided for @homeGreetingNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Good night'**
+  String get homeGreetingNight;
+
+  /// No description provided for @homeGreetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get homeGreetingMorning;
+
+  /// No description provided for @homeGreetingAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get homeGreetingAfternoon;
+
+  /// No description provided for @homeNoTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'No teams'**
+  String get homeNoTeams;
+
+  /// No description provided for @homeSelectTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Select team'**
+  String get homeSelectTeam;
+
+  /// No description provided for @homeLastSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Last session'**
+  String get homeLastSession;
+
+  /// No description provided for @homeRecentActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent activity'**
+  String get homeRecentActivity;
+
+  /// No description provided for @homeSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get homeSeeAll;
+
+  /// No description provided for @homeEmptyActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'No activity yet. Record or connect a camera to get started.'**
+  String get homeEmptyActivity;
+
+  /// No description provided for @homeYourWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Your work'**
+  String get homeYourWork;
+
+  /// No description provided for @homeSectionLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get homeSectionLive;
+
+  /// No description provided for @homeSectionAnalysis.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis and organization'**
+  String get homeSectionAnalysis;
+
+  /// No description provided for @homeYoutubeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream live or open a YouTube video.'**
+  String get homeYoutubeDescription;
+
+  /// No description provided for @homeLibraryDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions and clips saved on this device.'**
+  String get homeLibraryDescription;
+
+  /// No description provided for @homeCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections'**
+  String get homeCollections;
+
+  /// No description provided for @homeCollectionsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Group clips into lists to present.'**
+  String get homeCollectionsDescription;
+
+  /// No description provided for @homeTeamsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Team rosters and player profiles.'**
+  String get homeTeamsDescription;
+
+  /// No description provided for @homeTemplatesDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Define the tags used to mark plays.'**
+  String get homeTemplatesDescription;
+
+  /// No description provided for @homeSessionMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Match'**
+  String get homeSessionMatch;
+
+  /// No description provided for @homeSessionTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Training'**
+  String get homeSessionTraining;
+
+  /// No description provided for @homeSessionOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get homeSessionOther;
+
+  /// No description provided for @homePlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist'**
+  String get homePlaylist;
+
+  /// No description provided for @homeClipCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} clips'**
+  String homeClipCount(int count);
+
+  /// No description provided for @viewerEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip editor'**
+  String get viewerEditTitle;
+
+  /// No description provided for @viewerEditNoLocalFile.
+  ///
+  /// In en, this message translates to:
+  /// **'This clip has no local file that can be edited.'**
+  String get viewerEditNoLocalFile;
+
+  /// No description provided for @viewerEditTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'The video is too short to trim.'**
+  String get viewerEditTooShort;
+
+  /// No description provided for @viewerEditReadDrawingsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the clip drawings: {detail}'**
+  String viewerEditReadDrawingsError(String detail);
+
+  /// No description provided for @viewerEditOpenError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the video: {detail}'**
+  String viewerEditOpenError(String detail);
+
+  /// No description provided for @viewerEditOpenFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the video.'**
+  String get viewerEditOpenFallback;
+
+  /// No description provided for @viewerEditPlaybackError.
+  ///
+  /// In en, this message translates to:
+  /// **'Video playback error.'**
+  String get viewerEditPlaybackError;
+
+  /// No description provided for @viewerEditMinSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least 0.3 seconds of video.'**
+  String get viewerEditMinSelection;
+
+  /// No description provided for @viewerEditMissingClipId.
+  ///
+  /// In en, this message translates to:
+  /// **'The original clip identifier was not found.'**
+  String get viewerEditMissingClipId;
+
+  /// No description provided for @viewerEditMissingSession.
+  ///
+  /// In en, this message translates to:
+  /// **'The original session was not found in the library. Reopen the clip from its session.'**
+  String get viewerEditMissingSession;
+
+  /// No description provided for @viewerEditDefaultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip'**
+  String get viewerEditDefaultTitle;
+
+  /// No description provided for @viewerEditTrimmedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trimmed clip'**
+  String get viewerEditTrimmedTitle;
+
+  /// No description provided for @viewerEditEditedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} (edited)'**
+  String viewerEditEditedTitle(String title);
+
+  /// No description provided for @viewerEditExporterNoOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'The exporter did not return the generated video.'**
+  String get viewerEditExporterNoOutput;
+
+  /// No description provided for @viewerEditOutputEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The trimmed video does not exist or is empty.'**
+  String get viewerEditOutputEmpty;
+
+  /// No description provided for @viewerEditSidecarWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the speed analysis of the new clip ({detail}).'**
+  String viewerEditSidecarWarning(String detail);
+
+  /// No description provided for @viewerEditSavedCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip trimmed and saved as a new copy in the library.'**
+  String get viewerEditSavedCopy;
+
+  /// No description provided for @viewerEditSavedBaked.
+  ///
+  /// In en, this message translates to:
+  /// **'The drawings are burned into the video and can no longer be edited in the copy; they remain editable in the original clip.'**
+  String get viewerEditSavedBaked;
+
+  /// No description provided for @viewerEditSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the edited clip: {detail}'**
+  String viewerEditSaveFailed(String detail);
+
+  /// No description provided for @viewerEditSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get viewerEditSaving;
+
+  /// No description provided for @viewerEditSaveNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as new clip'**
+  String get viewerEditSaveNew;
+
+  /// No description provided for @viewerEditStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start {time}'**
+  String viewerEditStart(String time);
+
+  /// No description provided for @viewerEditEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End {time}'**
+  String viewerEditEnd(String time);
+
+  /// No description provided for @libraryNoTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'No team'**
+  String get libraryNoTeam;
+
+  /// No description provided for @libraryTeamOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Team (optional)'**
+  String get libraryTeamOptional;
+
+  /// No description provided for @libraryTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get libraryTeam;
+
+  /// No description provided for @libraryTabSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get libraryTabSessions;
+
+  /// No description provided for @libraryImportConnectFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Google Drive from User / Profile before importing.'**
+  String get libraryImportConnectFirst;
+
+  /// No description provided for @libraryImportPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a training from Google Drive'**
+  String get libraryImportPickerTitle;
+
+  /// No description provided for @libraryImportPickFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a training folder, not \"My Drive\".'**
+  String get libraryImportPickFolder;
+
+  /// No description provided for @libraryImportNoVideos.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder \"{folder}\" contains no MP4 videos.'**
+  String libraryImportNoVideos(String folder);
+
+  /// No description provided for @libraryImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import training'**
+  String get libraryImportTitle;
+
+  /// No description provided for @libraryImportConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} clips from \"{folder}\" will be downloaded to the local library. The original Drive files will not be modified.'**
+  String libraryImportConfirm(int count, String folder);
+
+  /// No description provided for @libraryImportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get libraryImportAction;
+
+  /// No description provided for @libraryImportDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading training from Drive…'**
+  String get libraryImportDownloading;
+
+  /// No description provided for @libraryImportDownloadingClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading clip {index} of {total}…'**
+  String libraryImportDownloadingClip(int index, int total);
+
+  /// No description provided for @libraryImportTemplateName.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags - {session}'**
+  String libraryImportTemplateName(String session);
+
+  /// No description provided for @libraryImportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Training \"{name}\" imported with {count} clips. You can delete it locally and import it again from Drive whenever you need.'**
+  String libraryImportDone(String name, int count);
+
+  /// No description provided for @libraryImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import from Drive: {error}'**
+  String libraryImportFailed(String error);
+
+  /// No description provided for @libraryImportTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Import training from Google Drive'**
+  String get libraryImportTooltip;
+
+  /// No description provided for @librarySearchSessionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search session by name'**
+  String get librarySearchSessionHint;
+
+  /// No description provided for @libraryClearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get libraryClearSearch;
+
+  /// No description provided for @libraryNoSessionMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions match the search and the selected team.'**
+  String get libraryNoSessionMatches;
+
+  /// No description provided for @libraryEditSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit session'**
+  String get libraryEditSession;
+
+  /// No description provided for @librarySessionNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Session name'**
+  String get librarySessionNameLabel;
+
+  /// No description provided for @libraryTagFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag folder'**
+  String get libraryTagFolder;
+
+  /// No description provided for @libraryNoFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'No folder'**
+  String get libraryNoFolder;
+
+  /// No description provided for @libraryFolderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also change it in trainings imported from Drive.'**
+  String get libraryFolderHint;
+
+  /// No description provided for @libraryDialogSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get libraryDialogSave;
+
+  /// No description provided for @librarySessionUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Session updated.'**
+  String get librarySessionUpdated;
+
+  /// No description provided for @librarySessionUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update the session: {error}'**
+  String librarySessionUpdateFailed(String error);
+
+  /// No description provided for @libraryNoVideosYet.
+  ///
+  /// In en, this message translates to:
+  /// **'This session has no videos yet.'**
+  String get libraryNoVideosYet;
+
+  /// No description provided for @libraryUploadFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload full training'**
+  String get libraryUploadFull;
+
+  /// No description provided for @libraryUploadSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a single joined video'**
+  String get libraryUploadSingle;
+
+  /// No description provided for @librarySaveLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Save locally'**
+  String get librarySaveLocal;
+
+  /// No description provided for @libraryConnectingDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to Google Drive…'**
+  String get libraryConnectingDrive;
+
+  /// No description provided for @libraryConnectFirstUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Google Drive from User / Profile before uploading files.'**
+  String get libraryConnectFirstUpload;
+
+  /// No description provided for @libraryFileNameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'File name'**
+  String get libraryFileNameTitle;
+
+  /// No description provided for @libraryFileNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get libraryFileNameLabel;
+
+  /// No description provided for @libraryUploadingJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading joined video…'**
+  String get libraryUploadingJoined;
+
+  /// No description provided for @libraryUploadingClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading clip {index} of {total}…'**
+  String libraryUploadingClip(int index, int total);
+
+  /// No description provided for @libraryIntroRenderFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not render the video with intro for \"{title}\".'**
+  String libraryIntroRenderFailed(String title);
+
+  /// No description provided for @libraryUploadedSeparate.
+  ///
+  /// In en, this message translates to:
+  /// **'Clips uploaded separately to Google Drive.'**
+  String get libraryUploadedSeparate;
+
+  /// No description provided for @libraryUploadDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload to Google Drive completed.'**
+  String get libraryUploadDone;
+
+  /// No description provided for @libraryUploadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not upload to Drive: {error}'**
+  String libraryUploadFailed(String error);
+
+  /// No description provided for @libraryEditClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit clip'**
+  String get libraryEditClip;
+
+  /// No description provided for @libraryClipNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip name'**
+  String get libraryClipNameLabel;
+
+  /// No description provided for @libraryClipDateTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Date and time'**
+  String get libraryClipDateTime;
+
+  /// No description provided for @libraryClipNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get libraryClipNotes;
+
+  /// No description provided for @libraryClipRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get libraryClipRating;
+
+  /// No description provided for @libraryClipPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Player'**
+  String get libraryClipPlayer;
+
+  /// No description provided for @libraryClipNoPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'No player'**
+  String get libraryClipNoPlayer;
+
+  /// No description provided for @libraryClipTagsMulti.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags (you can pick several)'**
+  String get libraryClipTagsMulti;
+
+  /// No description provided for @libraryClipOtherFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'From another folder'**
+  String get libraryClipOtherFolder;
+
+  /// No description provided for @libraryClipSessionOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Session tags only'**
+  String get libraryClipSessionOnly;
+
+  /// No description provided for @libraryClipShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get libraryClipShowAll;
+
+  /// No description provided for @libraryClipUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip updated.'**
+  String get libraryClipUpdated;
+
+  /// No description provided for @libraryClipChangesUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'The clip changes were not confirmed in the library.'**
+  String get libraryClipChangesUnconfirmed;
+
+  /// No description provided for @libraryClipUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update the clip: {error}'**
+  String libraryClipUpdateFailed(String error);
+
+  /// No description provided for @libraryClipNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The clip being edited was not found.'**
+  String get libraryClipNotFound;
+
+  /// No description provided for @libraryExportPreparingLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing local export…'**
+  String get libraryExportPreparingLocal;
+
+  /// No description provided for @libraryGeneratingDriveFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating file for Google Drive…'**
+  String get libraryGeneratingDriveFile;
+
+  /// No description provided for @libraryUploadingFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading file to Google Drive…'**
+  String get libraryUploadingFile;
+
+  /// No description provided for @libraryExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete the export: {error}'**
+  String libraryExportFailed(String error);
+
+  /// No description provided for @libraryExportUploadedDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Export uploaded to Google Drive.'**
+  String get libraryExportUploadedDrive;
+
+  /// No description provided for @libraryExportSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Export settings'**
+  String get libraryExportSettings;
+
+  /// No description provided for @libraryUploadSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload session to Google Drive'**
+  String get libraryUploadSession;
+
+  /// No description provided for @libraryRatingPositive.
+  ///
+  /// In en, this message translates to:
+  /// **'Positive'**
+  String get libraryRatingPositive;
+
+  /// No description provided for @libraryRatingNegative.
+  ///
+  /// In en, this message translates to:
+  /// **'Negative'**
+  String get libraryRatingNegative;
+
+  /// No description provided for @libraryRatingFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite'**
+  String get libraryRatingFavorite;
+
+  /// No description provided for @libraryStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session statistics'**
+  String get libraryStatsTitle;
+
+  /// No description provided for @libraryStatsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no clips in this session yet.'**
+  String get libraryStatsEmpty;
+
+  /// No description provided for @libraryStatsDeletedPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted player'**
+  String get libraryStatsDeletedPlayer;
+
+  /// No description provided for @libraryStatsByTag.
+  ///
+  /// In en, this message translates to:
+  /// **'By tag'**
+  String get libraryStatsByTag;
+
+  /// No description provided for @libraryStatsByPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'By player'**
+  String get libraryStatsByPlayer;
+
+  /// No description provided for @libraryStatsUntagged.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} untagged'**
+  String libraryStatsUntagged(int count);
+
+  /// No description provided for @libraryStatsWithoutPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} without player'**
+  String libraryStatsWithoutPlayer(int count);
+
+  /// No description provided for @libraryStatsUnrated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unrated'**
+  String libraryStatsUnrated(int count);
+
+  /// No description provided for @libraryStatsNoRated.
+  ///
+  /// In en, this message translates to:
+  /// **'No rated plays yet.'**
+  String get libraryStatsNoRated;
+
+  /// No description provided for @libraryStatsNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'No data yet.'**
+  String get libraryStatsNoData;
+
+  /// No description provided for @libraryStatsRatingSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{positive} positive · {negative} negative'**
+  String libraryStatsRatingSummary(int positive, int negative);
+
+  /// No description provided for @libraryTemplatesNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New template'**
+  String get libraryTemplatesNew;
+
+  /// No description provided for @libraryTemplatesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no templates yet.'**
+  String get libraryTemplatesEmpty;
+
+  /// No description provided for @libraryTemplateSubtitleBuiltIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in template'**
+  String get libraryTemplateSubtitleBuiltIn;
+
+  /// No description provided for @libraryTemplateSubtitlePersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal template'**
+  String get libraryTemplateSubtitlePersonal;
+
+  /// No description provided for @libraryTemplateNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name for the template.'**
+  String get libraryTemplateNameRequired;
+
+  /// No description provided for @libraryTemplateSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the changes: {error}'**
+  String libraryTemplateSaveFailed(String error);
+
+  /// No description provided for @libraryTemplateOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the template: {error}'**
+  String libraryTemplateOpenFailed(String error);
+
+  /// No description provided for @libraryTemplateSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get libraryTemplateSaving;
+
+  /// No description provided for @libraryTemplateAddTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Add tag'**
+  String get libraryTemplateAddTag;
+
+  /// No description provided for @libraryTemplateNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Template name'**
+  String get libraryTemplateNameLabel;
+
+  /// No description provided for @libraryTemplateNoTags.
+  ///
+  /// In en, this message translates to:
+  /// **'This template has no tags yet. Add the first one.'**
+  String get libraryTemplateNoTags;
+
+  /// No description provided for @libraryTemplateRemoveTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove tag'**
+  String get libraryTemplateRemoveTag;
+
+  /// No description provided for @libraryTemplateSport.
+  ///
+  /// In en, this message translates to:
+  /// **'Sport'**
+  String get libraryTemplateSport;
+
+  /// No description provided for @libraryTemplateSportGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Generic / other'**
+  String get libraryTemplateSportGeneric;
+
+  /// No description provided for @libraryTemplateCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get libraryTemplateCreate;
+
+  /// No description provided for @viewerEditSidecarUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The drawings file of this clip could not be read (damaged or from a newer version). A backup copy will be kept when saving.'**
+  String get viewerEditSidecarUnreadable;
+
+  /// No description provided for @viewerEditExitSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The latest drawing changes could not be saved on exit.'**
+  String get viewerEditExitSaveFailed;
+
+  /// No description provided for @viewerEditExitDiscarded.
+  ///
+  /// In en, this message translates to:
+  /// **'The stroke in progress was not saved: the limit of {max} layers was reached.'**
+  String viewerEditExitDiscarded(int max);
+
+  /// No description provided for @viewerNleBaseTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get viewerNleBaseTrack;
+
+  /// No description provided for @viewerNleToolbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Editing tools'**
+  String get viewerNleToolbar;
+
+  /// No description provided for @viewerNleTrimHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim: drag the start and end handles'**
+  String get viewerNleTrimHint;
+
+  /// No description provided for @viewerNleDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration {time}'**
+  String viewerNleDuration(String time);
+
+  /// No description provided for @tagAuthorSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag}, tagged by {author}'**
+  String tagAuthorSemantics(String tag, String author);
+
+  /// No description provided for @multitagFlowInviteViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewer'**
+  String get multitagFlowInviteViewer;
+
+  /// No description provided for @multitagFlowInviteTagger.
+  ///
+  /// In en, this message translates to:
+  /// **'Tagger'**
+  String get multitagFlowInviteTagger;
+
+  /// No description provided for @multitagFlowInviteViewerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Watches live and saves clips. Cannot tag with the team.'**
+  String get multitagFlowInviteViewerHint;
+
+  /// No description provided for @multitagFlowInviteTaggerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A second analyst scans this QR in their Viewer and tags with you; you will see each other\'s tags with the author.'**
+  String get multitagFlowInviteTaggerHint;
+
+  /// No description provided for @multitagFlowInviteTaggerWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'The link includes the team key: share it only with your staff.'**
+  String get multitagFlowInviteTaggerWarn;
+
+  /// No description provided for @multitagFlowCopyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get multitagFlowCopyLink;
+
+  /// No description provided for @multitagFlowLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get multitagFlowLinkCopied;
+
+  /// No description provided for @multitagFlowActivityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent activity'**
+  String get multitagFlowActivityTitle;
+
+  /// No description provided for @multitagFlowActivityEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No team tags yet.'**
+  String get multitagFlowActivityEmpty;
+
+  /// No description provided for @multitagFlowActivityAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{author} added {tag}'**
+  String multitagFlowActivityAdded(String author, String tag);
+
+  /// No description provided for @multitagFlowActivityRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{author} removed {tag}'**
+  String multitagFlowActivityRemoved(String author, String tag);
+
+  /// No description provided for @multitagFlowActivityTitleSet.
+  ///
+  /// In en, this message translates to:
+  /// **'{author} titled: {title}'**
+  String multitagFlowActivityTitleSet(String author, String title);
+
+  /// No description provided for @viewerSpeedLayersNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawings follow the video: in slow motion they last longer.'**
+  String get viewerSpeedLayersNote;
+
+  /// No description provided for @clubTeamCategoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category (optional)'**
+  String get clubTeamCategoryLabel;
+
+  /// No description provided for @clubTeamCategoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'E.g. Junior, Senior'**
+  String get clubTeamCategoryHint;
+
+  /// No description provided for @clubTeamNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Team name'**
+  String get clubTeamNameLabel;
+
+  /// No description provided for @viewerTextTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get viewerTextTool;
+
+  /// No description provided for @viewerTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the video to add text. Drag to move it; tap it again to edit.'**
+  String get viewerTextHint;
+
+  /// No description provided for @viewerTextDialogNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New text'**
+  String get viewerTextDialogNew;
+
+  /// No description provided for @viewerTextDialogEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit text'**
+  String get viewerTextDialogEdit;
+
+  /// No description provided for @viewerTextFieldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the text'**
+  String get viewerTextFieldHint;
+
+  /// No description provided for @viewerTextCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get viewerTextCancel;
+
+  /// No description provided for @viewerTextAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get viewerTextAccept;
+
+  /// No description provided for @viewerTextStylePill.
+  ///
+  /// In en, this message translates to:
+  /// **'Pill'**
+  String get viewerTextStylePill;
+
+  /// No description provided for @viewerTextStyleClean.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean'**
+  String get viewerTextStyleClean;
+
+  /// No description provided for @viewerTextSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get viewerTextSize;
+
+  /// No description provided for @viewerZoomTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom'**
+  String get viewerZoomTool;
+
+  /// No description provided for @viewerZoomBoard.
+  ///
+  /// In en, this message translates to:
+  /// **'Board'**
+  String get viewerZoomBoard;
+
+  /// No description provided for @viewerZoomAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add zoom'**
+  String get viewerZoomAdd;
+
+  /// No description provided for @viewerZoomPreset6m.
+  ///
+  /// In en, this message translates to:
+  /// **'6 m area'**
+  String get viewerZoomPreset6m;
+
+  /// No description provided for @viewerZoomPreset9m.
+  ///
+  /// In en, this message translates to:
+  /// **'9 m area'**
+  String get viewerZoomPreset9m;
+
+  /// No description provided for @viewerZoomPresetGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get viewerZoomPresetGoal;
+
+  /// No description provided for @viewerZoomHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag and pinch on the video to frame it. Drawings and texts zoom with the video.'**
+  String get viewerZoomHint;
+
+  /// No description provided for @viewerZoomEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No zooms. Add one at the current moment.'**
+  String get viewerZoomEmpty;
+
+  /// No description provided for @viewerZoomReadout.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom ×{factor} · {start}–{end}'**
+  String viewerZoomReadout(String factor, String start, String end);
+
+  /// No description provided for @viewerZoomFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom framing'**
+  String get viewerZoomFrame;
+
+  /// No description provided for @viewerZoomSavedBaked.
+  ///
+  /// In en, this message translates to:
+  /// **'The zoom is applied to the video.'**
+  String get viewerZoomSavedBaked;
+
+  /// No description provided for @clubPublicTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Club library'**
+  String get clubPublicTab;
+
+  /// No description provided for @clubPublicPublishAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish for colleagues'**
+  String get clubPublicPublishAction;
+
+  /// No description provided for @clubPublicPublishConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish'**
+  String get clubPublicPublishConfirm;
+
+  /// No description provided for @clubPublicSubjectClips.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 clip} other{{count} clips}}'**
+  String clubPublicSubjectClips(int count);
+
+  /// No description provided for @clubPublicSubjectSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session \"{name}\"'**
+  String clubPublicSubjectSession(String name);
+
+  /// No description provided for @clubPublicSubjectDossier.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection \"{name}\"'**
+  String clubPublicSubjectDossier(String name);
+
+  /// No description provided for @clubPublicTeamLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get clubPublicTeamLabel;
+
+  /// No description provided for @clubPublicWholeClub.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole club'**
+  String get clubPublicWholeClub;
+
+  /// No description provided for @clubPublicCategoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get clubPublicCategoryLabel;
+
+  /// No description provided for @clubPublicCategoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Another category (optional)'**
+  String get clubPublicCategoryHint;
+
+  /// No description provided for @clubPublicCatAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack'**
+  String get clubPublicCatAttack;
+
+  /// No description provided for @clubPublicCatDefense.
+  ///
+  /// In en, this message translates to:
+  /// **'Defence'**
+  String get clubPublicCatDefense;
+
+  /// No description provided for @clubPublicCatTransition.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast break'**
+  String get clubPublicCatTransition;
+
+  /// No description provided for @clubPublicCatGoalkeepers.
+  ///
+  /// In en, this message translates to:
+  /// **'Goalkeepers'**
+  String get clubPublicCatGoalkeepers;
+
+  /// No description provided for @clubPublicCatSetPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Set pieces'**
+  String get clubPublicCatSetPieces;
+
+  /// No description provided for @clubPublicCatTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Training'**
+  String get clubPublicCatTraining;
+
+  /// No description provided for @clubPublicPermissionsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Team permissions are interface visibility, not security: anyone with access to the club\'s Drive folder can see everything published.'**
+  String get clubPublicPermissionsNote;
+
+  /// No description provided for @clubPublicNoTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no teams assigned. Ask a club administrator to assign you one.'**
+  String get clubPublicNoTeams;
+
+  /// No description provided for @clubPublicPublishing.
+  ///
+  /// In en, this message translates to:
+  /// **'Publishing {done} of {total}…'**
+  String clubPublicPublishing(int done, int total);
+
+  /// No description provided for @clubPublicPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 clip published} other{{count} clips published}}'**
+  String clubPublicPublished(int count);
+
+  /// No description provided for @clubPublicPublishPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Published {ok}; {failed} failed. {reason}'**
+  String clubPublicPublishPartial(int ok, int failed, String reason);
+
+  /// No description provided for @clubPublicNothingToPublish.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no clips to publish.'**
+  String get clubPublicNothingToPublish;
+
+  /// No description provided for @clubPublicEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing published yet'**
+  String get clubPublicEmpty;
+
+  /// No description provided for @clubPublicEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish clips, sessions or collections from the library and your colleagues will see them here. Pull down to refresh.'**
+  String get clubPublicEmptyHint;
+
+  /// No description provided for @clubPublicNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No clip matches the filters.'**
+  String get clubPublicNoMatches;
+
+  /// No description provided for @clubIndexSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{videos, plural, =1{1 video} other{{videos} videos}} in {folders, plural, =1{1 folder} other{{folders} folders}}'**
+  String clubIndexSummary(int videos, int folders);
+
+  /// No description provided for @clubIndexTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Very large folder: only the first results are shown. Organize the videos in fewer levels to see them all.'**
+  String get clubIndexTruncated;
+
+  /// No description provided for @clubIndexEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No videos found in {folder}'**
+  String clubIndexEmpty(String folder);
+
+  /// No description provided for @clubIndexEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload videos to that Drive folder (or its subfolders) or publish clips from the library. Pull down to refresh.'**
+  String get clubIndexEmptyHint;
+
+  /// No description provided for @clubPublicFilterAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'Author'**
+  String get clubPublicFilterAuthor;
+
+  /// No description provided for @clubPublicFilterTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get clubPublicFilterTeam;
+
+  /// No description provided for @clubPublicFilterCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get clubPublicFilterCategory;
+
+  /// No description provided for @clubPublicFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get clubPublicFilterAll;
+
+  /// No description provided for @clubPublicFromTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team: {team}'**
+  String clubPublicFromTeam(String team);
+
+  /// No description provided for @clubPublicPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch'**
+  String get clubPublicPlay;
+
+  /// No description provided for @clubPublicDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download to my library'**
+  String get clubPublicDownload;
+
+  /// No description provided for @clubPublicInLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'In your library'**
+  String get clubPublicInLibrary;
+
+  /// No description provided for @clubPublicDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading…'**
+  String get clubPublicDownloading;
+
+  /// No description provided for @clubPublicDownloadDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip added to your library'**
+  String get clubPublicDownloadDone;
+
+  /// No description provided for @clubPublicSessionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Club library · {team}'**
+  String clubPublicSessionName(String team);
+
+  /// No description provided for @clubPublicTemplateName.
+  ///
+  /// In en, this message translates to:
+  /// **'Club public library'**
+  String get clubPublicTemplateName;
+
+  /// No description provided for @clubPublicUnpublish.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from club library'**
+  String get clubPublicUnpublish;
+
+  /// No description provided for @clubPublicUnpublishConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove \"{title}\" from the club library? Your colleagues will no longer see it.'**
+  String clubPublicUnpublishConfirm(String title);
+
+  /// No description provided for @clubPublicUnpublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from the club library'**
+  String get clubPublicUnpublished;
+
+  /// No description provided for @clubPublicRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get clubPublicRetry;
+
+  /// No description provided for @clubPublicRefreshSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} entries of the folder could not be read.'**
+  String clubPublicRefreshSkipped(int count);
+
+  /// No description provided for @clubPublicErrNotLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'The club has no public folder linked on this phone.'**
+  String get clubPublicErrNotLinked;
+
+  /// No description provided for @clubPublicErrNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Google Drive from Profile to use the club library.'**
+  String get clubPublicErrNotConnected;
+
+  /// No description provided for @clubPublicErrNoPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Google account has no permission on the club folder. Ask the administrator to share it with you as an editor.'**
+  String get clubPublicErrNoPermission;
+
+  /// No description provided for @clubPublicErrOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to Google Drive. Check your internet and retry.'**
+  String get clubPublicErrOffline;
+
+  /// No description provided for @clubPublicErrNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The file or folder was not found in Drive. It may have been moved or deleted.'**
+  String get clubPublicErrNotFound;
+
+  /// No description provided for @clubPublicErrCorrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'The download does not match the original. Try again.'**
+  String get clubPublicErrCorrupted;
+
+  /// No description provided for @clubPublicErrNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the author or a club administrator can remove this from the club library.'**
+  String get clubPublicErrNotAllowed;
+
+  /// No description provided for @clubPublicErrUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The operation with Google Drive could not be completed.'**
+  String get clubPublicErrUnknown;
+
+  /// No description provided for @clubPublicFolderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Club public library'**
+  String get clubPublicFolderTitle;
+
+  /// No description provided for @clubPublicFolderNotLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'No folder linked'**
+  String get clubPublicFolderNotLinked;
+
+  /// No description provided for @clubPublicFolderLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder: {name}'**
+  String clubPublicFolderLinked(String name);
+
+  /// No description provided for @clubPublicFolderHowTo.
+  ///
+  /// In en, this message translates to:
+  /// **'The administrator picks or creates a Drive folder, shares it with the coaches\' Google accounts (as editors) and gives them the link or code. Each coach pastes it on their phone to link the same folder.'**
+  String get clubPublicFolderHowTo;
+
+  /// No description provided for @clubPublicFolderChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Drive folder'**
+  String get clubPublicFolderChoose;
+
+  /// No description provided for @clubPublicFolderPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Club public folder'**
+  String get clubPublicFolderPickerTitle;
+
+  /// No description provided for @clubPublicFolderCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create new folder'**
+  String get clubPublicFolderCreate;
+
+  /// No description provided for @clubPublicFolderDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'{club} · Public library'**
+  String clubPublicFolderDefaultName(String club);
+
+  /// No description provided for @clubPublicFolderPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Link with a link or code'**
+  String get clubPublicFolderPaste;
+
+  /// No description provided for @clubPublicFolderPasteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder link or code'**
+  String get clubPublicFolderPasteLabel;
+
+  /// No description provided for @clubPublicFolderLinkAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get clubPublicFolderLinkAction;
+
+  /// No description provided for @clubPublicFolderCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder code'**
+  String get clubPublicFolderCode;
+
+  /// No description provided for @clubPublicFolderCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get clubPublicFolderCopy;
+
+  /// No description provided for @clubPublicFolderCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied'**
+  String get clubPublicFolderCopied;
+
+  /// No description provided for @clubPublicFolderUnlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink folder'**
+  String get clubPublicFolderUnlink;
+
+  /// No description provided for @clubPublicFolderUnlinkConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone will stop using the club library. What was published stays in Drive.'**
+  String get clubPublicFolderUnlinkConfirm;
+
+  /// No description provided for @clubPublicFolderInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a recognised Drive folder link or code.'**
+  String get clubPublicFolderInvalid;
+
+  /// No description provided for @clubPublicFolderConnectFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Google Drive from Profile before linking the folder.'**
+  String get clubPublicFolderConnectFirst;
+
+  /// No description provided for @clubPublicFolderLinkedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder linked: {name}'**
+  String clubPublicFolderLinkedSnack(String name);
+
+  /// No description provided for @clubPublicLinkTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Club public library'**
+  String get clubPublicLinkTooltip;
+
+  /// No description provided for @clubPublicPlayerError.
+  ///
+  /// In en, this message translates to:
+  /// **'The video could not be played.'**
+  String get clubPublicPlayerError;
+
+  /// No description provided for @multitagFixUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 clip with tags from others not saved to the library} other{{count} clips with tags from others not saved to the library}}'**
+  String multitagFixUnsaved(int count);
+
+  /// No description provided for @multitagFixRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get multitagFixRetry;
+
+  /// No description provided for @l10nFixCameraInviteViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite a viewer'**
+  String get l10nFixCameraInviteViewer;
+
+  /// No description provided for @l10nFixCameraTechPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Technical panel'**
+  String get l10nFixCameraTechPanel;
+
+  /// No description provided for @l10nFixCameraStatusLive.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE'**
+  String get l10nFixCameraStatusLive;
+
+  /// No description provided for @l10nFixCameraStatusReady.
+  ///
+  /// In en, this message translates to:
+  /// **'READY'**
+  String get l10nFixCameraStatusReady;
+
+  /// No description provided for @l10nFixCameraStatusStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'STARTING'**
+  String get l10nFixCameraStatusStarting;
+
+  /// No description provided for @l10nFixCameraCodeChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Code {code}'**
+  String l10nFixCameraCodeChip(String code);
+
+  /// No description provided for @l10nFixCameraPowerSaver.
+  ///
+  /// In en, this message translates to:
+  /// **'Power saving mode'**
+  String get l10nFixCameraPowerSaver;
+
+  /// No description provided for @l10nFixCameraPowerSaverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns the screen off; the camera keeps streaming'**
+  String get l10nFixCameraPowerSaverHint;
+
+  /// No description provided for @l10nFixCameraCopyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get l10nFixCameraCopyCode;
+
+  /// No description provided for @l10nFixCameraCodeCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied'**
+  String get l10nFixCameraCodeCopied;
+
+  /// No description provided for @l10nFixDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get l10nFixDelete;
+
+  /// No description provided for @l10nFixRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get l10nFixRename;
+
+  /// No description provided for @l10nFixRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get l10nFixRemove;
+
+  /// No description provided for @l10nFixLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get l10nFixLoading;
+
+  /// No description provided for @l10nFixMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get l10nFixMoveUp;
+
+  /// No description provided for @l10nFixMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get l10nFixMoveDown;
+
+  /// No description provided for @l10nFixDossierEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your first playlist'**
+  String get l10nFixDossierEmptyTitle;
+
+  /// No description provided for @l10nFixDossierEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Gather clips from any session, reorder them, add tactical notes and export them as a single video.'**
+  String get l10nFixDossierEmptyBody;
+
+  /// No description provided for @l10nFixDossierSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} clips · {date}'**
+  String l10nFixDossierSubtitle(int count, String date);
+
+  /// No description provided for @l10nFixDossierDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete playlist'**
+  String get l10nFixDossierDelete;
+
+  /// No description provided for @l10nFixDossierNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New playlist'**
+  String get l10nFixDossierNew;
+
+  /// No description provided for @l10nFixDossierNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (opponent, match day, topic…)'**
+  String get l10nFixDossierNameHint;
+
+  /// No description provided for @l10nFixDossierDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"?'**
+  String l10nFixDossierDeleteTitle(String name);
+
+  /// No description provided for @l10nFixDossierDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Clips are not deleted from the library.'**
+  String get l10nFixDossierDeleteBody;
+
+  /// No description provided for @l10nFixDossierNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist not found'**
+  String get l10nFixDossierNotFound;
+
+  /// No description provided for @l10nFixDossierRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename playlist'**
+  String get l10nFixDossierRename;
+
+  /// No description provided for @l10nFixDossierAddClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Add clips'**
+  String get l10nFixDossierAddClips;
+
+  /// No description provided for @l10nFixDossierIntroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Intro per session / opponent'**
+  String get l10nFixDossierIntroTitle;
+
+  /// No description provided for @l10nFixDossierIntroBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist cover and a slide before each session'**
+  String get l10nFixDossierIntroBody;
+
+  /// No description provided for @l10nFixDossierAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add clips with the button below.'**
+  String get l10nFixDossierAddHint;
+
+  /// No description provided for @l10nFixDossierClipUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip unavailable'**
+  String get l10nFixDossierClipUnavailable;
+
+  /// No description provided for @l10nFixDossierNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Tactical note'**
+  String get l10nFixDossierNote;
+
+  /// No description provided for @l10nFixDossierNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown for 5 s after the clip'**
+  String get l10nFixDossierNoteHint;
+
+  /// No description provided for @l10nFixDossierExporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting…'**
+  String get l10nFixDossierExporting;
+
+  /// No description provided for @l10nFixDossierExportVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Export unified video'**
+  String get l10nFixDossierExportVideo;
+
+  /// No description provided for @l10nFixDossierNoGalleryPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'No permission to save to the gallery.'**
+  String get l10nFixDossierNoGalleryPermission;
+
+  /// No description provided for @l10nFixDossierClipsGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The playlist clips are no longer in the library.'**
+  String get l10nFixDossierClipsGone;
+
+  /// No description provided for @l10nFixDossierCreating.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating the playlist video…'**
+  String get l10nFixDossierCreating;
+
+  /// No description provided for @l10nFixDossierExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist exported.'**
+  String get l10nFixDossierExported;
+
+  /// No description provided for @l10nFixDossierExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export the playlist.'**
+  String get l10nFixDossierExportFailed;
+
+  /// No description provided for @l10nFixEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get l10nFixEdit;
+
+  /// No description provided for @l10nFixOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Options'**
+  String get l10nFixOptions;
+
+  /// No description provided for @l10nFixTeamsNameExists.
+  ///
+  /// In en, this message translates to:
+  /// **'A team with that name already exists.'**
+  String get l10nFixTeamsNameExists;
+
+  /// No description provided for @l10nFixTeamsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New team'**
+  String get l10nFixTeamsNew;
+
+  /// No description provided for @l10nFixTeamsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit team'**
+  String get l10nFixTeamsEdit;
+
+  /// No description provided for @l10nFixTeamsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete team'**
+  String get l10nFixTeamsDelete;
+
+  /// No description provided for @l10nFixTeamsDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\", its {players} players and its {exercises} exercises?'**
+  String l10nFixTeamsDeleteConfirm(String name, int players, int exercises);
+
+  /// No description provided for @l10nFixTeamsCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create team'**
+  String get l10nFixTeamsCreate;
+
+  /// No description provided for @l10nFixTeamsOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Team options'**
+  String get l10nFixTeamsOptions;
+
+  /// No description provided for @l10nFixTeamsCreateToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a team to get started'**
+  String get l10nFixTeamsCreateToStart;
+
+  /// No description provided for @l10nFixTeamsLocalOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored locally on this tablet · No Internet needed'**
+  String get l10nFixTeamsLocalOnly;
+
+  /// No description provided for @l10nFixTeamsIntroSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Intro saved. It will be applied automatically on export.'**
+  String get l10nFixTeamsIntroSaved;
+
+  /// No description provided for @l10nFixTeamsIntroNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No intro is configured for {target}.'**
+  String l10nFixTeamsIntroNone(String target);
+
+  /// No description provided for @l10nFixTeamsIntroRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove intro'**
+  String get l10nFixTeamsIntroRemove;
+
+  /// No description provided for @l10nFixTeamsIntroRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the intro assigned to {target}? The next available level (team or general) will apply.'**
+  String l10nFixTeamsIntroRemoveConfirm(String target);
+
+  /// No description provided for @l10nFixTeamsIntroRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Intro removed. The next level in the hierarchy will apply.'**
+  String get l10nFixTeamsIntroRemoved;
+
+  /// No description provided for @l10nFixTeamsIntroConfigure.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure intro'**
+  String get l10nFixTeamsIntroConfigure;
+
+  /// No description provided for @l10nFixTeamsIntroRemoveAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove assigned intro'**
+  String get l10nFixTeamsIntroRemoveAssigned;
+
+  /// No description provided for @l10nFixTeamsIntroOfTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team intro · {name}'**
+  String l10nFixTeamsIntroOfTeam(String name);
+
+  /// No description provided for @l10nFixTeamsIntroOfPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Player intro · {name}'**
+  String l10nFixTeamsIntroOfPlayer(String name);
+
+  /// No description provided for @l10nFixTeamsTheTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'team {name}'**
+  String l10nFixTeamsTheTeam(String name);
+
+  /// No description provided for @l10nFixTeamsThePlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'player {name}'**
+  String l10nFixTeamsThePlayer(String name);
+
+  /// No description provided for @l10nFixTeamsExerciseCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise categories'**
+  String get l10nFixTeamsExerciseCategories;
+
+  /// No description provided for @l10nFixTeamsPlayerCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Player categories'**
+  String get l10nFixTeamsPlayerCategories;
+
+  /// No description provided for @l10nFixTeamsNoCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no categories yet.'**
+  String get l10nFixTeamsNoCategories;
+
+  /// No description provided for @l10nFixTeamsRenameCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename category'**
+  String get l10nFixTeamsRenameCategory;
+
+  /// No description provided for @l10nFixTeamsCategoryExists.
+  ///
+  /// In en, this message translates to:
+  /// **'A category with that name already exists.'**
+  String get l10nFixTeamsCategoryExists;
+
+  /// No description provided for @l10nFixTeamsDeleteCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete category'**
+  String get l10nFixTeamsDeleteCategory;
+
+  /// No description provided for @l10nFixTeamsDeleteCategoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Items in \"{name}\" will be kept as \"No category\".'**
+  String l10nFixTeamsDeleteCategoryBody(String name);
+
+  /// No description provided for @l10nFixTeamsNewExerciseCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'New exercise category'**
+  String get l10nFixTeamsNewExerciseCategory;
+
+  /// No description provided for @l10nFixTeamsNewPlayerCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'New player category'**
+  String get l10nFixTeamsNewPlayerCategory;
+
+  /// No description provided for @l10nFixTeamsCategoryName.
+  ///
+  /// In en, this message translates to:
+  /// **'Category name'**
+  String get l10nFixTeamsCategoryName;
+
+  /// No description provided for @l10nFixTeamsAddCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Add category'**
+  String get l10nFixTeamsAddCategory;
+
+  /// No description provided for @l10nFixTeamsCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get l10nFixTeamsCategories;
+
+  /// No description provided for @l10nFixTeamsCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get l10nFixTeamsCategory;
+
+  /// No description provided for @l10nFixTeamsNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get l10nFixTeamsNoCategory;
+
+  /// No description provided for @l10nFixTeamsAddPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Add player'**
+  String get l10nFixTeamsAddPlayer;
+
+  /// No description provided for @l10nFixTeamsEditPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit player'**
+  String get l10nFixTeamsEditPlayer;
+
+  /// No description provided for @l10nFixTeamsPlayerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Player name'**
+  String get l10nFixTeamsPlayerName;
+
+  /// No description provided for @l10nFixTeamsEnterName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name'**
+  String get l10nFixTeamsEnterName;
+
+  /// No description provided for @l10nFixTeamsPlayerExists.
+  ///
+  /// In en, this message translates to:
+  /// **'A player with that name already exists'**
+  String get l10nFixTeamsPlayerExists;
+
+  /// No description provided for @l10nFixTeamsJerseyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Jersey number (0–99)'**
+  String get l10nFixTeamsJerseyLabel;
+
+  /// No description provided for @l10nFixTeamsJerseyRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a jersey number between 0 and 99'**
+  String get l10nFixTeamsJerseyRange;
+
+  /// No description provided for @l10nFixTeamsJerseyTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'That jersey number is already taken'**
+  String get l10nFixTeamsJerseyTaken;
+
+  /// No description provided for @l10nFixTeamsJersey.
+  ///
+  /// In en, this message translates to:
+  /// **'Jersey {number}'**
+  String l10nFixTeamsJersey(int number);
+
+  /// No description provided for @l10nFixTeamsDeletePlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete player'**
+  String get l10nFixTeamsDeletePlayer;
+
+  /// No description provided for @l10nFixTeamsDeletePlayerConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String l10nFixTeamsDeletePlayerConfirm(String name);
+
+  /// No description provided for @l10nFixTeamsAddExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Add exercise'**
+  String get l10nFixTeamsAddExercise;
+
+  /// No description provided for @l10nFixTeamsEditExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit exercise'**
+  String get l10nFixTeamsEditExercise;
+
+  /// No description provided for @l10nFixTeamsExerciseName.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise name'**
+  String get l10nFixTeamsExerciseName;
+
+  /// No description provided for @l10nFixTeamsExerciseExists.
+  ///
+  /// In en, this message translates to:
+  /// **'An exercise with that name already exists'**
+  String get l10nFixTeamsExerciseExists;
+
+  /// No description provided for @l10nFixTeamsDeleteExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete exercise'**
+  String get l10nFixTeamsDeleteExercise;
+
+  /// No description provided for @l10nFixTeamsDeleteExerciseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove \"{name}\" from the catalogue?'**
+  String l10nFixTeamsDeleteExerciseConfirm(String name);
+
+  /// No description provided for @l10nFixTeamsTabPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Players'**
+  String get l10nFixTeamsTabPlayers;
+
+  /// No description provided for @l10nFixTeamsTabExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercises'**
+  String get l10nFixTeamsTabExercises;
+
+  /// No description provided for @l10nFixTeamsPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Player'**
+  String get l10nFixTeamsPlayer;
+
+  /// No description provided for @l10nFixTeamsExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise'**
+  String get l10nFixTeamsExercise;
+
+  /// No description provided for @l10nFixTeamsPlayersSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{total} players · {categorized} categorised'**
+  String l10nFixTeamsPlayersSummary(int total, int categorized);
+
+  /// No description provided for @l10nFixTeamsPlayersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add players and organise them by category.'**
+  String get l10nFixTeamsPlayersEmpty;
+
+  /// No description provided for @l10nFixTeamsPlayerCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 player} other{{count} players}}'**
+  String l10nFixTeamsPlayerCount(int count);
+
+  /// No description provided for @l10nFixTeamsNoPlayersInCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No players in this category'**
+  String get l10nFixTeamsNoPlayersInCategory;
+
+  /// No description provided for @l10nFixTeamsExercisesNoTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a team to set up its exercise catalogue.'**
+  String get l10nFixTeamsExercisesNoTeam;
+
+  /// No description provided for @l10nFixTeamsExercisesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} exercises in the catalogue'**
+  String l10nFixTeamsExercisesSummary(int count);
+
+  /// No description provided for @l10nFixTeamsExercisesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The catalogue is empty. Add the first exercise.'**
+  String get l10nFixTeamsExercisesEmpty;
+
+  /// No description provided for @l10nFixTeamsExerciseCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 exercise} other{{count} exercises}}'**
+  String l10nFixTeamsExerciseCount(int count);
+
+  /// No description provided for @l10nFixTeamsNoExercisesInCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No exercises in this category'**
+  String get l10nFixTeamsNoExercisesInCategory;
+
+  /// No description provided for @l10nFixYes.
+  ///
+  /// In en, this message translates to:
+  /// **'yes'**
+  String get l10nFixYes;
+
+  /// No description provided for @l10nFixProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get l10nFixProfileTitle;
+
+  /// No description provided for @l10nFixProfileDriveNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive is not configured yet: {error}'**
+  String l10nFixProfileDriveNotConfigured(String error);
+
+  /// No description provided for @l10nFixProfilePhotoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the photo: {error}'**
+  String l10nFixProfilePhotoFailed(String error);
+
+  /// No description provided for @l10nFixProfileDriveConnectedAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive connected as {email}.'**
+  String l10nFixProfileDriveConnectedAs(String email);
+
+  /// No description provided for @l10nFixProfileDriveConnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to Google Drive: {error}'**
+  String l10nFixProfileDriveConnectFailed(String error);
+
+  /// No description provided for @l10nFixProfileDriveDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive disconnected.'**
+  String get l10nFixProfileDriveDisconnected;
+
+  /// No description provided for @l10nFixProfileDisconnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not disconnect: {error}'**
+  String l10nFixProfileDisconnectFailed(String error);
+
+  /// No description provided for @l10nFixProfileDefaultFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Default target folder'**
+  String get l10nFixProfileDefaultFolder;
+
+  /// No description provided for @l10nFixProfileDriveOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open Drive: {error}'**
+  String l10nFixProfileDriveOpenFailed(String error);
+
+  /// No description provided for @l10nFixProfileIdentityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Coach identity'**
+  String get l10nFixProfileIdentityTitle;
+
+  /// No description provided for @l10nFixProfileFullName.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get l10nFixProfileFullName;
+
+  /// No description provided for @l10nFixProfileStaffRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role on the coaching staff'**
+  String get l10nFixProfileStaffRole;
+
+  /// No description provided for @l10nFixProfileChoosePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photo from gallery'**
+  String get l10nFixProfileChoosePhoto;
+
+  /// No description provided for @l10nFixProfileUseInitials.
+  ///
+  /// In en, this message translates to:
+  /// **'Use initials'**
+  String get l10nFixProfileUseInitials;
+
+  /// No description provided for @l10nFixProfileCodeCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Code {code} copied.'**
+  String l10nFixProfileCodeCopied(String code);
+
+  /// No description provided for @l10nFixProfileChangePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Change profile photo'**
+  String get l10nFixProfileChangePhoto;
+
+  /// No description provided for @l10nFixProfileNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'No name'**
+  String get l10nFixProfileNoName;
+
+  /// No description provided for @l10nFixProfileCompleteIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your coach identity'**
+  String get l10nFixProfileCompleteIdentity;
+
+  /// No description provided for @l10nFixProfileIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity'**
+  String get l10nFixProfileIdentity;
+
+  /// No description provided for @l10nFixProfileIdentityFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name and role are used as the default author of the sessions and tags you create.'**
+  String get l10nFixProfileIdentityFooter;
+
+  /// No description provided for @l10nFixProfileUndefined.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get l10nFixProfileUndefined;
+
+  /// No description provided for @l10nFixProfileRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get l10nFixProfileRole;
+
+  /// No description provided for @l10nFixProfileAnalystId.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyst ID'**
+  String get l10nFixProfileAnalystId;
+
+  /// No description provided for @l10nFixProfileShareCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Share code'**
+  String get l10nFixProfileShareCode;
+
+  /// No description provided for @l10nFixProfileActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get l10nFixProfileActivity;
+
+  /// No description provided for @l10nFixProfileActivityFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the activity.'**
+  String get l10nFixProfileActivityFailed;
+
+  /// No description provided for @l10nFixProfileSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get l10nFixProfileSessions;
+
+  /// No description provided for @l10nFixProfileClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Clips'**
+  String get l10nFixProfileClips;
+
+  /// No description provided for @l10nFixProfilePlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlists'**
+  String get l10nFixProfilePlaylists;
+
+  /// No description provided for @l10nFixProfileAccountSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Account and sync'**
+  String get l10nFixProfileAccountSync;
+
+  /// No description provided for @l10nFixProfileDriveFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'The Drive connection lets you upload videos and training sessions to the folder you choose.'**
+  String get l10nFixProfileDriveFooter;
+
+  /// No description provided for @l10nFixProfileDriveConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive connected'**
+  String get l10nFixProfileDriveConnected;
+
+  /// No description provided for @l10nFixProfileConnectToSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your account to sync'**
+  String get l10nFixProfileConnectToSync;
+
+  /// No description provided for @l10nFixProfilePermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get l10nFixProfilePermissions;
+
+  /// No description provided for @l10nFixProfileDriveGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive access granted'**
+  String get l10nFixProfileDriveGranted;
+
+  /// No description provided for @l10nFixProfileTargetFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Target folder'**
+  String get l10nFixProfileTargetFolder;
+
+  /// No description provided for @l10nFixProfileDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get l10nFixProfileDisconnect;
+
+  /// No description provided for @l10nFixProfileConnectGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect with Google'**
+  String get l10nFixProfileConnectGoogle;
+
+  /// No description provided for @l10nFixProfileDiagTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google connection diagnostics'**
+  String get l10nFixProfileDiagTitle;
+
+  /// No description provided for @l10nFixProfileDiagUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing data is not available on this platform.\nGOOGLE_SERVER_CLIENT_ID included in this build: {value}'**
+  String l10nFixProfileDiagUnavailable(String value);
+
+  /// No description provided for @l10nFixProfileDiagHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'If another person cannot connect, ask them to open this screen on THEIR phone and register THAT SHA-1 fingerprint in the Google Cloud \"Android\" OAuth client (with the indicated package).'**
+  String get l10nFixProfileDiagHelp;
+
+  /// No description provided for @l10nFixProfileDiagCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics copied.'**
+  String get l10nFixProfileDiagCopied;
+
+  /// No description provided for @l10nFixProfileDiagCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy diagnostics'**
+  String get l10nFixProfileDiagCopy;
+
+  /// No description provided for @l10nFixConnectBackToMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to menu'**
+  String get l10nFixConnectBackToMenu;
+
+  /// No description provided for @l10nFixConnectScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point at the camera\'s QR'**
+  String get l10nFixConnectScanHint;
+
+  /// No description provided for @l10nFixConnectScanOrType.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the camera\'s QR or type its address.'**
+  String get l10nFixConnectScanOrType;
+
+  /// No description provided for @l10nFixPermGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Granted'**
+  String get l10nFixPermGranted;
+
+  /// No description provided for @l10nFixPermLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial'**
+  String get l10nFixPermLimited;
+
+  /// No description provided for @l10nFixPermDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Denied'**
+  String get l10nFixPermDenied;
+
+  /// No description provided for @l10nFixPermPermanent.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanent'**
+  String get l10nFixPermPermanent;
+
+  /// No description provided for @l10nFixPermNotNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not needed'**
+  String get l10nFixPermNotNeeded;
+
+  /// No description provided for @l10nFixPermUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked'**
+  String get l10nFixPermUnknown;
+
+  /// No description provided for @l10nFixPermCameraTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get l10nFixPermCameraTitle;
+
+  /// No description provided for @l10nFixPermCameraWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the QR code and record as the replay camera.'**
+  String get l10nFixPermCameraWhy;
+
+  /// No description provided for @l10nFixPermCameraPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions › Camera'**
+  String get l10nFixPermCameraPath;
+
+  /// No description provided for @l10nFixPermMicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone'**
+  String get l10nFixPermMicTitle;
+
+  /// No description provided for @l10nFixPermMicWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound in the full recording and the live video.'**
+  String get l10nFixPermMicWhy;
+
+  /// No description provided for @l10nFixPermMicPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions › Microphone'**
+  String get l10nFixPermMicPath;
+
+  /// No description provided for @l10nFixPermGalleryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage / Gallery'**
+  String get l10nFixPermGalleryTitle;
+
+  /// No description provided for @l10nFixPermGalleryWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Save exported clips and pick intro videos or brand images.'**
+  String get l10nFixPermGalleryWhy;
+
+  /// No description provided for @l10nFixPermGalleryPathIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get l10nFixPermGalleryPathIos;
+
+  /// No description provided for @l10nFixPermGalleryPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions › Photos and videos (or Storage)'**
+  String get l10nFixPermGalleryPath;
+
+  /// No description provided for @l10nFixPermNotifTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications / Background'**
+  String get l10nFixPermNotifTitle;
+
+  /// No description provided for @l10nFixPermNotifWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the camera connection alive with the screen off (persistent notice).'**
+  String get l10nFixPermNotifWhy;
+
+  /// No description provided for @l10nFixPermNotifPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get l10nFixPermNotifPath;
+
+  /// No description provided for @l10nFixPermLanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local network'**
+  String get l10nFixPermLanTitle;
+
+  /// No description provided for @l10nFixPermLanWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Find and connect to the replay camera on your Wi-Fi or hotspot.'**
+  String get l10nFixPermLanWhy;
+
+  /// No description provided for @l10nFixPermLanPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Local network'**
+  String get l10nFixPermLanPath;
+
+  /// No description provided for @l10nFixPermNoExtraNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'No additional permission is needed on this device for this feature.'**
+  String get l10nFixPermNoExtraNeeded;
+
+  /// No description provided for @l10nFixPermPanelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'System permissions'**
+  String get l10nFixPermPanelTitle;
+
+  /// No description provided for @l10nFixPermPanelSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a permission to request it again. If the system no longer allows it, we take you to the app settings.'**
+  String get l10nFixPermPanelSubtitle;
+
+  /// No description provided for @l10nFixPermOpenAppSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open app settings'**
+  String get l10nFixPermOpenAppSettings;
+
+  /// No description provided for @l10nFixPermChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking permissions…'**
+  String get l10nFixPermChecking;
+
+  /// No description provided for @l10nFixPermAllReady.
+  ///
+  /// In en, this message translates to:
+  /// **'All set: the app has what it needs.'**
+  String get l10nFixPermAllReady;
+
+  /// No description provided for @l10nFixPermSomeReady.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} ready. Review the missing ones so you don\'t lose features during a match.'**
+  String l10nFixPermSomeReady(int done, int total);
+
+  /// No description provided for @l10nFixPermAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get l10nFixPermAsk;
+
+  /// No description provided for @l10nFixPermSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get l10nFixPermSettings;
+
+  /// No description provided for @l10nFixPermStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap \"Open settings\" to go to the VincereHandball page.'**
+  String get l10nFixPermStep1;
+
+  /// No description provided for @l10nFixPermStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to \"{path}\".'**
+  String l10nFixPermStep2(String path);
+
+  /// No description provided for @l10nFixPermStep3Blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Change it to \"Allow\" and return to the app.'**
+  String get l10nFixPermStep3Blocked;
+
+  /// No description provided for @l10nFixPermStep3Free.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust the permission as you prefer and return to the app.'**
+  String get l10nFixPermStep3Free;
+
+  /// No description provided for @l10nFixPermBlockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The system will no longer show the prompt for this permission, so it must be enabled manually.'**
+  String get l10nFixPermBlockedBody;
+
+  /// No description provided for @l10nFixPermCurrentState.
+  ///
+  /// In en, this message translates to:
+  /// **'Current state: {state}. Changes are made from the system settings.'**
+  String l10nFixPermCurrentState(String state);
+
+  /// No description provided for @l10nFixPermOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get l10nFixPermOpenSettings;
+
+  /// No description provided for @l10nFixNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get l10nFixNone;
+
+  /// No description provided for @l10nFixQuickTagTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick tagging'**
+  String get l10nFixQuickTagTitle;
+
+  /// No description provided for @l10nFixQuickTagTitleHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Quick tagging · +1 hidden} other{Quick tagging · +{count} hidden}}'**
+  String l10nFixQuickTagTitleHidden(int count);
+
+  /// No description provided for @l10nFixQuickTagVisiblePads.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible button pads'**
+  String get l10nFixQuickTagVisiblePads;
+
+  /// No description provided for @l10nFixQuickTagConfigure.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure button pad'**
+  String get l10nFixQuickTagConfigure;
+
+  /// No description provided for @l10nFixQuickTagNoButtons.
+  ///
+  /// In en, this message translates to:
+  /// **'No buttons. Tap the settings icon to add some.'**
+  String get l10nFixQuickTagNoButtons;
+
+  /// No description provided for @l10nFixQuickTagRatingSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating: {rating}'**
+  String l10nFixQuickTagRatingSemantics(String rating);
+
+  /// No description provided for @l10nFixQuickTagTeamTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Team: {name}'**
+  String l10nFixQuickTagTeamTooltip(String name);
+
+  /// No description provided for @l10nFixQuickTagPlayerSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Player {number} {name}'**
+  String l10nFixQuickTagPlayerSemantics(int number, String name);
+
+  /// No description provided for @l10nFixQuickTagPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Player pinned: kept between clips'**
+  String get l10nFixQuickTagPinned;
+
+  /// No description provided for @l10nFixQuickTagPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin player between clips'**
+  String get l10nFixQuickTagPin;
+
+  /// No description provided for @l10nFixQuickTagVisibleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This view shows up to {limit} at a time (2 in Standard, 3 in Compact, 4 in Tagging only). The others stay enabled for larger views.'**
+  String l10nFixQuickTagVisibleHint(int limit);
+
+  /// No description provided for @l10nFixQuickTagButtonCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} buttons'**
+  String l10nFixQuickTagButtonCount(int count);
+
+  /// No description provided for @l10nFixQuickTagHiddenInView.
+  ///
+  /// In en, this message translates to:
+  /// **'hidden in this view'**
+  String get l10nFixQuickTagHiddenInView;
+
+  /// No description provided for @l10nFixQuickTagMinOne.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one button pad must stay active.'**
+  String get l10nFixQuickTagMinOne;
+
+  /// No description provided for @l10nFixQuickTagMaxActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum of {max} active button pads.'**
+  String l10nFixQuickTagMaxActive(int max);
+
+  /// No description provided for @l10nFixQuickTagEditorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick tagging button pads'**
+  String get l10nFixQuickTagEditorTitle;
+
+  /// No description provided for @l10nFixQuickTagEditorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each button saves a clip with its duration and applies its tag.'**
+  String get l10nFixQuickTagEditorHint;
+
+  /// No description provided for @l10nFixQuickTagAddButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add button'**
+  String get l10nFixQuickTagAddButton;
+
+  /// No description provided for @l10nFixQuickTagRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick rating'**
+  String get l10nFixQuickTagRating;
+
+  /// No description provided for @l10nFixQuickTagRatingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Positive, Negative or Favorite for the next play'**
+  String get l10nFixQuickTagRatingHint;
+
+  /// No description provided for @l10nFixQuickTagPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Player row'**
+  String get l10nFixQuickTagPlayers;
+
+  /// No description provided for @l10nFixQuickTagPlayersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a jersey number, then the action: the clip gets player and tag'**
+  String get l10nFixQuickTagPlayersHint;
+
+  /// No description provided for @l10nFixQuickTagKeyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard shortcuts'**
+  String get l10nFixQuickTagKeyboard;
+
+  /// No description provided for @l10nFixQuickTagKeyboardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Physical keys on tablet or computer'**
+  String get l10nFixQuickTagKeyboardHint;
+
+  /// No description provided for @l10nFixQuickTagDefaultKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular \"Save\" key'**
+  String get l10nFixQuickTagDefaultKeyLabel;
+
+  /// No description provided for @l10nFixQuickTagKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Key'**
+  String get l10nFixQuickTagKey;
+
+  /// No description provided for @l10nFixQuickTagSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Space'**
+  String get l10nFixQuickTagSpace;
+
+  /// No description provided for @l10nFixQuickTagPadColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Button pad colour'**
+  String get l10nFixQuickTagPadColor;
+
+  /// No description provided for @l10nFixQuickTagDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration: {seconds} s'**
+  String l10nFixQuickTagDuration(int seconds);
+
+  /// No description provided for @l10nFixQuickTagTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag'**
+  String get l10nFixQuickTagTag;
+
+  /// No description provided for @l10nFixQuickTagNoTag.
+  ///
+  /// In en, this message translates to:
+  /// **'No tag'**
+  String get l10nFixQuickTagNoTag;
+
+  /// No description provided for @l10nFixQuickTagTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'Templates by category'**
+  String get l10nFixQuickTagTemplates;
+
+  /// No description provided for @l10nFixQuickTagTemplatesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a template to load it into \"My pad\" and edit it; save it with the same name to update it. To see several at once use the console\'s visible pads icon.'**
+  String get l10nFixQuickTagTemplatesHint;
+
+  /// No description provided for @l10nFixQuickTagSaveAsTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Save pad as template'**
+  String get l10nFixQuickTagSaveAsTemplate;
+
+  /// No description provided for @l10nFixQuickTagSaveTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Save template'**
+  String get l10nFixQuickTagSaveTemplate;
+
+  /// No description provided for @l10nFixYtLiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube live'**
+  String get l10nFixYtLiveTitle;
+
+  /// No description provided for @l10nFixYtSectionLiveDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to a live stream and save plays while it is broadcast.'**
+  String get l10nFixYtSectionLiveDesc;
+
+  /// No description provided for @l10nFixYtLiveInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'The live stream was interrupted.'**
+  String get l10nFixYtLiveInterrupted;
+
+  /// No description provided for @l10nFixYtInvalidLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a valid YouTube link.'**
+  String get l10nFixYtInvalidLink;
+
+  /// No description provided for @l10nFixYtConnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to the live stream.'**
+  String get l10nFixYtConnectFailed;
+
+  /// No description provided for @l10nFixYtClipSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} saved to the library.'**
+  String l10nFixYtClipSaved(String label);
+
+  /// No description provided for @l10nFixYtClipSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the clip: {error}'**
+  String l10nFixYtClipSaveFailed(String error);
+
+  /// No description provided for @l10nFixYtStopManualFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the manual clip before leaving.'**
+  String get l10nFixYtStopManualFirst;
+
+  /// No description provided for @l10nFixYtWaitClipSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait until the clip has finished saving.'**
+  String get l10nFixYtWaitClipSaving;
+
+  /// No description provided for @l10nFixYtEditTemplateTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit template tags'**
+  String get l10nFixYtEditTemplateTags;
+
+  /// No description provided for @l10nFixYtChangeSessionOrTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Change session or template'**
+  String get l10nFixYtChangeSessionOrTemplate;
+
+  /// No description provided for @l10nFixYtSecondsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} seconds'**
+  String l10nFixYtSecondsLabel(int seconds);
+
+  /// No description provided for @l10nFixYtManualClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual clip'**
+  String get l10nFixYtManualClip;
+
+  /// No description provided for @l10nFixYtConnectIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect an AutomaticTV live stream to analyse and cut plays from VincereHandball.'**
+  String get l10nFixYtConnectIntro;
+
+  /// No description provided for @l10nFixYtVideoSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Video source'**
+  String get l10nFixYtVideoSource;
+
+  /// No description provided for @l10nFixYtLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube link'**
+  String get l10nFixYtLinkLabel;
+
+  /// No description provided for @l10nFixYtCropZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Image area you want to capture'**
+  String get l10nFixYtCropZone;
+
+  /// No description provided for @l10nFixYtCropFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full image'**
+  String get l10nFixYtCropFull;
+
+  /// No description provided for @l10nFixYtCropTopLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left court (top left)'**
+  String get l10nFixYtCropTopLeft;
+
+  /// No description provided for @l10nFixYtCropTopRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right court (top right)'**
+  String get l10nFixYtCropTopRight;
+
+  /// No description provided for @l10nFixYtCropBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Panoramic (bottom)'**
+  String get l10nFixYtCropBottom;
+
+  /// No description provided for @l10nFixYtCropHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The chosen crop applies to the preview and to the video saved to the library.'**
+  String get l10nFixYtCropHint;
+
+  /// No description provided for @l10nFixYtConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to YouTube…'**
+  String get l10nFixYtConnecting;
+
+  /// No description provided for @l10nFixYtConnectLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to live stream'**
+  String get l10nFixYtConnectLive;
+
+  /// No description provided for @l10nFixYtRecentLives.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent live streams'**
+  String get l10nFixYtRecentLives;
+
+  /// No description provided for @l10nFixYtClearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear history'**
+  String get l10nFixYtClearHistory;
+
+  /// No description provided for @l10nFixYtLiveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The tablet gets the video directly from YouTube. It does not need the AutomaticTV IP or an extra computer. Saved clips contain video without an audio track.'**
+  String get l10nFixYtLiveNote;
+
+  /// No description provided for @viewerLayoutSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get viewerLayoutSave;
+
+  /// No description provided for @clubCloudBuffering.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading video…'**
+  String get clubCloudBuffering;
+
+  /// No description provided for @clubCloudReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Renewing the Google session…'**
+  String get clubCloudReconnecting;
+
+  /// No description provided for @clubCloudPlayerOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. You need internet to watch this clip; save it to your library to watch it offline.'**
+  String get clubCloudPlayerOffline;
+
+  /// No description provided for @clubCloudSaveToLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to my library'**
+  String get clubCloudSaveToLibrary;
+
+  /// No description provided for @clubCloudThumbnailOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Thumbnail of {title}'**
+  String clubCloudThumbnailOf(String title);
+
+  /// No description provided for @toolbarMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get toolbarMore;
+
+  /// No description provided for @toolbarClearSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get toolbarClearSelection;
+
+  /// No description provided for @toolbarExportData.
+  ///
+  /// In en, this message translates to:
+  /// **'Export data'**
+  String get toolbarExportData;
+
+  /// No description provided for @toolbarSearchCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'Search collections'**
+  String get toolbarSearchCollections;
+
+  /// No description provided for @clubTreeRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Club'**
+  String get clubTreeRoot;
+
+  /// No description provided for @clubTreeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get clubTreeBack;
+
+  /// No description provided for @clubTreeLoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Loose clips'**
+  String get clubTreeLoose;
+
+  /// No description provided for @clubTreeKindSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get clubTreeKindSession;
+
+  /// No description provided for @clubTreeKindCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection'**
+  String get clubTreeKindCollection;
+
+  /// No description provided for @clubTreeLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest: {date}'**
+  String clubTreeLatest(String date);
+
+  /// No description provided for @clubTreeBy.
+  ///
+  /// In en, this message translates to:
+  /// **'By {names}'**
+  String clubTreeBy(String names);
+
+  /// No description provided for @clubTreeCloudOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud only'**
+  String get clubTreeCloudOnly;
+
+  /// No description provided for @clubTreeSavedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{saved} of {total} saved'**
+  String clubTreeSavedCount(int saved, int total);
+
+  /// No description provided for @clubTreeAllSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'All saved'**
+  String get clubTreeAllSaved;
+
+  /// No description provided for @clubTreeSaveGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Save all to my library'**
+  String get clubTreeSaveGroup;
+
+  /// No description provided for @clubTreeSaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Save 1 clip to your library?} other{Save {count} clips to your library?}}'**
+  String clubTreeSaveTitle(int count);
+
+  /// No description provided for @clubTreeSaveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Download size: {size}. The clips are stored on this phone and you can watch them without a connection afterwards. Nothing is downloaded until you confirm.'**
+  String clubTreeSaveMessage(String size);
+
+  /// No description provided for @clubTreeSizeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown'**
+  String get clubTreeSizeUnknown;
+
+  /// No description provided for @clubTreeSizeAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'at least {size}'**
+  String clubTreeSizeAtLeast(String size);
+
+  /// No description provided for @clubTreeSaveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get clubTreeSaveConfirm;
+
+  /// No description provided for @clubTreeSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving {done} of {total}…'**
+  String clubTreeSaving(int done, int total);
+
+  /// No description provided for @clubTreeStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get clubTreeStop;
+
+  /// No description provided for @clubTreeSaveDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 clip saved to your library} other{{count} clips saved to your library}}'**
+  String clubTreeSaveDone(int count);
+
+  /// No description provided for @clubTreeSavePartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {ok}; {failed} failed. {reason}'**
+  String clubTreeSavePartial(int ok, int failed, String reason);
+
+  /// No description provided for @clubTreeSaveStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped after saving {ok}.'**
+  String clubTreeSaveStopped(int ok);
+
+  /// No description provided for @clubTreeNothingToSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything here is already in your library.'**
+  String get clubTreeNothingToSave;
+
+  /// No description provided for @clubTreeOfflinePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. This clip is only in the cloud: save it while online to watch it offline.'**
+  String get clubTreeOfflinePlay;
+
+  /// No description provided for @clubTreeOfflineCached.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing what was last synced.'**
+  String get clubTreeOfflineCached;
+
+  /// No description provided for @clubTreeLastSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync: {when}'**
+  String clubTreeLastSync(String when);
+
+  /// No description provided for @clubTreeAgoNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get clubTreeAgoNow;
+
+  /// No description provided for @clubTreeAgoMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 min ago} other{{count} min ago}}'**
+  String clubTreeAgoMinutes(int count);
+
+  /// No description provided for @clubTreeAgoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour ago} other{{count} hours ago}}'**
+  String clubTreeAgoHours(int count);
+
+  /// No description provided for @clubTreeAgoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day ago} other{{count} days ago}}'**
+  String clubTreeAgoDays(int count);
+
+  /// No description provided for @clubTreeSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search club library'**
+  String get clubTreeSearch;
+
+  /// No description provided for @clubTreeResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get clubTreeResults;
+
+  /// No description provided for @clubTreeClearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clubTreeClearFilters;
+
+  /// No description provided for @clubTreeLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the club library'**
+  String get clubTreeLoadError;
+
+  /// No description provided for @viewerAuditExporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting the clip… this can take a few minutes.'**
+  String get viewerAuditExporting;
+
+  /// No description provided for @viewerAuditExportTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The export took too long and was abandoned. Try a shorter trim or fewer effects.'**
+  String get viewerAuditExportTimeout;
+
+  /// No description provided for @viewerAuditLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave while exporting?'**
+  String get viewerAuditLeaveTitle;
+
+  /// No description provided for @viewerAuditLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The export cannot be cancelled: it will keep running in the background, but its result will be discarded and no clip will be saved.'**
+  String get viewerAuditLeaveBody;
+
+  /// No description provided for @viewerAuditLeaveStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep waiting'**
+  String get viewerAuditLeaveStay;
+
+  /// No description provided for @viewerAuditLeaveExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave and discard'**
+  String get viewerAuditLeaveExit;
+
+  /// No description provided for @viewerAuditNoSource.
+  ///
+  /// In en, this message translates to:
+  /// **'This clip has no local file that can be edited.'**
+  String get viewerAuditNoSource;
+
+  /// No description provided for @viewerExportPlayerReleased.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview paused while exporting'**
+  String get viewerExportPlayerReleased;
+
+  /// No description provided for @viewerExportRestoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reopen the preview: {detail}'**
+  String viewerExportRestoreFailed(String detail);
+
+  /// No description provided for @viewerExportRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get viewerExportRetry;
+
+  /// No description provided for @clubLayoutNoTeamAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'No access to {team}. Ask the club administrator to share its Drive folder with you.'**
+  String clubLayoutNoTeamAccess(String team);
+
+  /// No description provided for @clubLayoutNoTeamAccessGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'No access to this team'**
+  String get clubLayoutNoTeamAccessGeneric;
+
+  /// No description provided for @clubLayoutPrepare.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare structure'**
+  String get clubLayoutPrepare;
+
+  /// No description provided for @clubLayoutPrepareDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders ready for {count} teams'**
+  String clubLayoutPrepareDone(int count);
+
+  /// No description provided for @clubScopeMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My teams'**
+  String get clubScopeMine;
+
+  /// No description provided for @clubScopeClub.
+  ///
+  /// In en, this message translates to:
+  /// **'Club'**
+  String get clubScopeClub;
+
+  /// No description provided for @clubScopeResources.
+  ///
+  /// In en, this message translates to:
+  /// **'Resources'**
+  String get clubScopeResources;
+
+  /// No description provided for @clubScopeCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections'**
+  String get clubScopeCollections;
+
+  /// No description provided for @clubScopeAllTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'All teams'**
+  String get clubScopeAllTeams;
+
+  /// No description provided for @clubScopeTeamFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get clubScopeTeamFilter;
+
+  /// No description provided for @clubScopeEmptyMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing shared for your teams yet'**
+  String get clubScopeEmptyMine;
+
+  /// No description provided for @clubScopeEmptyClub.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing shared with the whole club yet'**
+  String get clubScopeEmptyClub;
+
+  /// No description provided for @clubScopeEmptyResources.
+  ///
+  /// In en, this message translates to:
+  /// **'No general resources yet'**
+  String get clubScopeEmptyResources;
+
+  /// No description provided for @clubScopeEmptyTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing shared for {team} yet'**
+  String clubScopeEmptyTeam(String team);
+
+  /// No description provided for @clubScopeEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Share a clip, a session or a collection and it will show up here.'**
+  String get clubScopeEmptyHint;
+
+  /// No description provided for @clubScopeResourcesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Add PDFs, Google Docs and images by placing them in the Recursos_y_Metodologia folder in Drive; the app only uploads videos.'**
+  String get clubScopeResourcesHelp;
+
+  /// No description provided for @clubScopeItems.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String clubScopeItems(int count);
+
+  /// No description provided for @clubKindAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get clubKindAll;
+
+  /// No description provided for @clubKindVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get clubKindVideo;
+
+  /// No description provided for @clubKindDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Document'**
+  String get clubKindDocument;
+
+  /// No description provided for @clubKindImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get clubKindImage;
+
+  /// No description provided for @clubDocsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get clubDocsTitle;
+
+  /// No description provided for @clubDocsLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link document'**
+  String get clubDocsLink;
+
+  /// No description provided for @clubDocsUnlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get clubDocsUnlink;
+
+  /// No description provided for @clubDocsPickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a document'**
+  String get clubDocsPickTitle;
+
+  /// No description provided for @clubDocsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search documents'**
+  String get clubDocsSearch;
+
+  /// No description provided for @clubDocsNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching documents'**
+  String get clubDocsNoMatches;
+
+  /// No description provided for @clubDocsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No linked documents'**
+  String get clubDocsNone;
+
+  /// No description provided for @clubDocsNoneAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No documents left to link. Place the PDF or document in the club Drive folder and refresh the library.'**
+  String get clubDocsNoneAvailable;
+
+  /// No description provided for @clubDocsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Drive'**
+  String get clubDocsOpen;
+
+  /// No description provided for @clubDocsOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the document'**
+  String get clubDocsOpenFailed;
+
+  /// No description provided for @clubDocsLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked videos and sessions'**
+  String get clubDocsLinked;
+
+  /// No description provided for @clubDocsLinkedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No linked videos or sessions'**
+  String get clubDocsLinkedNone;
+
+  /// No description provided for @clubDocsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available on this device'**
+  String get clubDocsUnavailable;
+
+  /// No description provided for @clubDocsSessionNotPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish the session to link documents your club can see'**
+  String get clubDocsSessionNotPublished;
+
+  /// No description provided for @clubDocsSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get clubDocsSession;
+
+  /// No description provided for @clubShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with'**
+  String get clubShareTitle;
+
+  /// No description provided for @clubShareMyTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'My team: {team}'**
+  String clubShareMyTeam(String team);
+
+  /// No description provided for @clubShareOtherTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Another of my teams'**
+  String get clubShareOtherTeam;
+
+  /// No description provided for @clubShareWholeClub.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole club'**
+  String get clubShareWholeClub;
+
+  /// No description provided for @clubShareResources.
+  ///
+  /// In en, this message translates to:
+  /// **'General resources'**
+  String get clubShareResources;
+
+  /// No description provided for @clubShareCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category (optional)'**
+  String get clubShareCategory;
+
+  /// No description provided for @clubShareNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get clubShareNoCategory;
+
+  /// No description provided for @clubShareVideosOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only videos are shared. Real permissions depend on how each folder is shared in Drive.'**
+  String get clubShareVideosOnly;
+
+  /// No description provided for @clubImportCopyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a copy to edit'**
+  String get clubImportCopyAction;
+
+  /// No description provided for @clubImportCopyProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing an editable copy…'**
+  String get clubImportCopyProgress;
+
+  /// No description provided for @clubImportCopyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Editable copy added to your library. The original is untouched.'**
+  String get clubImportCopyDone;
+
+  /// No description provided for @clubImportCopyOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get clubImportCopyOpen;
+
+  /// No description provided for @clubImportCopySession.
+  ///
+  /// In en, this message translates to:
+  /// **'Editable copies · {team}'**
+  String clubImportCopySession(String team);
+
+  /// No description provided for @clubImportCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import the copy. {reason}'**
+  String clubImportCopyFailed(String reason);
+
+  /// No description provided for @clubLayoutPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing folders: {done} of {total}'**
+  String clubLayoutPreparing(int done, int total);
+
+  /// No description provided for @clubLayoutPreparePartial.
+  ///
+  /// In en, this message translates to:
+  /// **'{ok} teams ready; failed: {teams}. {reason}'**
+  String clubLayoutPreparePartial(int ok, String teams, String reason);
+
+  /// No description provided for @clubLayoutNoAccessWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'No access to: {teams}. Ask the administrator to share those Drive folders.'**
+  String clubLayoutNoAccessWarning(String teams);
+
+  /// No description provided for @clubLayoutPermissionsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'App permissions only shape the interface. To isolate teams, share each Drive folder only with the people who should see it.'**
+  String get clubLayoutPermissionsNote;
+
+  /// No description provided for @webShellPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available on the web yet'**
+  String get webShellPendingTitle;
+
+  /// No description provided for @webShellLibraryPending.
+  ///
+  /// In en, this message translates to:
+  /// **'The library and collections are coming to the browser soon. For now, use them in the mobile app.'**
+  String get webShellLibraryPending;
+
+  /// No description provided for @webShellYoutubePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Marking YouTube videos in the browser is coming soon.'**
+  String get webShellYoutubePending;
+
+  /// No description provided for @webShellYoutubeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark moments of YouTube videos.'**
+  String get webShellYoutubeDescription;
+
+  /// No description provided for @webShellCloudPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in is coming to the web soon.'**
+  String get webShellCloudPending;
+
+  /// No description provided for @webShellBackHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to home'**
+  String get webShellBackHome;
+
+  /// No description provided for @webConnectNav.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get webConnectNav;
+
+  /// No description provided for @webConnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to a camera or session'**
+  String get webConnectTitle;
+
+  /// No description provided for @webConnectDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect over the internet with the camera\'s code or link.'**
+  String get webConnectDescription;
+
+  /// No description provided for @webConnectIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser connects over the internet. Turn on remote access on the camera, then enter its code.'**
+  String get webConnectIntro;
+
+  /// No description provided for @webConnectCodeSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get webConnectCodeSubmit;
+
+  /// No description provided for @webConnectOrLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Or paste its link'**
+  String get webConnectOrLink;
+
+  /// No description provided for @webConnectLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera link'**
+  String get webConnectLinkLabel;
+
+  /// No description provided for @webConnectLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the link of the camera\'s QR code'**
+  String get webConnectLinkHint;
+
+  /// No description provided for @webConnectLinkSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Open link'**
+  String get webConnectLinkSubmit;
+
+  /// No description provided for @webConnectLinkInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That text is not a camera link.'**
+  String get webConnectLinkInvalid;
+
+  /// No description provided for @webConnectLinkNoRemote.
+  ///
+  /// In en, this message translates to:
+  /// **'That link has no remote access. Turn it on in the camera and copy the link again.'**
+  String get webConnectLinkNoRemote;
+
+  /// No description provided for @webConnectNoRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'This web version has no relay server configured, so the code alone cannot connect. Paste the camera\'s full link (with remote access on).'**
+  String get webConnectNoRelay;
+
+  /// No description provided for @cloudAccountNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'This build does not include Google sign-in.'**
+  String get cloudAccountNotConfigured;
+
+  /// No description provided for @cloudAccountDriveAppFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Access to the files VincereHandball creates'**
+  String get cloudAccountDriveAppFiles;
+
+  /// No description provided for @cloudAccountDriveFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Drive access (club and import)'**
+  String get cloudAccountDriveFull;
+
+  /// No description provided for @cloudAccountNeedsPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive is not allowed yet'**
+  String get cloudAccountNeedsPermission;
+
+  /// No description provided for @cloudAccountNeedsPermissionDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'The app will only see the files it creates.'**
+  String get cloudAccountNeedsPermissionDetail;
+
+  /// No description provided for @cloudAccountPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync paused'**
+  String get cloudAccountPaused;
+
+  /// No description provided for @cloudAccountPausedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Google needs you to confirm the permission again.'**
+  String get cloudAccountPausedDetail;
+
+  /// No description provided for @cloudAuthAllowDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Drive'**
+  String get cloudAuthAllowDrive;
+
+  /// No description provided for @cloudAuthResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume sync'**
+  String get cloudAuthResume;
+
+  /// No description provided for @cloudAuthAllowFullDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow full Drive access'**
+  String get cloudAuthAllowFullDrive;
+
+  /// No description provided for @cloudAuthFullDriveExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Browsing your folders needs full Drive access.'**
+  String get cloudAuthFullDriveExplain;
+
+  /// No description provided for @cloudAuthSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get cloudAuthSignOut;
+
+  /// No description provided for @cloudAuthSignedOutDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out of Google.'**
+  String get cloudAuthSignedOutDone;
+
+  /// No description provided for @cloudErrCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'You closed the Google window before finishing.'**
+  String get cloudErrCanceled;
+
+  /// No description provided for @cloudErrPopupBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser blocked the Google window. Allow pop-ups for this page and try again.'**
+  String get cloudErrPopupBlocked;
+
+  /// No description provided for @cloudErrAccessDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Google denied access. Check that your account is allowed to test the app.'**
+  String get cloudErrAccessDenied;
+
+  /// No description provided for @cloudErrAccountMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'You picked {email}. To switch accounts, sign out first.'**
+  String cloudErrAccountMismatch(String email);
+
+  /// No description provided for @cloudErrUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Google could not be loaded. Check your internet connection.'**
+  String get cloudErrUnavailable;
+
+  /// No description provided for @cloudErrNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in is not configured in this build.'**
+  String get cloudErrNotConfigured;
+
+  /// No description provided for @cloudErrFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Google could not complete this. {detail}'**
+  String cloudErrFailed(String detail);
+
+  /// No description provided for @webYtLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube link'**
+  String get webYtLinkLabel;
+
+  /// No description provided for @webYtLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get webYtLoad;
+
+  /// No description provided for @webYtInvalidLink.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a YouTube video link.'**
+  String get webYtInvalidLink;
+
+  /// No description provided for @webYtIntroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark moments of a video'**
+  String get webYtIntroTitle;
+
+  /// No description provided for @webYtIntroBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the link of a match or training session. Only the marks are saved: the video is not downloaded or cut.'**
+  String get webYtIntroBody;
+
+  /// No description provided for @webYtBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get webYtBefore;
+
+  /// No description provided for @webYtAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get webYtAfter;
+
+  /// No description provided for @webYtSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String webYtSeconds(int seconds);
+
+  /// No description provided for @webYtTagSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag folder'**
+  String get webYtTagSet;
+
+  /// No description provided for @webYtMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark'**
+  String get webYtMark;
+
+  /// No description provided for @webYtMarksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks'**
+  String get webYtMarksTitle;
+
+  /// No description provided for @webYtNoMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'No marks on this video yet.'**
+  String get webYtNoMarks;
+
+  /// No description provided for @webYtDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete mark'**
+  String get webYtDelete;
+
+  /// No description provided for @webYtDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark deleted'**
+  String get webYtDeleted;
+
+  /// No description provided for @webYtUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get webYtUndo;
+
+  /// No description provided for @webYtSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark saved {range}'**
+  String webYtSaved(String range);
+
+  /// No description provided for @webYtSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The mark could not be saved.'**
+  String get webYtSaveFailed;
+
+  /// No description provided for @webYtEmbedBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner does not allow this video to play outside YouTube.'**
+  String get webYtEmbedBlocked;
+
+  /// No description provided for @webYtNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The video does not exist or is private.'**
+  String get webYtNotFound;
+
+  /// No description provided for @webYtPlayerError.
+  ///
+  /// In en, this message translates to:
+  /// **'The YouTube player could not be loaded. Check your connection.'**
+  String get webYtPlayerError;
+
+  /// No description provided for @webYtOpenOnYoutube.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on YouTube'**
+  String get webYtOpenOnYoutube;
+
+  /// No description provided for @webYtUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The YouTube player is not available here.'**
+  String get webYtUnavailable;
+
+  /// No description provided for @webYtLibraryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks need the library, which is not available in this browser.'**
+  String get webYtLibraryUnavailable;
+
+  /// No description provided for @webYtExportName.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube {videoId}'**
+  String webYtExportName(String videoId);
+
+  /// No description provided for @webLibImportVideos.
+  ///
+  /// In en, this message translates to:
+  /// **'Import MP4'**
+  String get webLibImportVideos;
+
+  /// No description provided for @webLibImportOnlyMp4.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose MP4 files.'**
+  String get webLibImportOnlyMp4;
+
+  /// No description provided for @webLibImporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing video {current} of {total}…'**
+  String webLibImporting(int current, int total);
+
+  /// No description provided for @webLibImported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 video imported} other{{count} videos imported}}'**
+  String webLibImported(int count);
+
+  /// No description provided for @webLibImportSessionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {date}'**
+  String webLibImportSessionName(String date);
+
+  /// No description provided for @webLibImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The video could not be imported.'**
+  String get webLibImportFailed;
+
+  /// No description provided for @webLibNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser has no room left for this video. Delete clips and try again.'**
+  String get webLibNoSpace;
+
+  /// No description provided for @webLibSpaceLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported. Browser storage is {percent}% full.'**
+  String webLibSpaceLow(int percent);
+
+  /// No description provided for @webLibUnavailableHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available on this device'**
+  String get webLibUnavailableHere;
+
+  /// No description provided for @webLibEditorUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The editor is only available in the app.'**
+  String get webLibEditorUnavailable;
+
+  /// No description provided for @webLibExportUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Video export is only available in the app.'**
+  String get webLibExportUnavailable;
+
+  /// No description provided for @cloudSyncSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get cloudSyncSynced;
+
+  /// No description provided for @cloudSyncReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to sync'**
+  String get cloudSyncReady;
+
+  /// No description provided for @cloudSyncSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get cloudSyncSyncing;
+
+  /// No description provided for @cloudSyncLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync {time}'**
+  String cloudSyncLast(String time);
+
+  /// No description provided for @cloudSyncPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 pending change} other{{count} pending changes}}'**
+  String cloudSyncPending(int count);
+
+  /// No description provided for @cloudSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get cloudSyncNow;
+
+  /// No description provided for @cloudSyncOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get cloudSyncOffline;
+
+  /// No description provided for @cloudSyncOfflineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes are kept here until the connection is back.'**
+  String get cloudSyncOfflineHint;
+
+  /// No description provided for @cloudSyncResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume sync'**
+  String get cloudSyncResume;
+
+  /// No description provided for @cloudSyncResumeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Google needs your permission again.'**
+  String get cloudSyncResumeHint;
+
+  /// No description provided for @cloudSyncResumeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Google did not give the permission. Try again.'**
+  String get cloudSyncResumeFailed;
+
+  /// No description provided for @cloudSyncAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You changed accounts'**
+  String get cloudSyncAccountTitle;
+
+  /// No description provided for @cloudSyncAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what to do with your data.'**
+  String get cloudSyncAccountHint;
+
+  /// No description provided for @cloudSyncAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The data on this device was synced with another Google account.'**
+  String get cloudSyncAccountBody;
+
+  /// No description provided for @cloudSyncAccountUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload my data to this account'**
+  String get cloudSyncAccountUpload;
+
+  /// No description provided for @cloudSyncAccountReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace with the account\'s data (a copy is kept)'**
+  String get cloudSyncAccountReplace;
+
+  /// No description provided for @cloudSyncAccountCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel and sign out'**
+  String get cloudSyncAccountCancel;
+
+  /// No description provided for @cloudSyncFirstTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review first sync'**
+  String get cloudSyncFirstTitle;
+
+  /// No description provided for @cloudSyncFirstHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{local} here · {remote} in your account'**
+  String cloudSyncFirstHint(int local, int remote);
+
+  /// No description provided for @cloudSyncFirstBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has {local} items and your account has {remote}. They will be combined without deleting anything, after saving a copy of what is here.'**
+  String cloudSyncFirstBody(int local, int remote);
+
+  /// No description provided for @cloudSyncFirstConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Combine and sync'**
+  String get cloudSyncFirstConfirm;
+
+  /// No description provided for @cloudSyncFirstLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get cloudSyncFirstLater;
+
+  /// No description provided for @cloudSyncError.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed'**
+  String get cloudSyncError;
+
+  /// No description provided for @cloudSyncErrorRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to try again.'**
+  String get cloudSyncErrorRetry;
+
+  /// No description provided for @cloudSyncErrorDriveFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Google Drive is full. Free some space and tap to try again.'**
+  String get cloudSyncErrorDriveFull;
+
+  /// No description provided for @cloudSyncErrorThrottled.
+  ///
+  /// In en, this message translates to:
+  /// **'Google is busy. It will retry shortly.'**
+  String get cloudSyncErrorThrottled;
+
+  /// No description provided for @cloudSyncErrorUpdateApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data was saved by a newer version. Update the app.'**
+  String get cloudSyncErrorUpdateApp;
+
+  /// No description provided for @cloudSyncErrorCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'A sync file in Drive is damaged. Nothing was changed.'**
+  String get cloudSyncErrorCorrupt;
+
+  /// No description provided for @cloudSyncConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get cloudSyncConnect;
+
+  /// No description provided for @cloudSyncConnectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Google Drive again to sync.'**
+  String get cloudSyncConnectHint;
+
+  /// No description provided for @cloudSyncReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace what is here'**
+  String get cloudSyncReplaceTitle;
+
+  /// No description provided for @cloudSyncReplaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This device will lose: sessions {sessions}, clips {clips}, teams {teams} and other items {others}. Videos are not deleted. A copy is saved first, and you can restore it from Profile.'**
+  String cloudSyncReplaceBody(int sessions, int clips, int teams, int others);
+
+  /// No description provided for @cloudSyncReplaceIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'The account is empty or is missing a sync file, so nothing here will be deleted: what the account holds is added.'**
+  String get cloudSyncReplaceIncomplete;
+
+  /// No description provided for @cloudSyncReplaceNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on this device will be deleted: the account data is only added and updated.'**
+  String get cloudSyncReplaceNothing;
+
+  /// No description provided for @cloudSyncReplaceConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get cloudSyncReplaceConfirm;
+
+  /// No description provided for @cloudSyncRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore last copy ({time})'**
+  String cloudSyncRestore(String time);
+
+  /// No description provided for @cloudSyncRestoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore copy'**
+  String get cloudSyncRestoreTitle;
+
+  /// No description provided for @cloudSyncRestoreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The data of the copy from {time} comes back: deleted items return and later changes revert to their earlier value. Nothing is deleted, and it will sync to the current account.'**
+  String cloudSyncRestoreBody(String time);
+
+  /// No description provided for @cloudSyncRestoreConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get cloudSyncRestoreConfirm;
+
+  /// No description provided for @cloudSyncRestoreDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy restored'**
+  String get cloudSyncRestoreDone;
+
+  /// No description provided for @cloudSyncRestoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The copy could not be restored'**
+  String get cloudSyncRestoreFailed;
+
+  /// No description provided for @ytpContinueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue a saved project'**
+  String get ytpContinueTitle;
+
+  /// No description provided for @ytpAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved projects'**
+  String get ytpAllTitle;
+
+  /// No description provided for @ytpSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get ytpSeeAll;
+
+  /// No description provided for @ytpSeeLess.
+  ///
+  /// In en, this message translates to:
+  /// **'See fewer'**
+  String get ytpSeeLess;
+
+  /// No description provided for @ytpNoProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved projects yet.'**
+  String get ytpNoProjects;
+
+  /// No description provided for @ytpOpenProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Open project'**
+  String get ytpOpenProject;
+
+  /// No description provided for @ytpMarkCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No marks} =1{1 mark} other{{count} marks}}'**
+  String ytpMarkCount(int count);
+
+  /// No description provided for @ytpNoTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'No team'**
+  String get ytpNoTeam;
+
+  /// No description provided for @ytpKindYoutube.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube'**
+  String get ytpKindYoutube;
+
+  /// No description provided for @ytpKindLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live match'**
+  String get ytpKindLive;
+
+  /// No description provided for @ytpSectionMarkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark / analyse video'**
+  String get ytpSectionMarkTitle;
+
+  /// No description provided for @ytpSectionMarkDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch the video here and save marks in a project.'**
+  String get ytpSectionMarkDesc;
+
+  /// No description provided for @ytpSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save project'**
+  String get ytpSave;
+
+  /// No description provided for @ytpSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Project saved'**
+  String get ytpSaved;
+
+  /// No description provided for @ytpAutosaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved automatically'**
+  String get ytpAutosaved;
+
+  /// No description provided for @ytpSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The project could not be saved.'**
+  String get ytpSaveFailed;
+
+  /// No description provided for @ytpAlreadyExists.
+  ///
+  /// In en, this message translates to:
+  /// **'This video already had a project: it has been opened.'**
+  String get ytpAlreadyExists;
+
+  /// No description provided for @ytpNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Project title'**
+  String get ytpNameLabel;
+
+  /// No description provided for @ytpDefaultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube {videoId}'**
+  String ytpDefaultTitle(String videoId);
+
+  /// No description provided for @ytpRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get ytpRename;
+
+  /// No description provided for @ytpTeamLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get ytpTeamLabel;
+
+  /// No description provided for @ytpOpponentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Opponent'**
+  String get ytpOpponentLabel;
+
+  /// No description provided for @ytpDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Project details'**
+  String get ytpDetails;
+
+  /// No description provided for @ytpDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete project'**
+  String get ytpDelete;
+
+  /// No description provided for @ytpDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this project?'**
+  String get ytpDeleteTitle;
+
+  /// No description provided for @ytpDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{The project will be deleted.} =1{The project and its mark will be deleted. Clips already exported are kept.} other{The project and its {count} marks will be deleted. Clips already exported are kept.}}'**
+  String ytpDeleteBody(int count);
+
+  /// No description provided for @ytpDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get ytpDeleteConfirm;
+
+  /// No description provided for @ytpCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get ytpCancel;
+
+  /// No description provided for @ytpDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Project deleted'**
+  String get ytpDeleted;
+
+  /// No description provided for @ytpNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This project no longer exists.'**
+  String get ytpNotFound;
+
+  /// No description provided for @ytpVideoUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This video is private or cannot be played here. Your marks are still available to review and export.'**
+  String get ytpVideoUnavailable;
+
+  /// No description provided for @ytpNoVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'No video linked yet.'**
+  String get ytpNoVideo;
+
+  /// No description provided for @ytpResumedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Resumed at {time}'**
+  String ytpResumedAt(String time);
+
+  /// No description provided for @ytpPlayerUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'The embedded player is not available on this device.'**
+  String get ytpPlayerUnsupported;
+
+  /// No description provided for @ytpOpenOnYoutube.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on YouTube'**
+  String get ytpOpenOnYoutube;
+
+  /// No description provided for @ytpExportData.
+  ///
+  /// In en, this message translates to:
+  /// **'Export data'**
+  String get ytpExportData;
+
+  /// No description provided for @ytpLibraryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects need the library, which is not available here.'**
+  String get ytpLibraryUnavailable;
+
+  /// No description provided for @ytxButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Export clips to Library'**
+  String get ytxButton;
+
+  /// No description provided for @ytxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export clips'**
+  String get ytxTitle;
+
+  /// No description provided for @ytxOwnVideosWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Only use your own videos or videos you have permission to use.'**
+  String get ytxOwnVideosWarning;
+
+  /// No description provided for @ytxSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get ytxSelectAll;
+
+  /// No description provided for @ytxSelectNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Select none'**
+  String get ytxSelectNone;
+
+  /// No description provided for @ytxSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} selected'**
+  String ytxSelected(int count, int total);
+
+  /// No description provided for @ytxFilterTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get ytxFilterTags;
+
+  /// No description provided for @ytxFilterPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Players'**
+  String get ytxFilterPlayers;
+
+  /// No description provided for @ytxFilterRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get ytxFilterRating;
+
+  /// No description provided for @ytxFilterPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Half'**
+  String get ytxFilterPeriod;
+
+  /// No description provided for @ytxFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get ytxFilterAll;
+
+  /// No description provided for @ytxNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No mark matches these filters.'**
+  String get ytxNoMatches;
+
+  /// No description provided for @ytxNoMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no marks to export.'**
+  String get ytxNoMarks;
+
+  /// No description provided for @ytxNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get ytxNext;
+
+  /// No description provided for @ytxBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get ytxBack;
+
+  /// No description provided for @ytxNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Session name'**
+  String get ytxNameLabel;
+
+  /// No description provided for @ytxNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the session a name.'**
+  String get ytxNameRequired;
+
+  /// No description provided for @ytxTeamLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get ytxTeamLabel;
+
+  /// No description provided for @ytxTemplateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag folder'**
+  String get ytxTemplateLabel;
+
+  /// No description provided for @ytxStart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Export 1 clip} other{Export {count} clips}}'**
+  String ytxStart(int count);
+
+  /// No description provided for @ytxDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the video… {percent}%'**
+  String ytxDownloading(int percent);
+
+  /// No description provided for @ytxPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the download…'**
+  String get ytxPreparing;
+
+  /// No description provided for @ytxEta.
+  ///
+  /// In en, this message translates to:
+  /// **'About {time} left'**
+  String ytxEta(String time);
+
+  /// No description provided for @ytxCutting.
+  ///
+  /// In en, this message translates to:
+  /// **'Cutting {done} of {total}'**
+  String ytxCutting(int done, int total);
+
+  /// No description provided for @ytxKeepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the app open until it finishes.'**
+  String get ytxKeepOpen;
+
+  /// No description provided for @ytxCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get ytxCancel;
+
+  /// No description provided for @ytxCancelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the export?'**
+  String get ytxCancelTitle;
+
+  /// No description provided for @ytxCancelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Clips already created are kept.'**
+  String get ytxCancelBody;
+
+  /// No description provided for @ytxCancelKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep exporting'**
+  String get ytxCancelKeep;
+
+  /// No description provided for @ytxCancelConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel export'**
+  String get ytxCancelConfirm;
+
+  /// No description provided for @ytxCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Export cancelled'**
+  String get ytxCancelled;
+
+  /// No description provided for @ytxDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Export finished'**
+  String get ytxDone;
+
+  /// No description provided for @ytxDoneCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No clip was saved.} =1{1 clip saved in the Library.} other{{count} clips saved in the Library.}}'**
+  String ytxDoneCount(int count);
+
+  /// No description provided for @ytxFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 clip failed} other{{count} clips failed}}'**
+  String ytxFailedTitle(int count);
+
+  /// No description provided for @ytxSkippedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 mark left out} other{{count} marks left out}}'**
+  String ytxSkippedTitle(int count);
+
+  /// No description provided for @ytxSkippedOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside the video'**
+  String get ytxSkippedOutOfRange;
+
+  /// No description provided for @ytxSkippedTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorter than 0.3 s'**
+  String get ytxSkippedTooShort;
+
+  /// No description provided for @ytxOpenSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Open session'**
+  String get ytxOpenSession;
+
+  /// No description provided for @ytxRetryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry failed'**
+  String get ytxRetryFailed;
+
+  /// No description provided for @ytxRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get ytxRetry;
+
+  /// No description provided for @ytxClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get ytxClose;
+
+  /// No description provided for @ytxErrorInvalidUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'The video link is not valid.'**
+  String get ytxErrorInvalidUrl;
+
+  /// No description provided for @ytxErrorDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'The video could not be downloaded. Check the connection and that it is public.'**
+  String get ytxErrorDownload;
+
+  /// No description provided for @ytxErrorDiskFull.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no space left on the device. Free some and try again.'**
+  String get ytxErrorDiskFull;
+
+  /// No description provided for @ytxErrorCachePurged.
+  ///
+  /// In en, this message translates to:
+  /// **'The system removed the downloaded video. Try again.'**
+  String get ytxErrorCachePurged;
+
+  /// No description provided for @ytxErrorCut.
+  ///
+  /// In en, this message translates to:
+  /// **'This clip could not be cut.'**
+  String get ytxErrorCut;
+
+  /// No description provided for @ytxErrorSave.
+  ///
+  /// In en, this message translates to:
+  /// **'The clip could not be saved in the Library.'**
+  String get ytxErrorSave;
+
+  /// No description provided for @ytxErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The export could not be completed.'**
+  String get ytxErrorGeneric;
+
+  /// No description provided for @ytxBlockedCapture.
+  ///
+  /// In en, this message translates to:
+  /// **'A live stream or a capture is running. Finish it before exporting.'**
+  String get ytxBlockedCapture;
+
+  /// No description provided for @ytxBlockedBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Another download is already running.'**
+  String get ytxBlockedBusy;
+
+  /// No description provided for @ytxBlockedNotSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synchronize the project with its video first.'**
+  String get ytxBlockedNotSynced;
+
+  /// No description provided for @ytxAndroidOnlyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading and cutting clips is only available in the Android app. Here you can export the marks as CSV or XML.'**
+  String get ytxAndroidOnlyBody;
+
+  /// No description provided for @ytxNotesPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Players: {players}'**
+  String ytxNotesPlayers(String players);
+
+  /// No description provided for @ytsyncLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link video'**
+  String get ytsyncLink;
+
+  /// No description provided for @ytsyncLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the YouTube link of the match.'**
+  String get ytsyncLinkHint;
+
+  /// No description provided for @ytsyncLinkButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get ytsyncLinkButton;
+
+  /// No description provided for @ytsyncChangeVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Change video'**
+  String get ytsyncChangeVideo;
+
+  /// No description provided for @ytsyncChangeVideoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your marks are kept. You will have to set the opening whistle again.'**
+  String get ytsyncChangeVideoBody;
+
+  /// No description provided for @ytsyncSeekHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the video to the opening whistle.'**
+  String get ytsyncSeekHint;
+
+  /// No description provided for @ytsyncInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Find the opening whistle in the video and press Sync start here'**
+  String get ytsyncInstruction;
+
+  /// No description provided for @ytsyncStartHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync start here'**
+  String get ytsyncStartHere;
+
+  /// No description provided for @ytsyncDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks synchronized'**
+  String get ytsyncDone;
+
+  /// No description provided for @ytsyncPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synchronized'**
+  String get ytsyncPending;
+
+  /// No description provided for @ytsyncStartAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening whistle at {time}'**
+  String ytsyncStartAt(String time);
+
+  /// No description provided for @ytsyncResync.
+  ///
+  /// In en, this message translates to:
+  /// **'Synchronize again'**
+  String get ytsyncResync;
+
+  /// No description provided for @ytsyncResyncBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The marks are placed again from their instant. Keep your fine tuning?'**
+  String get ytsyncResyncBody;
+
+  /// No description provided for @ytsyncResyncKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep adjustments'**
+  String get ytsyncResyncKeep;
+
+  /// No description provided for @ytsyncResyncReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear adjustments'**
+  String get ytsyncResyncReset;
+
+  /// No description provided for @ytsyncHereIs.
+  ///
+  /// In en, this message translates to:
+  /// **'It is here'**
+  String get ytsyncHereIs;
+
+  /// No description provided for @ytsyncHereIsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The video is showing this mark: place every mark from here.'**
+  String get ytsyncHereIsHint;
+
+  /// No description provided for @ytsyncReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the marks'**
+  String get ytsyncReview;
+
+  /// No description provided for @ytsyncFineTune.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine tuning'**
+  String get ytsyncFineTune;
+
+  /// No description provided for @ytsyncBack.
+  ///
+  /// In en, this message translates to:
+  /// **'−{seconds} s'**
+  String ytsyncBack(int seconds);
+
+  /// No description provided for @ytsyncForward.
+  ///
+  /// In en, this message translates to:
+  /// **'+{seconds} s'**
+  String ytsyncForward(int seconds);
+
+  /// No description provided for @ytsyncUseCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Use current position'**
+  String get ytsyncUseCurrent;
+
+  /// No description provided for @ytsyncSetStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start here'**
+  String get ytsyncSetStart;
+
+  /// No description provided for @ytsyncSetEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End here'**
+  String get ytsyncSetEnd;
+
+  /// No description provided for @ytsyncClipRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip from {start} to {end}'**
+  String ytsyncClipRange(String start, String end);
+
+  /// No description provided for @ytsyncOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside the video: it will not be exported'**
+  String get ytsyncOutOfRange;
+
+  /// No description provided for @ytsyncOutOfRangeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 mark falls outside the video} other{{count} marks fall outside the video}}'**
+  String ytsyncOutOfRangeCount(int count);
+
+  /// No description provided for @ytsyncLiveStream.
+  ///
+  /// In en, this message translates to:
+  /// **'The video is still live: its length is not checked yet.'**
+  String get ytsyncLiveStream;
+
+  /// No description provided for @ytsyncPlayerNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for the video to load.'**
+  String get ytsyncPlayerNotReady;
+
+  /// No description provided for @livetagTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live match'**
+  String get livetagTitle;
+
+  /// No description provided for @livetagNav.
+  ///
+  /// In en, this message translates to:
+  /// **'Live tagging'**
+  String get livetagNav;
+
+  /// No description provided for @livetagNavDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark a match as it is played and link the video later.'**
+  String get livetagNavDescription;
+
+  /// No description provided for @livetagIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark the plays while the match is on, without video. You can link the YouTube one afterwards.'**
+  String get livetagIntro;
+
+  /// No description provided for @livetagNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New match'**
+  String get livetagNewTitle;
+
+  /// No description provided for @livetagNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get livetagNameLabel;
+
+  /// No description provided for @livetagDefaultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Match {date}'**
+  String livetagDefaultTitle(String date);
+
+  /// No description provided for @livetagTeamLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get livetagTeamLabel;
+
+  /// No description provided for @livetagNoTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'No team'**
+  String get livetagNoTeam;
+
+  /// No description provided for @livetagOpponentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Opponent'**
+  String get livetagOpponentLabel;
+
+  /// No description provided for @livetagMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String livetagMinutes(int count);
+
+  /// No description provided for @livetagCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create match'**
+  String get livetagCreate;
+
+  /// No description provided for @livetagCreateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The match could not be created.'**
+  String get livetagCreateFailed;
+
+  /// No description provided for @livetagRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous matches'**
+  String get livetagRecent;
+
+  /// No description provided for @livetagNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches yet.'**
+  String get livetagNoMatches;
+
+  /// No description provided for @livetagMarkCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No marks} =1{1 mark} other{{count} marks}}'**
+  String livetagMarkCount(int count);
+
+  /// No description provided for @livetagDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete match'**
+  String get livetagDelete;
+
+  /// No description provided for @livetagDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this match?'**
+  String get livetagDeleteTitle;
+
+  /// No description provided for @livetagDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{The match will be deleted.} =1{The match and its mark will be deleted.} other{The match and its {count} marks will be deleted.}}'**
+  String livetagDeleteBody(int count);
+
+  /// No description provided for @livetagDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get livetagDeleteConfirm;
+
+  /// No description provided for @livetagCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get livetagCancel;
+
+  /// No description provided for @livetagNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This match no longer exists.'**
+  String get livetagNotFound;
+
+  /// No description provided for @livetagLibraryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Live tagging needs the library, which is not available here.'**
+  String get livetagLibraryUnavailable;
+
+  /// No description provided for @livetagKickoffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press it exactly when the referee blows.'**
+  String get livetagKickoffHint;
+
+  /// No description provided for @livetagHalftime.
+  ///
+  /// In en, this message translates to:
+  /// **'Half-time'**
+  String get livetagHalftime;
+
+  /// No description provided for @livetagFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'End match'**
+  String get livetagFinish;
+
+  /// No description provided for @livetagFinishTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End the match?'**
+  String get livetagFinishTitle;
+
+  /// No description provided for @livetagFinishBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No marks have been saved.} =1{1 mark has been saved.} other{{count} marks have been saved.}}'**
+  String livetagFinishBody(int count);
+
+  /// No description provided for @livetagFinishConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get livetagFinishConfirm;
+
+  /// No description provided for @livetagPhaseNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started'**
+  String get livetagPhaseNotStarted;
+
+  /// No description provided for @livetagPhaseHalftime.
+  ///
+  /// In en, this message translates to:
+  /// **'Half-time'**
+  String get livetagPhaseHalftime;
+
+  /// No description provided for @livetagPhaseFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get livetagPhaseFinished;
+
+  /// No description provided for @livetagNoTimeouts.
+  ///
+  /// In en, this message translates to:
+  /// **'The clock does not stop for time-outs.'**
+  String get livetagNoTimeouts;
+
+  /// No description provided for @livetagMarkDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Start period 1 to start marking.'**
+  String get livetagMarkDisabled;
+
+  /// No description provided for @livetagMarkSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark saved at {time}'**
+  String livetagMarkSaved(String time);
+
+  /// No description provided for @livetagUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get livetagUndo;
+
+  /// No description provided for @livetagMarkDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark deleted'**
+  String get livetagMarkDeleted;
+
+  /// No description provided for @livetagSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be saved to the library. It stays in the safety copy.'**
+  String get livetagSaveFailed;
+
+  /// No description provided for @livetagJournalFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage is full: the safety copy of the marks could not be written.'**
+  String get livetagJournalFailed;
+
+  /// No description provided for @livetagStorageWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser may delete data when space runs out. Export the match when it ends.'**
+  String get livetagStorageWarning;
+
+  /// No description provided for @livetagSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Match summary'**
+  String get livetagSummaryTitle;
+
+  /// No description provided for @livetagSummaryByTag.
+  ///
+  /// In en, this message translates to:
+  /// **'By tag'**
+  String get livetagSummaryByTag;
+
+  /// No description provided for @livetagSyncYoutube.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync with YouTube'**
+  String get livetagSyncYoutube;
+
+  /// No description provided for @livetagSyncUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Synchronizing with YouTube is not available on this device.'**
+  String get livetagSyncUnavailable;
+
+  /// No description provided for @livetagExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export data'**
+  String get livetagExport;
+
+  /// No description provided for @livetagReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen match'**
+  String get livetagReopen;
+
+  /// No description provided for @livetagReopenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen the match?'**
+  String get livetagReopenTitle;
+
+  /// No description provided for @livetagReopenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The clock keeps counting from the opening whistle.'**
+  String get livetagReopenBody;
+
+  /// No description provided for @livetagResumeBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Match in progress: {title}'**
+  String livetagResumeBanner(String title);
+
+  /// No description provided for @livetagResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get livetagResume;
+
+  /// No description provided for @livetagRecovered.
+  ///
+  /// In en, this message translates to:
+  /// **'Your marks have been recovered.'**
+  String get livetagRecovered;
+
+  /// No description provided for @livetagOtherDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This match is being marked on another device: read only.'**
+  String get livetagOtherDevice;
+
+  /// No description provided for @livetagOneActive.
+  ///
+  /// In en, this message translates to:
+  /// **'There is already a match in progress. End it before starting another.'**
+  String get livetagOneActive;
+
+  /// No description provided for @livetagClockJumpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The device clock changed'**
+  String get livetagClockJumpTitle;
+
+  /// No description provided for @livetagClockJumpBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It moved {seconds} s away from the stopwatch. Correct the opening whistle?'**
+  String livetagClockJumpBody(int seconds);
+
+  /// No description provided for @livetagClockJumpFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct'**
+  String get livetagClockJumpFix;
+
+  /// No description provided for @livetagClockJumpIgnore.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it'**
+  String get livetagClockJumpIgnore;
+
+  /// No description provided for @livetagClockOddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the match clock'**
+  String get livetagClockOddTitle;
+
+  /// No description provided for @livetagClockLongBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The match has been running for {time}. Is it still on?'**
+  String livetagClockLongBody(String time);
+
+  /// No description provided for @livetagClockNegativeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The device clock is earlier than the opening whistle. Check the date and time.'**
+  String get livetagClockNegativeBody;
+
+  /// No description provided for @livetagKeepPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Still playing'**
+  String get livetagKeepPlaying;
+
+  /// No description provided for @livetagTakeControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Take control'**
+  String get livetagTakeControl;
+
+  /// No description provided for @livetagTakeControlTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take control of the match?'**
+  String get livetagTakeControlTitle;
+
+  /// No description provided for @livetagTakeControlBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This device will run the clock and be able to mark and end the match; the other one becomes read only once it syncs. Only do this if nobody is marking it there.'**
+  String get livetagTakeControlBody;
+
+  /// No description provided for @livetagOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get livetagOpen;
+
+  /// No description provided for @livetagOtherActiveBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress on another device: {title}'**
+  String livetagOtherActiveBanner(String title);
+
+  /// No description provided for @livetagOtherActiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A match is in progress on another device'**
+  String get livetagOtherActiveTitle;
+
+  /// No description provided for @livetagOtherActiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" is still in progress. Create another match anyway?'**
+  String livetagOtherActiveBody(String title);
+
+  /// No description provided for @livetagCreateAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Create anyway'**
+  String get livetagCreateAnyway;
+
+  /// No description provided for @livetagClockBackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The device time is {gap} behind the last one recorded. If you adjust the opening whistle, the clock carries on from {time}.'**
+  String livetagClockBackBody(String gap, String time);
+
+  /// No description provided for @livetagClockAdjust.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust whistle'**
+  String get livetagClockAdjust;
+
+  /// No description provided for @livetagPadMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark'**
+  String get livetagPadMark;
+
+  /// No description provided for @livetagPadTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get livetagPadTags;
+
+  /// No description provided for @livetagPadTagSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag folder'**
+  String get livetagPadTagSet;
+
+  /// No description provided for @livetagPadTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Button template'**
+  String get livetagPadTemplate;
+
+  /// No description provided for @livetagPadNoTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'No template'**
+  String get livetagPadNoTemplate;
+
+  /// No description provided for @livetagPadPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Players'**
+  String get livetagPadPlayers;
+
+  /// No description provided for @livetagPadNoTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a team to mark shirt numbers.'**
+  String get livetagPadNoTeam;
+
+  /// No description provided for @livetagPadNoPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'This team has no players.'**
+  String get livetagPadNoPlayers;
+
+  /// No description provided for @livetagPadClearPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear players'**
+  String get livetagPadClearPlayers;
+
+  /// No description provided for @livetagPadRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get livetagPadRating;
+
+  /// No description provided for @livetagRatingPositive.
+  ///
+  /// In en, this message translates to:
+  /// **'Positive'**
+  String get livetagRatingPositive;
+
+  /// No description provided for @livetagRatingNegative.
+  ///
+  /// In en, this message translates to:
+  /// **'Negative'**
+  String get livetagRatingNegative;
+
+  /// No description provided for @livetagRatingFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite'**
+  String get livetagRatingFavorite;
+
+  /// No description provided for @livetagRatingNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not rated'**
+  String get livetagRatingNone;
+
+  /// No description provided for @livetagPadMargins.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip margins'**
+  String get livetagPadMargins;
+
+  /// No description provided for @livetagPadMarginsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds each clip includes before and after the tap.'**
+  String get livetagPadMarginsHint;
+
+  /// No description provided for @livetagPadBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get livetagPadBefore;
+
+  /// No description provided for @livetagPadAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get livetagPadAfter;
+
+  /// No description provided for @livetagSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} s'**
+  String livetagSeconds(int count);
+
+  /// No description provided for @livetagPadShortcutsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On a keyboard, press the key of a button to mark.'**
+  String get livetagPadShortcutsHint;
+
+  /// No description provided for @livetagHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks'**
+  String get livetagHistoryTitle;
+
+  /// No description provided for @livetagHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No marks yet.'**
+  String get livetagHistoryEmpty;
+
+  /// No description provided for @livetagEditorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit mark'**
+  String get livetagEditorTitle;
+
+  /// No description provided for @livetagEditorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get livetagEditorName;
+
+  /// No description provided for @livetagEditorNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get livetagEditorNote;
+
+  /// No description provided for @livetagEditorInstant.
+  ///
+  /// In en, this message translates to:
+  /// **'Moment {time}'**
+  String livetagEditorInstant(String time);
+
+  /// No description provided for @livetagEditorExtraPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'The clip takes the first player; the others go in the notes.'**
+  String get livetagEditorExtraPlayers;
+
+  /// No description provided for @livetagEditorSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get livetagEditorSave;
+
+  /// No description provided for @livetagEditorDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete mark'**
+  String get livetagEditorDelete;
+
+  /// No description provided for @livetagEditorSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The mark could not be saved.'**
+  String get livetagEditorSaveFailed;
+
+  /// No description provided for @livetagFormatLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Match format'**
+  String get livetagFormatLabel;
+
+  /// No description provided for @livetagFormatPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} × {minutes} min'**
+  String livetagFormatPreset(int count, int minutes);
+
+  /// No description provided for @livetagFormatCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get livetagFormatCustom;
+
+  /// No description provided for @livetagFormatFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get livetagFormatFree;
+
+  /// No description provided for @livetagFormatCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of periods'**
+  String get livetagFormatCount;
+
+  /// No description provided for @livetagFormatMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes per period'**
+  String get livetagFormatMinutes;
+
+  /// No description provided for @livetagFormatRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from {min} to {max}.'**
+  String livetagFormatRange(int min, int max);
+
+  /// No description provided for @livetagFormatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It is only a guide: you can add periods and the clock never stops by itself.'**
+  String get livetagFormatHint;
+
+  /// No description provided for @livetagFormatFreeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No set length: start and end periods whenever you like.'**
+  String get livetagFormatFreeHint;
+
+  /// No description provided for @livetagPeriodStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start period {n}'**
+  String livetagPeriodStart(int n);
+
+  /// No description provided for @livetagPeriodStartExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'Start period {n} (extra)'**
+  String livetagPeriodStartExtra(int n);
+
+  /// No description provided for @livetagPeriodEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End period {n}'**
+  String livetagPeriodEnd(int n);
+
+  /// No description provided for @livetagPeriodName.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {n}'**
+  String livetagPeriodName(int n);
+
+  /// No description provided for @livetagPeriodClock.
+  ///
+  /// In en, this message translates to:
+  /// **'P{n} · {elapsed} / {length}'**
+  String livetagPeriodClock(int n, String elapsed, String length);
+
+  /// No description provided for @livetagPeriodClockFree.
+  ///
+  /// In en, this message translates to:
+  /// **'P{n} · {elapsed}'**
+  String livetagPeriodClockFree(int n, String elapsed);
+
+  /// No description provided for @livetagPeriodBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Break · {time}'**
+  String livetagPeriodBreak(String time);
+
+  /// No description provided for @livetagPeriodOvertime.
+  ///
+  /// In en, this message translates to:
+  /// **'Period time exceeded'**
+  String get livetagPeriodOvertime;
+
+  /// No description provided for @livetagPeriodTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total time'**
+  String get livetagPeriodTotal;
+
+  /// No description provided for @livetagPeriodLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum of {count} periods.'**
+  String livetagPeriodLimit(int count);
+
+  /// No description provided for @ytsyncModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Video type'**
+  String get ytsyncModeLabel;
+
+  /// No description provided for @ytsyncModeSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuous video'**
+  String get ytsyncModeSingle;
+
+  /// No description provided for @ytsyncModePerPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Video with cuts'**
+  String get ytsyncModePerPeriod;
+
+  /// No description provided for @ytsyncModeSingleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The video has no cuts: the start of period 1 is enough.'**
+  String get ytsyncModeSingleHint;
+
+  /// No description provided for @ytsyncModePerPeriodHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Set where each period starts in the video.'**
+  String get ytsyncModePerPeriodHint;
+
+  /// No description provided for @ytsyncModePeriodHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {n} starts here'**
+  String ytsyncModePeriodHere(int n);
+
+  /// No description provided for @ytsyncModePeriodAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {n} at {time}'**
+  String ytsyncModePeriodAt(int n, String time);
+
+  /// No description provided for @ytsyncModePeriodPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {n}: not set'**
+  String ytsyncModePeriodPending(int n);
+
+  /// No description provided for @ytsyncModeMissingAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Period {n} not set: an earlier one is used and marks may be off.'**
+  String ytsyncModeMissingAnchor(int n);
+
+  /// No description provided for @ytsyncModeFirstRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the start of period 1 to export.'**
+  String get ytsyncModeFirstRequired;
+
+  /// No description provided for @splashLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading...'**
+  String get splashLoading;
+
+  /// No description provided for @splashDegraded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data could not be loaded: the library and sync are turned off.'**
+  String get splashDegraded;
+
+  /// No description provided for @splashRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get splashRetry;
 }
 
 class _AppLocalizationsDelegate

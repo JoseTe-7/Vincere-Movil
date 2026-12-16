@@ -39,7 +39,7 @@ void main() {
       final lines = csv.split('\r\n');
       expect(lines.first, csvHeader.join(';'));
       expect(csvHeader, isNot(contains('quick_notes')));
-      expect(csvHeader.last, 'recopilacion');
+      expect(csvHeader.last, 'period');
       expect(lines[1], contains('Íñigo'));
       expect(lines[1], contains('12,5'));
       expect(lines.last, isEmpty);
@@ -84,6 +84,24 @@ void main() {
       expect(xmlEscape('<&>"\''), '&lt;&amp;&gt;&quot;&apos;');
       expect(() => XmlDocument.parse(buildSportscodeXml([row(tags: const [gol], note: 'x\u0001y')])), returnsNormally);
     });
+  });
+
+  test('the period of a match goes in the last CSV column and in the XML group "Parte"', () {
+    final rows = [
+      ExportRow(clipId: 'a', session: 's', sessionDate: DateTime(2026), period: 3),
+      row(id: 'b'),
+    ];
+    final lines = buildCsv(rows).split('\r\n');
+    expect(lines[1].split(';').last, '3');
+    expect(lines[2].split(';').last, isEmpty);
+    expect(rows.first.copyWith(collection: 'c').period, 3);
+
+    final doc = XmlDocument.parse(buildSportscodeXml(rows));
+    final periods = [
+      for (final label in doc.findAllElements('label'))
+        if (label.getElement('group')!.innerText == 'Parte') label.getElement('text')!.innerText,
+    ];
+    expect(periods, ['3']);
   });
 
   test('exportFileName', () {

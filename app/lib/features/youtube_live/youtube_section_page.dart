@@ -1,47 +1,77 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vincere_handball/app/navigation_leading.dart';
 import 'package:vincere_handball/app/theme.dart';
+import 'package:vincere_handball/app/vincere_app_bar.dart';
+import 'package:vincere_handball/core/capabilities.dart';
+import 'package:vincere_handball/l10n/app_localizations.dart';
 
-/// Entry point for the two independent YouTube workflows.
-class YoutubeSectionPage extends StatelessWidget {
+import 'youtube_media_gateway.dart';
+import 'youtube_project_list.dart';
+import 'youtube_web_page.dart';
+
+/// Entry point for the two independent YouTube workflows: a live stream and marking a video.
+class YoutubeSectionPage extends ConsumerStatefulWidget {
   const YoutubeSectionPage({super.key});
 
-  static const _red = Color(0xFFFF6268);
+  @override
+  ConsumerState<YoutubeSectionPage> createState() => _YoutubeSectionPageState();
+}
+
+class _YoutubeSectionPageState extends ConsumerState<YoutubeSectionPage> {
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(capabilitiesProvider).canCaptureYoutube && !YoutubeNativeUse.downloading) {
+      ref.read(youtubeMediaGatewayProvider).deleteStaleDownloads().catchError((Object e) {
+        debugPrint('Could not clean old downloads: $e');
+      });
+    }
+  }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          leading: const VincereNavigationLeading(),
-          leadingWidth: 104,
-          title: const Text('YouTube'),
-        ),
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final hero = VincerePalette.of(context).heroSurface;
+    // Accents live on the always-dark hero cards, so they are lightness-adjusted for contrast there.
+    final liveAccent = AppTheme.readableOn(hero, scheme.error);
+    final markAccent = AppTheme.readableOn(hero, scheme.primary);
+    return Scaffold(
+        appBar: const VincereAppBar(title: Text('YouTube')),
         backgroundColor: Colors.transparent,
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
             _YoutubeOption(
+              key: const ValueKey('ytp-live'),
               icon: Icons.live_tv_rounded,
-              title: 'Directo de YouTube',
-              description: 'Conéctate a un directo y guarda jugadas mientras se emite.',
-              accent: _red,
+              title: l10n.l10nFixYtLiveTitle,
+              description: l10n.l10nFixYtSectionLiveDesc,
+              accent: liveAccent,
               onTap: () => context.push('/youtube/live'),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             _YoutubeOption(
-              icon: Icons.video_library_rounded,
-              title: 'Vídeo terminado de YouTube',
-              description: 'Introduce la URL de un vídeo, revísalo a distintas velocidades y crea cortes etiquetados.',
-              accent: const Color(0xFF38C7A5),
-              onTap: () => context.push('/youtube/finished'),
+              key: const ValueKey('ytp-mark-video'),
+              icon: Icons.bookmarks_rounded,
+              title: l10n.ytpSectionMarkTitle,
+              description: l10n.ytpSectionMarkDesc,
+              accent: markAccent,
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute<void>(builder: (_) => const YoutubeWebPage())),
             ),
+            const SizedBox(height: 8),
+            const YoutubeProjectList(),
           ],
         ),
       );
+  }
 }
 
 class _YoutubeOption extends StatelessWidget {
   const _YoutubeOption({
+    super.key,
     required this.icon,
     required this.title,
     required this.description,
@@ -58,24 +88,28 @@ class _YoutubeOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = VincerePalette.of(context);
-    return Material(
+    return Semantics(
+      button: true,
+      label: '$title. $description',
+      excludeSemantics: true,
+      child: Material(
         color: palette.heroSurface,
-        borderRadius: BorderRadius.circular(19),
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Container(
             constraints: const BoxConstraints(minHeight: 116),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(19),
-              border: Border.all(color: accent.withValues(alpha: .48)),
+              borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+              border: Border.all(color: palette.onHeroMuted.withValues(alpha: .24)),
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: palette.heroColors,
               ),
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             child: Row(
               children: [
                 Container(
@@ -87,7 +121,7 @@ class _YoutubeOption extends StatelessWidget {
                   ),
                   child: Icon(icon, color: accent, size: 29),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -99,10 +133,10 @@ class _YoutubeOption extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                               color: palette.onHero,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w600,
                             ),
                       ),
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 4),
                       Text(
                         description,
                         maxLines: 2,
@@ -118,6 +152,7 @@ class _YoutubeOption extends StatelessWidget {
             ),
           ),
         ),
+      ),
     );
   }
 }

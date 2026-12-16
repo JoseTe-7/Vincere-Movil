@@ -23,8 +23,47 @@ internal object ClipThumbnail {
     const val CHANNEL = "vincere_handball/clip_thumbnail"
     private const val TAG = "ClipThumbnail"
     private const val MAX_EDGE = 640
+    private const val DEFAULT_QUALITY = 84
 
-    fun generate(videoPath: String, outputPath: String): String {
+    /** Factor de escala (<= 1.0) para que el lado mayor no supere [maxEdge]. */
+    internal fun scaleFor(width: Int, height: Int, maxEdge: Int): Double {
+        val longest = maxOf(width, height)
+        if (longest <= 0 || maxEdge <= 0) return 1.0
+        return minOf(1.0, maxEdge.toDouble() / longest)
+    }
+
+    /** Dimensiones objetivo (ancho, alto) respetando el aspecto, mínimo 1 px. */
+    internal fun targetSize(width: Int, height: Int, maxEdge: Int): Pair<Int, Int> {
+        val scale = scaleFor(width, height, maxEdge)
+        return Pair(
+            (width * scale).toInt().coerceAtLeast(1),
+            (height * scale).toInt().coerceAtLeast(1)
+        )
+    }
+
+    /** Dimensiones tal como se ven en pantalla: intercambia ancho/alto con rotación 90/270. */
+    internal fun displaySize(width: Int, height: Int, rotation: Int): Pair<Int, Int> {
+        val r = ((rotation % 360) + 360) % 360
+        return if (r == 90 || r == 270) Pair(height, width) else Pair(width, height)
+    }
+
+    /** Tamaño destino a pedir al retriever a partir de las dimensiones codificadas y la rotación. */
+    internal fun targetSizeFor(width: Int, height: Int, rotation: Int, maxEdge: Int): Pair<Int, Int> {
+        val (w, h) = displaySize(width, height, rotation)
+        return targetSize(w, h, maxEdge)
+    }
+
+    /** Sidecar con los parámetros usados, para invalidar la caché si cambian. */
+    internal fun paramsTag(maxEdge: Int, quality: Int) = "$maxEdge:$quality"
+
+    fun generate(
+        videoPath: String,
+        outputPath: String,
+        maxEdge: Int = MAX_EDGE,
+        quality: Int = DEFAULT_QUALITY
+    ): String {
+        val edge = if (maxEdge > 0) maxEdge else MAX_EDGE
+        val q = quality.coerceIn(1, 100)
         val video = File(videoPath)
         require(video.isFile && video.length() > 0L) { "El vídeo no existe o está vacío" }
 
@@ -32,26 +71,25 @@ internal object ClipThumbnail {
         output.parentFile?.let { parent ->
             if (!parent.exists() && !parent.mkdirs()) throw IOException("No se pudo crear la carpeta de miniaturas")
         }
-        if (isValidJpeg(output)) return output.absolutePath
+        val tagFile = File(output.parentFile, output.name + ".params")
+        val tag = paramsTag(edge, q)
+        val cachedTag = try { if (tagFile.isFile) tagFile.readText() else null } catch (_: IOException) { null }
+        if (cachedTag == tag && isValidJpeg(output)) return output.absolutePath
+        tagFile.delete()
         if (output.exists() && !output.delete()) throw IOException("No se pudo eliminar la miniatura dañada")
 
-        val frame = extractWithRetriever(video) ?: extractWithCodec(video)
+        val frame = extractWithRetriever(video, edge) ?: extractWithCodec(video)
             ?: throw IOException("Android no ha podido decodificar ningún fotograma del MP4 (${video.length()} bytes)")
 
-        val scale = minOf(1.0, MAX_EDGE.toDouble() / maxOf(frame.width, frame.height))
-        val bitmap = if (scale < 1.0) {
-            Bitmap.createScaledBitmap(
-                frame,
-                (frame.width * scale).toInt().coerceAtLeast(1),
-                (frame.height * scale).toInt().coerceAtLeast(1),
-                true
-            ).also { if (it !== frame) frame.recycle() }
+        val bitmap = if (scaleFor(frame.width, frame.height, edge) < 1.0) {
+            val (tw, th) = targetSize(frame.width, frame.height, edge)
+            Bitmap.createScaledBitmap(frame, tw, th, true).also { if (it !== frame) frame.recycle() }
         } else frame
 
         val temporary = File(output.parentFile, output.name + ".part")
         try {
             FileOutputStream(temporary).use { stream ->
-                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 84, stream)) {
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, q, stream)) {
                     throw IOException("No se pudo codificar la miniatura")
                 }
                 stream.fd.sync()
@@ -63,14 +101,21 @@ internal object ClipThumbnail {
             if (temporary.exists()) temporary.delete()
         }
         if (!isValidJpeg(output)) throw IOException("La miniatura creada no es un JPEG válido")
+        try { tagFile.writeText(tag) } catch (_: IOException) { }
         return output.absolutePath
     }
 
     /** Try multiple timestamps: duration metadata is sometimes absent in fragmented MP4 files. */
-    private fun extractWithRetriever(video: File): Bitmap? {
+    private fun extractWithRetriever(video: File, edge: Int): Bitmap? {
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(video.absolutePath)
+            val videoW = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+            val videoH = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+            val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+            // getScaledFrameAtTime does not document whether it keeps the aspect inside the box,
+            // so ask for exact display dimensions (aspect preserved by construction).
+            val sized = if (videoW > 0 && videoH > 0) targetSizeFor(videoW, videoH, rotation, edge) else null
             val durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
                 ?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
             val timesUs = linkedSetOf<Long>().apply {
@@ -86,9 +131,9 @@ internal object ClipThumbnail {
             }
             for (timeUs in timesUs) {
                 try {
-                    val bitmap = if (Build.VERSION.SDK_INT >= 27) {
-                        retriever.getScaledFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, MAX_EDGE, 360)
-                            ?: retriever.getScaledFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST, MAX_EDGE, 360)
+                    val bitmap = if (Build.VERSION.SDK_INT >= 27 && sized != null) {
+                        retriever.getScaledFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, sized.first, sized.second)
+                            ?: retriever.getScaledFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST, sized.first, sized.second)
                     } else {
                         retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                             ?: retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST)
@@ -133,12 +178,16 @@ internal object ClipThumbnail {
             val handlerThread = HandlerThread("vh-thumbnail-decoder").apply { start() }
             callbackThread = handlerThread
             imageReader.setOnImageAvailableListener({ source ->
-                val image = source.acquireLatestImage() ?: return@setOnImageAvailableListener
+                var image: android.media.Image? = null
                 try {
+                    image = source.acquireLatestImage() ?: return@setOnImageAvailableListener
                     val plane = image.planes.firstOrNull() ?: return@setOnImageAvailableListener
                     val pixelStride = plane.pixelStride
                     val rowStride = plane.rowStride
-                    if (pixelStride < 4 || rowStride < width * pixelStride) return@setOnImageAvailableListener
+                    if (pixelStride < 4 || rowStride < width * pixelStride) {
+                        Log.w(TAG, "Plano RGBA no soportado: pixelStride=$pixelStride rowStride=$rowStride ancho=$width")
+                        return@setOnImageAvailableListener
+                    }
                     val bytes = ByteArray(plane.buffer.remaining())
                     plane.buffer.get(bytes)
                     val pixels = IntArray(width * height)
@@ -158,8 +207,10 @@ internal object ClipThumbnail {
                     frameReady.countDown()
                 } catch (error: Exception) {
                     Log.w(TAG, "No se pudo convertir el fotograma decodificado", error)
+                } catch (error: IllegalStateException) {
+                    Log.w(TAG, "ImageReader cerrado o sin imagen disponible", error)
                 } finally {
-                    image.close()
+                    try { image?.close() } catch (_: Exception) { }
                 }
             }, Handler(handlerThread.looper))
 
@@ -198,7 +249,8 @@ internal object ClipThumbnail {
                     if (shouldRender) frameReady.await(250, TimeUnit.MILLISECONDS)
                 }
             }
-            return bitmapResult.get()
+            val decoded = bitmapResult.get() ?: return null
+            return applyRotation(decoded, readRotation(video))
         } catch (error: Exception) {
             Log.w(TAG, "MediaCodec tampoco pudo extraer un fotograma de $video", error)
             return null
@@ -209,6 +261,32 @@ internal object ClipThumbnail {
             try { callbackThread?.join(500) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
             reader?.close()
             extractor.release()
+        }
+    }
+
+    private fun readRotation(video: File): Int {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(video.absolutePath)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+        } catch (error: Exception) {
+            Log.d(TAG, "No se pudo leer la rotación del vídeo", error)
+            0
+        } finally {
+            try { retriever.release() } catch (_: Exception) { }
+        }
+    }
+
+    private fun applyRotation(bitmap: Bitmap, rotation: Int): Bitmap {
+        val degrees = ((rotation % 360) + 360) % 360
+        if (degrees == 0) return bitmap
+        val matrix = android.graphics.Matrix().apply { postRotate(degrees.toFloat()) }
+        return try {
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+                .also { if (it !== bitmap) bitmap.recycle() }
+        } catch (error: Exception) {
+            Log.w(TAG, "No se pudo rotar la miniatura $degrees grados", error)
+            bitmap
         }
     }
 

@@ -1,0 +1,50 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vincere_handball/features/analysis/domain/mark_format.dart';
+import 'package:vincere_handball/features/youtube_live/youtube_url.dart';
+
+void main() {
+  test('reads the id of every kind of link', () {
+    const id = 'dQw4w9WgXcQ';
+    for (final input in [
+      id,
+      '  $id ',
+      'https://www.youtube.com/watch?v=$id',
+      'https://youtube.com/watch?list=PL1&v=$id&t=42s',
+      'http://m.youtube.com/watch?v=$id',
+      'youtube.com/watch?v=$id',
+      'https://youtu.be/$id?si=abc',
+      'youtu.be/$id',
+      'https://www.youtube.com/live/$id?feature=share',
+      'https://youtube.com/shorts/$id',
+      'https://www.youtube.com/embed/$id',
+      'https://www.youtube-nocookie.com/embed/$id',
+      'https://music.youtube.com/watch?v=$id',
+      'Mira esto https://youtu.be/$id\n',
+    ]) {
+      expect(youtubeVideoId(input), id, reason: input);
+    }
+  });
+
+  test('rejects what is not a video', () {
+    for (final input in [
+      '',
+      'hola',
+      'https://vimeo.com/123456',
+      'https://notyoutube.com/watch?v=dQw4w9WgXcQ',
+      'https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ',
+      'https://www.youtube.com/watch',
+      'https://www.youtube.com/watch?v=short',
+      'https://www.youtube.com/@channel',
+      'javascript://youtube.com/watch?v=dQw4w9WgXcQ',
+    ]) {
+      expect(youtubeVideoId(input), isNull, reason: input);
+    }
+  });
+
+  test('formats times and reads stored ids', () {
+    expect(markTime(65000), '1:05');
+    expect(markTime(3723000), '1:02:03');
+    expect(markTagIds('["a","b"]'), ['a', 'b']);
+    expect(markTagIds('broken'), isEmpty);
+  });
+}

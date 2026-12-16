@@ -1,9 +1,13 @@
-import 'dart:ui' show ImageFilter;
+import 'dart:ui' show FontFeature, ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:intl/intl.dart';
+import 'package:vincere_handball/app/theme.dart';
+
 import '../../../l10n/app_localizations.dart';
+import '../clips/telestrator_timing.dart';
 import 'telestrator.dart';
 import 'telestrator_shapes.dart';
 
@@ -13,6 +17,7 @@ const _toolIcons = <TelestratorTool, IconData>{
   TelestratorTool.zone: Icons.pentagon_outlined,
   TelestratorTool.spotlight: Icons.flashlight_on_outlined,
   TelestratorTool.court: Icons.grid_on,
+  TelestratorTool.text: Icons.title,
   TelestratorTool.eraser: Icons.auto_fix_normal_outlined,
 };
 
@@ -22,6 +27,7 @@ String _toolLabel(AppLocalizations l10n, TelestratorTool tool) => switch (tool) 
       TelestratorTool.zone => l10n.viewerDrawToolZone,
       TelestratorTool.spotlight => l10n.viewerDrawToolSpotlight,
       TelestratorTool.court => l10n.viewerDrawToolCourt,
+      TelestratorTool.text => l10n.viewerTextTool,
       TelestratorTool.eraser => l10n.viewerDrawToolEraser,
     };
 
@@ -31,6 +37,7 @@ String _hint(AppLocalizations l10n, TelestratorTool tool) => switch (tool) {
       TelestratorTool.zone => l10n.viewerDrawHintZone,
       TelestratorTool.spotlight => l10n.viewerDrawHintSpotlight,
       TelestratorTool.court => l10n.viewerDrawHintCourt,
+      TelestratorTool.text => l10n.viewerTextHint,
       TelestratorTool.eraser => l10n.viewerDrawHintEraser,
     };
 
@@ -38,9 +45,18 @@ String _hint(AppLocalizations l10n, TelestratorTool tool) => switch (tool) {
 /// undo/redo, clear). Folds into a 44pt round button so the picture stays unobstructed.
 /// Place it with an [Align] inside the maximised player.
 class TelestratorToolbar extends StatefulWidget {
-  const TelestratorToolbar({super.key, required this.controller});
+  const TelestratorToolbar({super.key, required this.controller, this.timing, this.onTimingChanged, this.onConfirmLayer});
 
   final TelestratorController controller;
+
+  /// When set, the panel shows the «Congelar imagen | En movimiento» selector. The owner keeps
+  /// the selection (and applies it to the layer being edited) through [onTimingChanged].
+  final TelestratorTimingSelection? timing;
+  final ValueChanged<TelestratorTimingSelection>? onTimingChanged;
+
+  /// Primary action: stores what is on the canvas as a layer and leaves the canvas clean (the paint
+  /// mode stays open). Hidden when null.
+  final VoidCallback? onConfirmLayer;
 
   @override
   State<TelestratorToolbar> createState() => _TelestratorToolbarState();
@@ -95,7 +111,13 @@ class _TelestratorToolbarState extends State<TelestratorToolbar> {
                     maxHeight: MediaQuery.sizeOf(context).height * 0.62,
                   ),
                   child: SingleChildScrollView(
-                    child: _Panel(controller: widget.controller, onFold: () => _setFolded(true)),
+                    child: _Panel(
+                      controller: widget.controller,
+                      onFold: () => _setFolded(true),
+                      timing: widget.timing,
+                      onTimingChanged: widget.onTimingChanged,
+                      onConfirmLayer: widget.onConfirmLayer,
+                    ),
                   ),
                 ),
               ),
@@ -132,10 +154,16 @@ class _Glass extends StatelessWidget {
 }
 
 class _Panel extends StatelessWidget {
-  const _Panel({required this.controller, required this.onFold});
+  const _Panel({required this.controller, required this.onFold, this.timing, this.onTimingChanged, this.onConfirmLayer});
 
   final TelestratorController controller;
   final VoidCallback onFold;
+  final TelestratorTimingSelection? timing;
+  final ValueChanged<TelestratorTimingSelection>? onTimingChanged;
+
+  /// Primary action: stores what is on the canvas as a layer and leaves the canvas clean (the paint
+  /// mode stays open). Hidden when null.
+  final VoidCallback? onConfirmLayer;
 
   @override
   Widget build(BuildContext context) {
@@ -194,6 +222,11 @@ class _Panel extends StatelessWidget {
                 onPressed: onFold,
               ),
             ]),
+            if (timing != null && onTimingChanged != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: TelestratorTimingControls(selection: timing!, onChanged: onTimingChanged!),
+              ),
             if (tool == TelestratorTool.arrow)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
@@ -261,7 +294,25 @@ class _Panel extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             _ColorRow(controller: controller),
-            _Sliders(controller: controller),
+            if (tool == TelestratorTool.text) _TextOptions(controller: controller) else _Sliders(controller: controller),
+            if (onConfirmLayer != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    key: const ValueKey('draw-confirm-layer'),
+                    onPressed: controller.isEmpty
+                        ? null
+                        : () {
+                            HapticFeedback.selectionClick();
+                            onConfirmLayer!();
+                          },
+                    icon: const Icon(Icons.layers_outlined),
+                    label: Text(l10n.viewerDrawConfirmLayer),
+                  ),
+                ),
+              ),
           ]),
         );
       },
@@ -291,7 +342,7 @@ class _RoundButton extends StatelessWidget {
       isSelected: selected,
       onPressed: onPressed,
       style: IconButton.styleFrom(
-        minimumSize: const Size(40, 40),
+        minimumSize: const Size(44, 44),
         backgroundColor: selected ? scheme.primary : Colors.transparent,
         foregroundColor: selected ? scheme.onPrimary : scheme.onSurface,
         disabledForegroundColor: scheme.onSurface.withValues(alpha: 0.3),
@@ -376,13 +427,14 @@ class _ColorRow extends StatelessWidget {
                     height: 26,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
+                      // User drawing palette: fixed hues on purpose (these are the colours painted on the video), not theme tokens.
                       gradient: const SweepGradient(colors: [
                         Color(0xFFFF0000), Color(0xFFFFFF00), Color(0xFF00FF00),
                         Color(0xFF00FFFF), Color(0xFF0000FF), Color(0xFFFF00FF), Color(0xFFFF0000),
                       ]),
                       border: Border.all(color: scheme.outlineVariant),
                     ),
-                    child: const Icon(Icons.add, size: 14, color: Colors.white),
+                    child: Icon(Icons.add, size: 14, color: VincerePalette.of(context).onScrim),
                   ),
                 ),
               ),
@@ -393,6 +445,52 @@ class _ColorRow extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Plate style and size of the text tool (they also restyle the selected text).
+class _TextOptions extends StatelessWidget {
+  const _TextOptions({required this.controller});
+
+  final TelestratorController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final label = Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant);
+    return Row(children: [
+      SegmentedButton<TextOverlayStyle>(
+        key: const ValueKey('draw-text-style'),
+        showSelectedIcon: false,
+        style: const ButtonStyle(visualDensity: VisualDensity.compact),
+        segments: [
+          ButtonSegment(value: TextOverlayStyle.pill, label: Text(l10n.viewerTextStylePill)),
+          ButtonSegment(value: TextOverlayStyle.clean, label: Text(l10n.viewerTextStyleClean)),
+        ],
+        selected: {controller.textStyle},
+        onSelectionChanged: (s) {
+          HapticFeedback.selectionClick();
+          controller.textStyle = s.first;
+        },
+      ),
+      Expanded(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(l10n.viewerTextSize, style: label),
+          SizedBox(
+            height: 32,
+            child: Slider(
+              key: const ValueKey('draw-text-size'),
+              min: textOverlayMinSize,
+              max: textOverlayMaxSize,
+              value: controller.textSize,
+              label: l10n.viewerTextSize,
+              onChanged: (v) => controller.textSize = v,
+            ),
+          ),
+        ]),
+      ),
+    ]);
   }
 }
 
@@ -526,5 +624,161 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
         FilledButton(onPressed: () => Navigator.pop(context, color), child: Text(l10n.viewerDrawApply)),
       ],
     );
+  }
+}
+
+/// Timing chosen for the layer being drawn: freeze the picture (2 / 3 / 4 s) or keep it playing
+/// with the drawing visible for a time window.
+class TelestratorTimingSelection {
+  const TelestratorTimingSelection({
+    this.mode = TelestratorTimingMode.freeze,
+    this.freezeMs = telestratorFreezeDefaultMs,
+    this.windowMs = telestratorWindowDefaultMs,
+  });
+
+  final TelestratorTimingMode mode;
+  final int freezeMs;
+  final int windowMs;
+
+  TelestratorTimingSelection copyWith({TelestratorTimingMode? mode, int? freezeMs, int? windowMs}) =>
+      TelestratorTimingSelection(
+        mode: mode ?? this.mode,
+        freezeMs: freezeMs ?? this.freezeMs,
+        windowMs: windowMs ?? this.windowMs,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is TelestratorTimingSelection &&
+      other.mode == mode &&
+      other.freezeMs == freezeMs &&
+      other.windowMs == windowMs;
+
+  @override
+  int get hashCode => Object.hash(mode, freezeMs, windowMs);
+}
+
+/// Seconds with the locale decimal separator and at most one decimal (`2,5 s`).
+String telestratorSeconds(BuildContext context, int ms) {
+  final l10n = AppLocalizations.of(context);
+  final text = NumberFormat('0.#', Localizations.localeOf(context).toString()).format(ms / 1000);
+  return l10n.telestratorSecondsShort(text);
+}
+
+/// Apple-style segmented selector of the temporal mode plus its single parameter: the hold of a
+/// freeze or the stepper of a window. Targets are 44pt and changes give selection haptics.
+class TelestratorTimingControls extends StatelessWidget {
+  const TelestratorTimingControls({super.key, required this.selection, required this.onChanged});
+
+  final TelestratorTimingSelection selection;
+  final ValueChanged<TelestratorTimingSelection> onChanged;
+
+  static const _touch = ButtonStyle(
+    visualDensity: VisualDensity.compact,
+    minimumSize: WidgetStatePropertyAll(Size(0, 44)),
+  );
+
+  void _emit(TelestratorTimingSelection next) {
+    if (next == selection) return;
+    HapticFeedback.selectionClick();
+    onChanged(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final isFreeze = selection.mode == TelestratorTimingMode.freeze;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Semantics(
+        label: l10n.telestratorModeLabel,
+        child: SegmentedButton<TelestratorTimingMode>(
+          key: const ValueKey('draw-timing-mode'),
+          showSelectedIcon: false,
+          style: _touch,
+          segments: [
+            ButtonSegment(
+              value: TelestratorTimingMode.freeze,
+              icon: const Icon(Icons.pause_circle_outline, size: 18),
+              label: Text(l10n.telestratorModeFreeze),
+            ),
+            ButtonSegment(
+              value: TelestratorTimingMode.window,
+              icon: const Icon(Icons.timelapse, size: 18),
+              label: Text(l10n.telestratorModeWindow),
+            ),
+          ],
+          selected: {selection.mode},
+          onSelectionChanged: (s) => _emit(selection.copyWith(mode: s.first)),
+        ),
+      ),
+      AnimatedSize(
+        duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        child: AnimatedSwitcher(
+          duration: reduce ? Duration.zero : const Duration(milliseconds: 160),
+          child: Padding(
+            key: ValueKey(selection.mode),
+            padding: const EdgeInsets.only(top: 6),
+            child: isFreeze
+                ? Semantics(
+                    label: l10n.telestratorFreezeDuration,
+                    child: SegmentedButton<int>(
+                      key: const ValueKey('draw-timing-freeze'),
+                      showSelectedIcon: false,
+                      style: _touch,
+                      segments: [
+                        for (final ms in telestratorFreezeOptionsMs)
+                          ButtonSegment(value: ms, label: Text(telestratorSeconds(context, ms))),
+                      ],
+                      selected: {selection.freezeMs},
+                      emptySelectionAllowed: true,
+                      onSelectionChanged: (s) {
+                        if (s.isNotEmpty) _emit(selection.copyWith(freezeMs: s.first));
+                      },
+                    ),
+                  )
+                : Semantics(
+                    label: l10n.telestratorWindowDuration,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      IconButton(
+                        key: const ValueKey('draw-timing-window-minus'),
+                        tooltip: l10n.telestratorWindowDecrease,
+                        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                        onPressed: selection.windowMs > telestratorWindowMinMs
+                            ? () => _emit(selection.copyWith(
+                                windowMs: (selection.windowMs - 500).clamp(telestratorWindowMinMs, telestratorWindowMaxMs).toInt()))
+                            : null,
+                        icon: const Icon(Icons.remove),
+                      ),
+                      SizedBox(
+                        width: 72,
+                        child: Text(
+                          telestratorSeconds(context, selection.windowMs),
+                          key: const ValueKey('draw-timing-window-value'),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: scheme.onSurface,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        key: const ValueKey('draw-timing-window-plus'),
+                        tooltip: l10n.telestratorWindowIncrease,
+                        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                        onPressed: selection.windowMs < telestratorWindowMaxMs
+                            ? () => _emit(selection.copyWith(
+                                windowMs: (selection.windowMs + 500).clamp(telestratorWindowMinMs, telestratorWindowMaxMs).toInt()))
+                            : null,
+                        icon: const Icon(Icons.add),
+                      ),
+                    ]),
+                  ),
+          ),
+        ),
+      ),
+    ]);
   }
 }

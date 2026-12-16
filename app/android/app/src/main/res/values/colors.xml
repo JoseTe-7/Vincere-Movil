@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#07111F</color>
+    <!-- Behind the splash and the first Flutter frame, in light and dark mode. -->
+    <color name="splash_background">#07111F</color>
 </resources>

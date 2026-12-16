@@ -258,4 +258,47 @@ void main() {
     expect(controller.strokes, hasLength(1));
     expect(controller.hasMotion, isFalse);
   });
+
+  test('reads are queued behind writes and never see the sidecar missing mid-publication', () async {
+    final root = await Directory.systemTemp.createTemp('vincere-clip-drawings-serial-');
+    addTearDown(() async {
+      if (await root.exists()) await root.delete(recursive: true);
+    });
+    final clipPath = '${root.path}/clip.mp4';
+    final writes = <Future<void>>[];
+    final reads = <Future<List<Map<String, dynamic>>>>[];
+    for (var i = 0; i < 8; i++) {
+      writes.add(ClipDrawingsStore.append(
+        clipPath,
+        atMs: 1000 + i * 100,
+        strokes: [
+          {'color': 0xFFFF0000, 'points': <List<double>>[[0.1, 0.2], [0.3, 0.4]]},
+        ],
+      ));
+      reads.add(ClipDrawingsStore.load(clipPath));
+    }
+    await Future.wait(writes);
+    final seen = [for (final r in reads) (await r).length];
+    // Each read runs after the write issued just before it: exactly i + 1 layers, never fewer.
+    expect(seen, [1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+
+  test('an interrupted publication is recovered from the .bak sidecar on read', () async {
+    final root = await Directory.systemTemp.createTemp('vincere-clip-drawings-bak-');
+    addTearDown(() async {
+      if (await root.exists()) await root.delete(recursive: true);
+    });
+    final clipPath = '${root.path}/clip.mp4';
+    await ClipDrawingsStore.append(
+      clipPath,
+      atMs: 500,
+      strokes: [
+        {'color': 0xFFFF0000, 'points': <List<double>>[[0.1, 0.2]]},
+      ],
+    );
+    final sidecar = File(ClipDrawingsStore.sidecarPath(clipPath));
+    await sidecar.rename('${sidecar.path}.bak');
+    expect(await ClipDrawingsStore.loadElements(clipPath), hasLength(1));
+    expect(await sidecar.exists(), isTrue);
+  });
 }
